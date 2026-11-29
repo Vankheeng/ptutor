@@ -36,7 +36,7 @@ export function NotificationList({ notifications, isLoading, error, onRead }: No
     <div className="student-list">
       {notifications.map((item) => (
         <button
-          className="student-list-row"
+          className={`student-list-row ${item.isRead ? 'is-read' : 'is-unread'}`}
           style={{
             textAlign: 'left',
             border: item.isRead ? undefined : '1px solid #c7b4ff',

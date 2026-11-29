@@ -136,6 +136,11 @@
   background: var(--purple-700, #6736d6);
   color: #fff;
 }
+.normal-screen-ui .support-tabs button[aria-pressed='false'] {
+  border-color: #cdbcf3 !important;
+  background: #fff !important;
+  color: #6736d6 !important;
+}
 
 .support-answer-form {
   display: grid;

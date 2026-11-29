@@ -1,7 +1,7 @@
 /* Refund screens for students and tutors; colours follow the app's purple palette. */
 .rf-page {
   --rf-ink: #221c36;
-  --rf-muted: #706b7f;
+  --rf-muted: #000;
   --rf-border: #e9e5f1;
   --rf-soft: #f8f5ff;
   --rf-brand: #6736d6;
@@ -686,7 +686,7 @@
 .student-refund-list-tabs button.active {
   border-color: #8127ea;
   background: linear-gradient(135deg, #7724e4, #9810eb);
-  color: #fff;
+  color: #fff !important;
   box-shadow: 0 7px 15px #7a22df2d;
 }
 .student-refund-list-tabs button span {

@@ -1,5 +1,6 @@
 import './App.css';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
 import { AuthProvider } from './auth/AuthContext';
 import { GlobalToastViewport } from './components/ui/GlobalToastViewport';
 import { GuestRoute, ProtectedRoute, RoleGuard } from './auth/RouteGuards';
@@ -97,182 +98,293 @@ import { AdminEmployeeDetailPage } from './pages/admin/AdminEmployeeDetailPage';
 import { AdminEmployeeFormPage } from './pages/admin/AdminEmployeeFormPage';
 
 export default function App() {
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('.normal-screen-ui');
+    if (!root) return;
+
+    const isOverlayElement = (element: HTMLElement) =>
+      Boolean(element.closest("[role='dialog'], [class*='modal'], [class*='dialog'], [class*='drawer']"));
+
+    const parseRgb = (value: string) => {
+      const match = value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+    };
+
+    const isGrayText = (value: string) => {
+      const rgb = parseRgb(value);
+      if (!rgb) return false;
+      const [red, green, blue] = rgb;
+      const maximum = Math.max(red, green, blue);
+      const minimum = Math.min(red, green, blue);
+      return maximum < 245 && maximum - minimum <= 70;
+    };
+
+    const normalizeGrayText = () => {
+      const elements = Array.from(root.querySelectorAll<HTMLElement>('*')).reverse();
+      elements.forEach((element) => {
+        if (isOverlayElement(element) || element.getAttribute('aria-hidden') === 'true') return;
+        if (element.closest('.profile-tabs, a.profile-name-link')) return;
+        if (!element.textContent?.trim()) return;
+
+        const style = window.getComputedStyle(element);
+        if (isGrayText(style.color)) {
+          const background = parseRgb(style.backgroundColor);
+          const isWhiteOrTransparentBackground =
+            style.backgroundColor === 'rgba(0, 0, 0, 0)' ||
+            (background && background.every((channel) => channel >= 245));
+
+          element.style.setProperty(
+            'color',
+            element instanceof HTMLButtonElement && isWhiteOrTransparentBackground ? '#6736d6' : '#000',
+            'important'
+          );
+        }
+
+        if (element instanceof SVGElement && isGrayText(style.fill)) {
+          element.style.setProperty('fill', '#000', 'important');
+        }
+      });
+    };
+
+    const normalizeWhiteButtons = () => {
+      root.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+        if (isOverlayElement(button) || button.disabled || !button.textContent?.trim()) return;
+        if (button.closest('.profile-tabs')) return;
+        if (button.classList.contains('student-list-row')) return;
+        if (button.getAttribute('aria-pressed') === 'false' || button.getAttribute('aria-selected') === 'false') return;
+        if (button.textContent.trim().length < 3) return;
+
+        const buttonStyle = window.getComputedStyle(button);
+        const background = parseRgb(buttonStyle.backgroundColor);
+        const isWhiteOrTransparentBackground =
+          (buttonStyle.backgroundColor === 'rgba(0, 0, 0, 0)' && buttonStyle.backgroundImage === 'none') ||
+          (background && background.every((channel) => channel >= 245));
+        if (!isWhiteOrTransparentBackground) return;
+
+        button.style.setProperty('background-color', '#f7f3ff', 'important');
+        button.style.setProperty('border-color', '#cdbcf3', 'important');
+        button.style.setProperty('color', '#6736d6', 'important');
+        button.querySelectorAll<HTMLElement>('*').forEach((child) => {
+          child.style.setProperty('color', '#6736d6', 'important');
+          if (child instanceof SVGElement) {
+            child.style.setProperty('fill', '#6736d6', 'important');
+            child.style.setProperty('stroke', '#6736d6', 'important');
+          }
+        });
+      });
+    };
+
+    const normalizeLogoutLinks = () => {
+      root.querySelectorAll<HTMLElement>('.tutor-logout, .student-logout').forEach((link) => {
+        link.style.setProperty('background', 'transparent', 'important');
+      });
+    };
+
+    const normalizeFontSizes = () => {
+      root.querySelectorAll<HTMLElement>('*').forEach((element) => {
+        if (isOverlayElement(element) || element.getAttribute('aria-hidden') === 'true') return;
+        if (!element.textContent?.trim()) return;
+
+        const fontSize = Number.parseFloat(window.getComputedStyle(element).fontSize);
+        if (Number.isFinite(fontSize) && fontSize < 12) {
+          element.style.setProperty('font-size', '12px', 'important');
+        }
+      });
+    };
+
+    normalizeFontSizes();
+    normalizeGrayText();
+    normalizeWhiteButtons();
+    normalizeLogoutLinks();
+    const observer = new MutationObserver(() => {
+      normalizeFontSizes();
+      normalizeGrayText();
+      normalizeWhiteButtons();
+      normalizeLogoutLinks();
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>
         <GlobalToastViewport />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/public" element={<HomeLanding />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<RoleGuard roles={['ADMIN', 'EMPLOYEE']} />}>
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Navigate replace to="tutor-profiles" />} />
-                <Route path="tutor-profiles" element={<AdminTutorProfilesPage />} />
-                <Route path="tutor-profiles/certificates" element={<AdminCertificateQueuePage />} />
-                <Route path="teaching-requests" element={<AdminRequestReviewPage key="teaching" kind="teaching" />} />
-                <Route path="studying-requests" element={<AdminRequestReviewPage key="studying" kind="studying" />} />
-                <Route path="tutor-profiles/:userId" element={<AdminTutorDetailLayout />}>
-                  <Route index element={<AdminTutorReviewPage />} />
-                  <Route path="contracts" element={<AdminTutorContractsPage />} />
-                  <Route path="ratings" element={<AdminTutorRatingsPage />} />
-                  <Route path="teaching-history" element={<AdminTutorTeachingHistoryPage />} />
-                  <Route path="score" element={<AdminTutorScorePage />} />
+        <div className="normal-screen-ui">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/public" element={<HomeLanding />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<RoleGuard roles={['ADMIN', 'EMPLOYEE']} />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<Navigate replace to="tutor-profiles" />} />
+                  <Route path="tutor-profiles" element={<AdminTutorProfilesPage />} />
+                  <Route path="tutor-profiles/certificates" element={<AdminCertificateQueuePage />} />
+                  <Route path="teaching-requests" element={<AdminRequestReviewPage key="teaching" kind="teaching" />} />
+                  <Route path="studying-requests" element={<AdminRequestReviewPage key="studying" kind="studying" />} />
+                  <Route path="tutor-profiles/:userId" element={<AdminTutorDetailLayout />}>
+                    <Route index element={<AdminTutorReviewPage />} />
+                    <Route path="contracts" element={<AdminTutorContractsPage />} />
+                    <Route path="ratings" element={<AdminTutorRatingsPage />} />
+                    <Route path="teaching-history" element={<AdminTutorTeachingHistoryPage />} />
+                    <Route path="score" element={<AdminTutorScorePage />} />
+                  </Route>
+                  <Route path="students" element={<AdminStudentsPage />} />
+                  <Route path="contracts" element={<AdminContractsPage />} />
+                  <Route path="students/:userId" element={<AdminStudentDetailLayout />}>
+                    <Route index element={<AdminStudentProfilePage />} />
+                    <Route path="learning-history" element={<AdminStudentLearningHistoryPage />} />
+                    <Route path="contracts" element={<AdminStudentContractsPage />} />
+                    <Route path="transactions" element={<AdminStudentTransactionsPage />} />
+                    <Route path="complaints" element={<AdminStudentComplaintsPage />} />
+                  </Route>
+                  <Route path="tutors" element={<AdminTutorProfilesPage key="manage" mode="manage" />} />
+                  <Route path="tutors/:userId" element={<AdminTutorDetailLayout key="manage" mode="manage" />}>
+                    <Route index element={<AdminTutorReviewPage />} />
+                    <Route path="contracts" element={<AdminTutorContractsPage />} />
+                    <Route path="ratings" element={<AdminTutorRatingsPage />} />
+                    <Route path="teaching-history" element={<AdminTutorTeachingHistoryPage />} />
+                    <Route path="score" element={<AdminTutorScorePage />} />
+                  </Route>
+                  <Route path="refund-requests" element={<AdminRefundRequestsPage />} />
+                  <Route path="refund-requests/:refundRequestId" element={<AdminRefundRequestDetailPage />} />
+                  <Route path="withdrawals" element={<AdminWithdrawalsPage />} />
+                  <Route path="withdrawals/:withdrawalId" element={<AdminWithdrawalDetailPage />} />
+                  <Route path="transactions" element={<AdminTransactionsPage />} />
+                  <Route path="wallets" element={<AdminWalletsPage />} />
+                  <Route path="transactions/:source/:transactionId" element={<AdminTransactionDetailPage />} />
+                  <Route path="complaints" element={<AdminComplaintsPage />} />
+                  <Route path="complaints/:complaintId" element={<AdminComplaintDetailPage />} />
+                  <Route path="support-requests" element={<SupportRequestQueuePage />} />
+                  <Route path="support-requests/:requestId" element={<AdminSupportRequestDetailPage />} />
+                  <Route path="accounts" element={<Navigate replace to="/admin/students" />} />
+                  <Route path="accounts/:userId" element={<AdminUserAccountDetailPage />} />
+                  <Route path="notifications" element={<AdminNotificationsPage />} />
+                  <Route path="recommendation-weights" element={<AdminRecommendationWeightsPage />} />
+                  <Route path="notifications/new" element={<AdminNotificationFormPage />} />
+                  <Route path="notifications/:notificationId" element={<AdminNotificationDetailPage />} />
+                  <Route path="notifications/:notificationId/edit" element={<AdminNotificationFormPage />} />
+                  <Route element={<RoleGuard roles={['ADMIN']} />}>
+                    <Route path="assistant/documents" element={<KbDocumentListPage />} />
+                    <Route path="assistant/documents/new" element={<KbDocumentEditorPage />} />
+                    <Route path="assistant/documents/:documentId" element={<KbDocumentEditorPage />} />
+                    <Route path="assistant/unanswered" element={<UnansweredQuestionsPage />} />
+                    <Route path="assistant/stats" element={<AssistantStatsPage />} />
+                    <Route path="statistics" element={<AdminStatisticsPage />} />
+                    <Route path="employees" element={<AdminEmployeesPage />} />
+                    <Route path="employees/new" element={<AdminEmployeeFormPage />} />
+                    <Route path="employees/:employeeId" element={<AdminEmployeeDetailPage />} />
+                    <Route path="employees/:employeeId/edit" element={<AdminEmployeeFormPage />} />
+                  </Route>
                 </Route>
-                <Route path="students" element={<AdminStudentsPage />} />
-                <Route path="contracts" element={<AdminContractsPage />} />
-                <Route path="students/:userId" element={<AdminStudentDetailLayout />}>
-                  <Route index element={<AdminStudentProfilePage />} />
-                  <Route path="learning-history" element={<AdminStudentLearningHistoryPage />} />
-                  <Route path="contracts" element={<AdminStudentContractsPage />} />
-                  <Route path="transactions" element={<AdminStudentTransactionsPage />} />
-                  <Route path="complaints" element={<AdminStudentComplaintsPage />} />
+              </Route>
+              <Route element={<RoleGuard roles={['TUTOR']} />}>
+                <Route path="/tutor" element={<TutorLayout />}>
+                  <Route index element={<TutorDashboardPage />} />
+                  <Route path="dashboard" element={<TutorDashboardPage />} />
+                  <Route path="calendar" element={<TutorCalendarPage />} />
+                  <Route path="sections/calendar" element={<TutorCalendarPage />} />
+                  <Route path="profile" element={<ProfileWorkspacePage subjectRole="tutor" own />} />
+                  <Route path="certificates" element={<Navigate replace to="/tutor/profile?tab=certificates" />} />
+                  <Route path="students/:profileId/profile" element={<ProfileWorkspacePage subjectRole="student" />} />
+                  <Route path="students" element={<TutorStudentRecommendationsPage />} />
+                  <Route path="studying-requests/:requestId" element={<TutorStudyingRequestPage />} />
+                  <Route path="proposals" element={<TutorProposalsPage />} />
+                  <Route path="applications" element={<TutorMyApplicationsPage />} />
+                  <Route path="student-recommendations" element={<Navigate replace to="/tutor/students" />} />
+                  <Route path="sections/contracts" element={<TutorContractsPage />} />
+                  <Route path="sections/contracts/:contractId" element={<TutorContractDetailPage />} />
+                  <Route path="refund-requests" element={<Navigate replace to="/tutor/complaints/received" />} />
+                  <Route
+                    path="refund-requests/:refundRequestId"
+                    element={<Navigate replace to="/tutor/complaints/received" />}
+                  />
+                  <Route path="complaints" element={<ComplaintsPage basePath="/tutor/complaints" role="tutor" />} />
+                  <Route path="complaints/new" element={<ComplaintCreatePage basePath="/tutor/complaints" />} />
+                  <Route
+                    path="complaints/received"
+                    element={<ComplaintsPage mode="received" basePath="/tutor/complaints" role="tutor" />}
+                  />
+                  <Route
+                    path="complaints/received/:complaintId"
+                    element={<ComplaintDetailPage mode="received" basePath="/tutor/complaints" role="tutor" />}
+                  />
+                  <Route
+                    path="complaints/:complaintId"
+                    element={<ComplaintDetailPage basePath="/tutor/complaints" role="tutor" />}
+                  />
+                  <Route path="support-requests" element={<SupportRequestsPage />} />
+                  <Route path="support-requests/:requestId" element={<SupportRequestDetailPage />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
+                  <Route path="wallet" element={<WalletPage />} />
+                  <Route path="wallet/transactions" element={<WalletTransactionsPage />} />
+                  <Route path="wallet/analytics" element={<WalletAnalyticsPage />} />
+                  <Route path="wallet/transactions/:source/:transactionId" element={<WalletTransactionDetailPage />} />
+                  <Route path="sections/teaching-requests" element={<MyTeachingRequestsPage />} />
+                  <Route path="sections/teaching-requests/:requestId" element={<TeachingRequestDetailPage />} />
+                  <Route
+                    path="sections/teaching-requests/:requestId/student-requests/:applicationId/contracts/new"
+                    element={<TutorContractCreatePage />}
+                  />
+                  <Route path="sections/:section" element={<TutorComingSoonPage />} />
                 </Route>
-                <Route path="tutors" element={<AdminTutorProfilesPage key="manage" mode="manage" />} />
-                <Route path="tutors/:userId" element={<AdminTutorDetailLayout key="manage" mode="manage" />}>
-                  <Route index element={<AdminTutorReviewPage />} />
-                  <Route path="contracts" element={<AdminTutorContractsPage />} />
-                  <Route path="ratings" element={<AdminTutorRatingsPage />} />
-                  <Route path="teaching-history" element={<AdminTutorTeachingHistoryPage />} />
-                  <Route path="score" element={<AdminTutorScorePage />} />
-                </Route>
-                <Route path="refund-requests" element={<AdminRefundRequestsPage />} />
-                <Route path="refund-requests/:refundRequestId" element={<AdminRefundRequestDetailPage />} />
-                <Route path="withdrawals" element={<AdminWithdrawalsPage />} />
-                <Route path="withdrawals/:withdrawalId" element={<AdminWithdrawalDetailPage />} />
-                <Route path="transactions" element={<AdminTransactionsPage />} />
-                <Route path="wallets" element={<AdminWalletsPage />} />
-                <Route path="transactions/:source/:transactionId" element={<AdminTransactionDetailPage />} />
-                <Route path="complaints" element={<AdminComplaintsPage />} />
-                <Route path="complaints/:complaintId" element={<AdminComplaintDetailPage />} />
-                <Route path="support-requests" element={<SupportRequestQueuePage />} />
-                <Route path="support-requests/:requestId" element={<AdminSupportRequestDetailPage />} />
-                <Route path="accounts" element={<Navigate replace to="/admin/students" />} />
-                <Route path="accounts/:userId" element={<AdminUserAccountDetailPage />} />
-                <Route path="notifications" element={<AdminNotificationsPage />} />
-                <Route path="recommendation-weights" element={<AdminRecommendationWeightsPage />} />
-                <Route path="notifications/new" element={<AdminNotificationFormPage />} />
-                <Route path="notifications/:notificationId" element={<AdminNotificationDetailPage />} />
-                <Route path="notifications/:notificationId/edit" element={<AdminNotificationFormPage />} />
-                <Route element={<RoleGuard roles={['ADMIN']} />}>
-                  <Route path="assistant/documents" element={<KbDocumentListPage />} />
-                  <Route path="assistant/documents/new" element={<KbDocumentEditorPage />} />
-                  <Route path="assistant/documents/:documentId" element={<KbDocumentEditorPage />} />
-                  <Route path="assistant/unanswered" element={<UnansweredQuestionsPage />} />
-                  <Route path="assistant/stats" element={<AssistantStatsPage />} />
-                  <Route path="statistics" element={<AdminStatisticsPage />} />
-                  <Route path="employees" element={<AdminEmployeesPage />} />
-                  <Route path="employees/new" element={<AdminEmployeeFormPage />} />
-                  <Route path="employees/:employeeId" element={<AdminEmployeeDetailPage />} />
-                  <Route path="employees/:employeeId/edit" element={<AdminEmployeeFormPage />} />
+              </Route>
+              <Route element={<RoleGuard roles={['STUDENT']} />}>
+                <Route path="/student" element={<StudentLayout />}>
+                  <Route index element={<StudentDashboardPage />} />
+                  <Route path="dashboard" element={<StudentDashboardPage />} />
+                  <Route path="calendar" element={<StudentCalendarPage />} />
+                  <Route path="studying-requests" element={<StudentStudyingRequestsPage />} />
+                  <Route path="studying-requests/new" element={<StudentStudyingRequestCreatePage />} />
+                  <Route
+                    path="studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId"
+                    element={<OfferDetailPage />}
+                  />
+                  <Route path="studying-requests/:requestId" element={<StudentStudyingRequestDetailPage />} />
+                  <Route path="studying-requests/:requestId/edit" element={<StudentStudyingRequestEditPage />} />
+                  <Route path="teaching-requests" element={<StudentTeachingRequestsPage />} />
+                  <Route path="tutor-recommendations" element={<Navigate to="/student/teaching-requests" replace />} />
+                  <Route path="teaching-requests/:requestId" element={<StudentTeachingRequestDetailPage />} />
+                  <Route path="applications" element={<StudentApplicationsPage />} />
+                  <Route path="tutor-offers" element={<OffersPage />} />
+                  <Route path="applications/:applicationId" element={<StudentApplicationDetailPage />} />
+                  <Route path="contracts" element={<ContractsPage role="student" />} />
+                  <Route path="contracts/:contractId" element={<StudentContractDetailPage />} />
+                  <Route
+                    path="studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId/contracts/new"
+                    element={<StudentContractCreatePage />}
+                  />
+                  <Route path="contracts/:contractId/lessons" element={<StudentContractLessonsPage />} />
+                  <Route path="contracts/:contractId/refund-request" element={<StudentRefundRequestCreatePage />} />
+                  <Route path="refund-requests" element={<StudentRefundRequestsPage />} />
+                  <Route path="refund-requests/new" element={<StudentRefundRequestCreatePage />} />
+                  <Route path="refund-requests/:refundRequestId" element={<CommonRefundRequestDetailPage />} />
+                  <Route path="complaints" element={<ComplaintsPage />} />
+                  <Route path="complaints/new" element={<ComplaintCreatePage />} />
+                  <Route path="complaints/received" element={<ComplaintsPage mode="received" />} />
+                  <Route path="complaints/received/:complaintId" element={<ComplaintDetailPage mode="received" />} />
+                  <Route path="complaints/:complaintId" element={<ComplaintDetailPage />} />
+                  <Route path="support-requests" element={<SupportRequestsPage />} />
+                  <Route path="support-requests/:requestId" element={<SupportRequestDetailPage />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
+                  <Route path="wallet" element={<WalletPage />} />
+                  <Route path="wallet/transactions" element={<WalletTransactionsPage />} />
+                  <Route path="wallet/analytics" element={<WalletAnalyticsPage />} />
+                  <Route path="wallet/transactions/:source/:transactionId" element={<WalletTransactionDetailPage />} />
+                  <Route path="profile" element={<StudentProfileWorkspacePage />} />
+                  <Route path="tutors/:profileId/profile" element={<ProfileWorkspacePage subjectRole="tutor" />} />
                 </Route>
               </Route>
             </Route>
-            <Route element={<RoleGuard roles={['TUTOR']} />}>
-              <Route path="/tutor" element={<TutorLayout />}>
-                <Route index element={<TutorDashboardPage />} />
-                <Route path="dashboard" element={<TutorDashboardPage />} />
-                <Route path="calendar" element={<TutorCalendarPage />} />
-                <Route path="sections/calendar" element={<TutorCalendarPage />} />
-                <Route path="profile" element={<ProfileWorkspacePage subjectRole="tutor" own />} />
-                <Route path="certificates" element={<Navigate replace to="/tutor/profile?tab=certificates" />} />
-                <Route path="students/:profileId/profile" element={<ProfileWorkspacePage subjectRole="student" />} />
-                <Route path="students" element={<TutorStudentRecommendationsPage />} />
-                <Route path="studying-requests/:requestId" element={<TutorStudyingRequestPage />} />
-                <Route path="proposals" element={<TutorProposalsPage />} />
-                <Route path="applications" element={<TutorMyApplicationsPage />} />
-                <Route path="student-recommendations" element={<Navigate replace to="/tutor/students" />} />
-                <Route path="sections/contracts" element={<TutorContractsPage />} />
-                <Route path="sections/contracts/:contractId" element={<TutorContractDetailPage />} />
-                <Route path="refund-requests" element={<Navigate replace to="/tutor/complaints/received" />} />
-                <Route
-                  path="refund-requests/:refundRequestId"
-                  element={<Navigate replace to="/tutor/complaints/received" />}
-                />
-                <Route path="complaints" element={<ComplaintsPage basePath="/tutor/complaints" role="tutor" />} />
-                <Route path="complaints/new" element={<ComplaintCreatePage basePath="/tutor/complaints" />} />
-                <Route
-                  path="complaints/received"
-                  element={<ComplaintsPage mode="received" basePath="/tutor/complaints" role="tutor" />}
-                />
-                <Route
-                  path="complaints/received/:complaintId"
-                  element={<ComplaintDetailPage mode="received" basePath="/tutor/complaints" role="tutor" />}
-                />
-                <Route
-                  path="complaints/:complaintId"
-                  element={<ComplaintDetailPage basePath="/tutor/complaints" role="tutor" />}
-                />
-                <Route path="support-requests" element={<SupportRequestsPage />} />
-                <Route path="support-requests/:requestId" element={<SupportRequestDetailPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="wallet" element={<WalletPage />} />
-                <Route path="wallet/transactions" element={<WalletTransactionsPage />} />
-                <Route path="wallet/analytics" element={<WalletAnalyticsPage />} />
-                <Route path="wallet/transactions/:source/:transactionId" element={<WalletTransactionDetailPage />} />
-                <Route path="sections/teaching-requests" element={<MyTeachingRequestsPage />} />
-                <Route path="sections/teaching-requests/:requestId" element={<TeachingRequestDetailPage />} />
-                <Route
-                  path="sections/teaching-requests/:requestId/student-requests/:applicationId/contracts/new"
-                  element={<TutorContractCreatePage />}
-                />
-                <Route path="sections/:section" element={<TutorComingSoonPage />} />
-              </Route>
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             </Route>
-            <Route element={<RoleGuard roles={['STUDENT']} />}>
-              <Route path="/student" element={<StudentLayout />}>
-                <Route index element={<StudentDashboardPage />} />
-                <Route path="dashboard" element={<StudentDashboardPage />} />
-                <Route path="calendar" element={<StudentCalendarPage />} />
-                <Route path="studying-requests" element={<StudentStudyingRequestsPage />} />
-                <Route path="studying-requests/new" element={<StudentStudyingRequestCreatePage />} />
-                <Route
-                  path="studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId"
-                  element={<OfferDetailPage />}
-                />
-                <Route path="studying-requests/:requestId" element={<StudentStudyingRequestDetailPage />} />
-                <Route path="studying-requests/:requestId/edit" element={<StudentStudyingRequestEditPage />} />
-                <Route path="teaching-requests" element={<StudentTeachingRequestsPage />} />
-                <Route path="tutor-recommendations" element={<Navigate to="/student/teaching-requests" replace />} />
-                <Route path="teaching-requests/:requestId" element={<StudentTeachingRequestDetailPage />} />
-                <Route path="applications" element={<StudentApplicationsPage />} />
-                <Route path="tutor-offers" element={<OffersPage />} />
-                <Route path="applications/:applicationId" element={<StudentApplicationDetailPage />} />
-                <Route path="contracts" element={<ContractsPage role="student" />} />
-                <Route path="contracts/:contractId" element={<StudentContractDetailPage />} />
-                <Route
-                  path="studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId/contracts/new"
-                  element={<StudentContractCreatePage />}
-                />
-                <Route path="contracts/:contractId/lessons" element={<StudentContractLessonsPage />} />
-                <Route path="contracts/:contractId/refund-request" element={<StudentRefundRequestCreatePage />} />
-                <Route path="refund-requests" element={<StudentRefundRequestsPage />} />
-                <Route path="refund-requests/new" element={<StudentRefundRequestCreatePage />} />
-                <Route path="refund-requests/:refundRequestId" element={<CommonRefundRequestDetailPage />} />
-                <Route path="complaints" element={<ComplaintsPage />} />
-                <Route path="complaints/new" element={<ComplaintCreatePage />} />
-                <Route path="complaints/received" element={<ComplaintsPage mode="received" />} />
-                <Route path="complaints/received/:complaintId" element={<ComplaintDetailPage mode="received" />} />
-                <Route path="complaints/:complaintId" element={<ComplaintDetailPage />} />
-                <Route path="support-requests" element={<SupportRequestsPage />} />
-                <Route path="support-requests/:requestId" element={<SupportRequestDetailPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="wallet" element={<WalletPage />} />
-                <Route path="wallet/transactions" element={<WalletTransactionsPage />} />
-                <Route path="wallet/analytics" element={<WalletAnalyticsPage />} />
-                <Route path="wallet/transactions/:source/:transactionId" element={<WalletTransactionDetailPage />} />
-                <Route path="profile" element={<StudentProfileWorkspacePage />} />
-                <Route path="tutors/:profileId/profile" element={<ProfileWorkspacePage subjectRole="tutor" />} />
-              </Route>
-            </Route>
-          </Route>
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          </Route>
-          <Route path="*" element={<Navigate replace to="/" />} />
-        </Routes>
+            <Route path="*" element={<Navigate replace to="/" />} />
+          </Routes>
+        </div>
       </AuthProvider>
     </BrowserRouter>
   );

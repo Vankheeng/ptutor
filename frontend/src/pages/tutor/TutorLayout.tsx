@@ -101,7 +101,10 @@ export function TutorLayout() {
                 navigate('/');
               }}
             >
-              <span aria-hidden="true">⇥</span>Đăng xuất
+              <span aria-hidden="true">
+                <Icon name="logout" size={18} />
+              </span>
+              Đăng xuất
             </button>
           </div>
         </nav>
@@ -112,9 +115,7 @@ export function TutorLayout() {
         </div>
       </main>
       <AssistantWidget
-        renderSupportDialog={(draft, close) => (
-          <SupportRequestDialog draft={draft} basePath="/tutor" onClose={close} />
-        )}
+        renderSupportDialog={(draft, close) => <SupportRequestDialog draft={draft} basePath="/tutor" onClose={close} />}
       />
     </div>
   );
