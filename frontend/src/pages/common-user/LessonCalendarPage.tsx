@@ -119,7 +119,17 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
           {event.startTime.slice(0, 5)}–{event.endTime.slice(0, 5)}
         </strong>
         <span>{event.title}</span>
-        <small>{person}</small>
+        <small>
+          {role === 'TUTOR' ? (
+            <ProfileNameLink role="student" profileId={contract?.studentId}>
+              {person}
+            </ProfileNameLink>
+          ) : (
+            <ProfileNameLink role="tutor" profileId={contract?.tutorId}>
+              {person}
+            </ProfileNameLink>
+          )}
+        </small>
         {contract?.teachingMode === 'OFFLINE' && contract.studentDetailAddress && (
           <small className="lc-event-location">⌖ {contract.studentDetailAddress}</small>
         )}

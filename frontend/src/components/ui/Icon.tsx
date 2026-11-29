@@ -192,8 +192,8 @@ const paths: Record<IconName, ReactNode> = {
   ),
   logout: (
     <>
-      <path d="M10 17l5-5-5-5M15 12H3" />
-      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      <path d="m14 8 4 4-4 4M18 12H4" />
+      <path d="M20 4v16" />
     </>
   )
 };

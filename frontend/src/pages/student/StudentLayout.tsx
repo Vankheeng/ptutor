@@ -97,7 +97,10 @@ export function StudentLayoutLegacy() {
               navigate('/');
             }}
           >
-            <span aria-hidden="true">⇥</span>Đăng xuất
+            <span aria-hidden="true">
+              <Icon name="logout" size={18} />
+            </span>
+            Đăng xuất
           </button>
         </div>
       </aside>
