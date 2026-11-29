@@ -112,6 +112,8 @@ export interface TutorOffer {
   tutorLastName: string | null;
   tutorEmail: string;
   tutorPhone?: string | null;
+  contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  tutorContactUrl: string | null;
   studyingRequestId: string;
   studyingRequestTitle: string | null;
   subjectId?: string;
@@ -439,6 +441,8 @@ export const acceptTutorOffer = (requestId: string, offerId: string) =>
   patch<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/accept`);
 export const rejectTutorOffer = (requestId: string, offerId: string) =>
   patch<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/reject`);
+export const requestTutorContact = (requestId: string, offerId: string) =>
+  post<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/contact-request`);
 
 export const getTeachingRequests = (signal?: AbortSignal) =>
   get<TeachingRequest[]>('/api/v1/teaching-requests', { signal });

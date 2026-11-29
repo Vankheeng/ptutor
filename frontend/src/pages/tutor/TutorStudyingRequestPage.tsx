@@ -6,7 +6,13 @@ import { useStudyingRequest } from '../../hooks/useStudyingRequests';
 import { useTutorProposals } from '../../hooks/useTutorWorkspace';
 import { recordEvent } from '../../services/recommendationApi';
 import { submitTutorStudyingRequestProposal } from '../../services/studyingRequestApi';
-import { cancelTutorProposal, getTutorContracts, updateTutorProposal } from '../../services/tutorApi';
+import {
+  cancelTutorProposal,
+  getTutorContracts,
+  respondToTutorContactRequest,
+  updateTutorProposal
+} from '../../services/tutorApi';
+import { notifyGlobalToast } from '../../components/ui/globalToast';
 import { TutorApplicationForm, type TutorApplicationValues } from './components/TutorApplicationForm';
 import { tutorNextStepLabel, tutorScheduleLabel, tutorStatusLabel } from '../../utils/tutorDisplay';
 
@@ -39,6 +45,7 @@ export function TutorStudyingRequestPage() {
   const [editingProposal, setEditingProposal] = useState(false);
   const [sending, setSending] = useState(false);
   const [cancellingProposal, setCancellingProposal] = useState(false);
+  const [contactResponseBusy, setContactResponseBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -115,6 +122,23 @@ export function TutorStudyingRequestPage() {
       setError(caught instanceof Error ? caught.message : 'Không thể hủy đề xuất.');
     } finally {
       setCancellingProposal(false);
+    }
+  };
+
+  const respondToContactRequest = async (approve: boolean) => {
+    if (!myProposal || myProposal.contactShareStatus !== 'PENDING') return;
+    setContactResponseBusy(true);
+    try {
+      await respondToTutorContactRequest(myProposal.id, approve);
+      notifyGlobalToast(approve ? 'Đã đồng ý chia sẻ thông tin liên hệ.' : 'Đã từ chối chia sẻ thông tin liên hệ.');
+      setProposalRevision((value) => value + 1);
+    } catch (caught) {
+      notifyGlobalToast(
+        caught instanceof ApiError || caught instanceof Error ? caught.message : 'Không thể phản hồi yêu cầu liên hệ.',
+        'error'
+      );
+    } finally {
+      setContactResponseBusy(false);
     }
   };
 
@@ -478,7 +502,7 @@ export function TutorStudyingRequestPage() {
                   >
                     Gửi lại đề xuất <span>→</span>
                   </button>
-                ) : myProposal.status === 'ACCEPTED' ? (
+                ) : ['ACCEPTED', 'CONNECTED'].includes(myProposal.status) ? (
                   acceptedProposalAction(myProposal, contractIds[myProposal.id], true)
                 ) : (
                   <button
@@ -488,6 +512,26 @@ export function TutorStudyingRequestPage() {
                   >
                     Xem đề xuất của tôi <span>→</span>
                   </button>
+                )}
+                {myProposal.contactShareStatus === 'PENDING' && (
+                  <>
+                    <button
+                      className="tutor-button tutor-contact-reject"
+                      type="button"
+                      disabled={contactResponseBusy}
+                      onClick={() => void respondToContactRequest(false)}
+                    >
+                      Từ chối chia sẻ liên hệ
+                    </button>
+                    <button
+                      className="tutor-button tutor-contact-approve"
+                      type="button"
+                      disabled={contactResponseBusy}
+                      onClick={() => void respondToContactRequest(true)}
+                    >
+                      Chấp nhận chia sẻ liên hệ
+                    </button>
+                  </>
                 )}
               </div>
             </>
@@ -535,7 +579,7 @@ function acceptedProposalAction(
   contractId: string | undefined,
   prominent = false
 ) {
-  if (proposal.status !== 'ACCEPTED') return null;
+  if (!['ACCEPTED', 'CONNECTED'].includes(proposal.status)) return null;
   if (contractId) {
     return (
       <Link
@@ -546,7 +590,9 @@ function acceptedProposalAction(
       </Link>
     );
   }
-  return <span className="tutor-proposal-contract-waiting">Chờ học viên tạo hợp đồng</span>;
+  return proposal.status === 'ACCEPTED' ? (
+    <span className="tutor-proposal-contract-waiting">Chờ học viên tạo hợp đồng</span>
+  ) : null;
 }
 
 function requestStatusLabel(status: string) {

@@ -1495,6 +1495,38 @@
   padding-top: 14px;
   border-top: 1px solid #e9edf5;
 }
+
+.student-offer-modal-actions .student-contact-action {
+  border-color: #3278e6;
+  background: #3278e6;
+  color: #fff;
+  text-decoration: none;
+}
+
+.student-offer-modal-actions .student-contact-action:hover:not(:disabled) {
+  border-color: #2466c7;
+  background: #2466c7;
+  color: #fff;
+}
+
+.student-offer-modal-actions .student-contact-action:disabled {
+  border-color: #a9c9ff;
+  background: #eaf3ff;
+  color: #5d7fae;
+}
+
+.student-offer-modal {
+  padding-bottom: 18px;
+}
+
+.student-offer-modal .student-tutor-offer-detail-grid {
+  gap: 15px 28px;
+}
+
+.student-offer-modal-actions {
+  margin-top: 16px;
+  padding-top: 13px;
+}
 .student-offer-modal-actions .offer-action-buttons {
   display: flex;
   gap: 9px;

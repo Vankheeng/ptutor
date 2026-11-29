@@ -9,6 +9,7 @@ import {
   payStudyingRequest,
   payStudyingRequestWithWallet,
   rejectTutorOffer,
+  requestTutorContact,
   updateStudyingRequestStatus,
   type StudentStudyingRequestDetail,
   type TutorOffer
@@ -113,6 +114,24 @@ export function StudentStudyingRequestDetailPage() {
         caught instanceof ApiError || caught instanceof Error ? caught.message : 'Không thể cập nhật đề nghị.',
         'error'
       );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const requestContact = async (offer: TutorOffer) => {
+    setBusy(offer.id);
+    try {
+      await requestTutorContact(requestId, offer.id);
+      notifyGlobalToast('Đã gửi yêu cầu liên hệ. Đang chờ gia sư đồng ý chia sẻ.', 'success', true);
+      setRevision((value) => value + 1);
+      return true;
+    } catch (caught) {
+      notifyGlobalToast(
+        caught instanceof ApiError || caught instanceof Error ? caught.message : 'Không thể gửi yêu cầu liên hệ.',
+        'error'
+      );
+      return false;
     } finally {
       setBusy(null);
     }
@@ -256,6 +275,7 @@ export function StudentStudyingRequestDetailPage() {
           }}
           onPageChange={setOfferPage}
           onAction={act}
+          onRequestContact={requestContact}
           onCreateContract={(offer) =>
             navigate(`/student/studying-requests/${request.id}/tutor-requests/${offer.id}/contracts/new`)
           }

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ptutor.backend.dto.response.PageResponse;
@@ -89,5 +90,18 @@ public class StudentTutorOfferController {
                         currentUserProvider.getCurrentUserId(), studyingRequestId, tutorRequestId),
                 "/api/v1/students/me/studying-requests/" + studyingRequestId
                         + "/tutor-requests/" + tutorRequestId + "/reject"));
+    }
+
+    @PostMapping("/{tutorRequestId}/contact-request")
+    public ResponseEntity<ApiResponse<StudentTutorOfferResponse>> requestContact(
+            @PathVariable UUID studyingRequestId,
+            @PathVariable UUID tutorRequestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                "CONTACT_SHARE_REQUESTED",
+                "Contact request sent successfully",
+                tutorStudentRequestService.requestContact(
+                        currentUserProvider.getCurrentUserId(), studyingRequestId, tutorRequestId),
+                "/api/v1/students/me/studying-requests/" + studyingRequestId
+                        + "/tutor-requests/" + tutorRequestId + "/contact-request"));
     }
 }

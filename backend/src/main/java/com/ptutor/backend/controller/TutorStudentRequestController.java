@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -71,6 +72,26 @@ public class TutorStudentRequestController {
         return ResponseEntity.ok(responseFactory.success(
                 tutorStudentRequestService.findMine(currentUserProvider.getCurrentUserId(), status, pageable),
                 BASE_PATH));
+    }
+
+    @PatchMapping("/tutor-student-requests/{requestId}/contact-request/approve")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> approveContactRequest(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                "CONTACT_SHARE_APPROVED",
+                "Contact information sharing approved",
+                tutorStudentRequestService.respondToContactRequest(
+                        currentUserProvider.getCurrentUserId(), requestId, true),
+                BASE_PATH + "/" + requestId + "/contact-request/approve"));
+    }
+
+    @PatchMapping("/tutor-student-requests/{requestId}/contact-request/reject")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> rejectContactRequest(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                "CONTACT_SHARE_REJECTED",
+                "Contact information sharing rejected",
+                tutorStudentRequestService.respondToContactRequest(
+                        currentUserProvider.getCurrentUserId(), requestId, false),
+                BASE_PATH + "/" + requestId + "/contact-request/reject"));
     }
 
     @PostMapping("/tutor-student-requests/{requestId}/cancel")

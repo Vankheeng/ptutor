@@ -46,6 +46,10 @@ export const MESSAGES: Record<string, string> = {
   TUTOR_STUDENT_REQUEST_NOT_FOUND: 'Không tìm thấy đề nghị dạy.',
   INVALID_STUDENT_TUTOR_REQUEST_STATUS_TRANSITION: 'Đơn này không còn thay đổi được.',
   INVALID_TUTOR_STUDENT_REQUEST_STATUS_TRANSITION: 'Đề nghị này không còn thay đổi được.',
+  CONTACT_SHARE_REQUEST_PENDING: 'Yêu cầu liên hệ đang chờ gia sư phản hồi.',
+  CONTACT_SHARE_ALREADY_APPROVED: 'Gia sư đã đồng ý chia sẻ thông tin liên hệ.',
+  CONTACT_SHARE_REQUEST_NOT_PENDING: 'Yêu cầu liên hệ này không còn chờ phản hồi.',
+  TUTOR_PHONE_REQUIRED: 'Gia sư cần cập nhật số điện thoại trước khi đồng ý chia sẻ liên hệ.',
   // Account, sign-in and password
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
   INVALID_REFRESH_TOKEN: 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.',

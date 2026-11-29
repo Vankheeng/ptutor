@@ -38,9 +38,11 @@ import com.ptutor.backend.entity.User;
 import com.ptutor.backend.entity.enums.ApplicationStatus;
 import com.ptutor.backend.entity.enums.DecisionRequestType;
 import com.ptutor.backend.entity.enums.CatalogStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.RequestStatus;
 import com.ptutor.backend.entity.enums.TeachingMode;
 import com.ptutor.backend.entity.enums.NotificationEventType;
+import com.ptutor.backend.entity.enums.NotificationReferenceType;
 import com.ptutor.backend.event.NotificationDomainEvent;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.mapper.TutorStudentRequestMapper;
@@ -307,7 +309,7 @@ class TutorStudentRequestServiceTest {
     }
 
     @Test
-    void acceptsPendingRequestAndMarksStudyingRequestMatched() {
+    void acceptsPendingRequestAndKeepsStudyingRequestOpen() {
         StudyingRequest request = studyingRequest(RequestStatus.OPEN);
         TutorStudentRequest tutorRequest = tutorStudentRequest(request, ApplicationStatus.PENDING);
         when(studyingRequestRepository.findByIdAndStudentIdForUpdate(studyingRequestId, studentId))
@@ -321,12 +323,12 @@ class TutorStudentRequestServiceTest {
         service.accept(studentUserId, studyingRequestId, requestId);
 
         assertThat(tutorRequest.getStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
-        assertThat(request.getStatus()).isEqualTo(RequestStatus.MATCHED);
-        verify(studyingRequestRepository).saveAndFlush(request);
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.OPEN);
+        verify(studyingRequestRepository, never()).saveAndFlush(request);
     }
 
     @Test
-    void acceptsPendingRequestAndMarksStudyingRequestMatchedAtCapacity() {
+    void acceptsPendingRequestWithoutMatchingStudyingRequestAtCapacity() {
         StudyingRequest request = studyingRequest(RequestStatus.OPEN);
         TutorStudentRequest tutorRequest = tutorStudentRequest(request, ApplicationStatus.PENDING);
         when(studyingRequestRepository.findByIdAndStudentIdForUpdate(studyingRequestId, studentId))
@@ -336,13 +338,11 @@ class TutorStudentRequestServiceTest {
         when(tutorStudentRequestRepository.countByStudyingRequest_IdAndStatus(
                 studyingRequestId, ApplicationStatus.ACCEPTED)).thenReturn(0L);
         when(tutorStudentRequestRepository.saveAndFlush(tutorRequest)).thenReturn(tutorRequest);
-        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
-
         service.accept(studentUserId, studyingRequestId, requestId);
 
         assertThat(tutorRequest.getStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
-        assertThat(request.getStatus()).isEqualTo(RequestStatus.MATCHED);
-        verify(studyingRequestRepository).saveAndFlush(request);
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.OPEN);
+        verify(studyingRequestRepository, never()).saveAndFlush(request);
     }
 
     @Test
@@ -429,6 +429,162 @@ class TutorStudentRequestServiceTest {
         verify(tutorStudentRequestRepository, never()).findByIdAndStudyingRequest_Id(any(), any());
     }
 
+    @Test
+    void studentCanRequestContactBeforeAcceptingProposal() {
+        StudyingRequest studyingRequest = studyingRequest(RequestStatus.OPEN);
+        TutorStudentRequest request = tutorStudentRequest(studyingRequest, ApplicationStatus.PENDING);
+        when(tutorStudentRequestRepository.findLockedByIdAndStudyingRequest_Id(requestId, studyingRequestId))
+                .thenReturn(Optional.of(request));
+        when(tutorStudentRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        var response = service.requestContact(studentUserId, studyingRequestId, requestId);
+
+        assertThat(request.getContactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(response.contactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(response.tutorPhone()).isNull();
+        assertThat(response.tutorContactUrl()).isNull();
+        ArgumentCaptor<NotificationDomainEvent> captor = ArgumentCaptor.forClass(NotificationDomainEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertThat(captor.getValue().recipientUserId()).isEqualTo(tutorUserId);
+        assertThat(captor.getValue().eventType()).isEqualTo(NotificationEventType.CONTACT_SHARE_REQUESTED);
+        assertThat(captor.getValue().referenceType()).isEqualTo(NotificationReferenceType.STUDYING_REQUEST);
+        assertThat(captor.getValue().referenceId()).isEqualTo(studyingRequestId.toString());
+        assertThat(captor.getValue().data())
+                .containsEntry("studentName", "Đặng Thị Huyền")
+                .containsEntry("requestTitle", "Need an English tutor");
+        NotificationContent notification = new NotificationTemplateFactory().create(captor.getValue());
+        assertThat(notification.title()).isEqualTo("Học viên Đặng Thị Huyền yêu cầu liên hệ");
+        assertThat(notification.content()).isEqualTo(
+                "Học viên Đặng Thị Huyền muốn liên hệ với bạn về yêu cầu tìm gia sư \"Need an English tutor\". "
+                        + "Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
+    }
+
+    @Test
+    void duplicatePendingContactRequestIsRejected() {
+        TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.PENDING);
+        request.setContactShareStatus(ContactShareStatus.PENDING);
+        when(tutorStudentRequestRepository.findLockedByIdAndStudyingRequest_Id(requestId, studyingRequestId))
+                .thenReturn(Optional.of(request));
+
+        assertThatThrownBy(() -> service.requestContact(studentUserId, studyingRequestId, requestId))
+                .isInstanceOfSatisfying(ApiException.class,
+                        exception -> assertThat(exception.getCode()).isEqualTo("CONTACT_SHARE_REQUEST_PENDING"));
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void tutorCanApprovePendingContactRequestAndOnlyThenExposeZaloUrl() {
+        TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.PENDING);
+        Tutor approvingTutor = tutor();
+        approvingTutor.getUser().setPhone("0905 123 401");
+        request.setTutor(approvingTutor);
+        request.setContactShareStatus(ContactShareStatus.PENDING);
+        request.setContactShareRequestedAt(java.time.LocalDateTime.of(2026, 11, 29, 10, 30));
+        when(tutorRepository.findByUser_Id(tutorUserId)).thenReturn(Optional.of(approvingTutor));
+        when(tutorStudentRequestRepository.findLockedByIdAndTutor_Id(requestId, tutorId))
+                .thenReturn(Optional.of(request));
+        when(tutorStudentRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        var tutorResponse = service.respondToContactRequest(tutorUserId, requestId, true);
+        var studentResponse = Mappers.getMapper(TutorStudentRequestMapper.class).toStudentOfferResponse(request);
+
+        assertThat(tutorResponse.contactShareStatus()).isEqualTo(ContactShareStatus.APPROVED);
+        assertThat(studentResponse.tutorPhone()).isNull();
+        assertThat(studentResponse.tutorContactUrl()).isEqualTo("https://zalo.me/0905123401");
+
+        ArgumentCaptor<NotificationDomainEvent> captor = ArgumentCaptor.forClass(NotificationDomainEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        NotificationDomainEvent event = captor.getValue();
+        assertThat(event.recipientUserId()).isEqualTo(studentUserId);
+        assertThat(event.eventType()).isEqualTo(NotificationEventType.CONTACT_SHARE_APPROVED);
+        assertThat(event.referenceType()).isEqualTo(NotificationReferenceType.STUDYING_REQUEST);
+        assertThat(event.referenceId()).isEqualTo(studyingRequestId.toString());
+        assertThat(event.deduplicationKey())
+                .isEqualTo("contact-share-response:" + requestId + ":2026-11-29T10:30");
+        assertThat(event.data())
+                .containsEntry("tutorName", "Tutor One")
+                .containsEntry("requestTitle", "Need an English tutor");
+        NotificationContent notification = new NotificationTemplateFactory().create(event);
+        assertThat(notification.title()).isEqualTo("Gia sư Tutor One chấp nhận chia sẻ liên hệ");
+        assertThat(notification.content()).isEqualTo(
+                "Gia sư Tutor One đã chấp nhận chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư "
+                        + "\"Need an English tutor\".");
+    }
+
+    @Test
+    void tutorRejectingPendingContactRequestNotifiesTheCorrectStudentWithoutExposingContact() {
+        TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.ACCEPTED);
+        Tutor rejectingTutor = tutor();
+        rejectingTutor.getUser().setPhone("0905 123 401");
+        request.setTutor(rejectingTutor);
+        request.setContactShareStatus(ContactShareStatus.PENDING);
+        request.setContactShareRequestedAt(java.time.LocalDateTime.of(2026, 11, 29, 11, 45));
+        when(tutorRepository.findByUser_Id(tutorUserId)).thenReturn(Optional.of(rejectingTutor));
+        when(tutorStudentRequestRepository.findLockedByIdAndTutor_Id(requestId, tutorId))
+                .thenReturn(Optional.of(request));
+        when(tutorStudentRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        var tutorResponse = service.respondToContactRequest(tutorUserId, requestId, false);
+        var studentResponse = Mappers.getMapper(TutorStudentRequestMapper.class).toStudentOfferResponse(request);
+
+        assertThat(tutorResponse.contactShareStatus()).isEqualTo(ContactShareStatus.REJECTED);
+        assertThat(studentResponse.tutorPhone()).isNull();
+        assertThat(studentResponse.tutorContactUrl()).isNull();
+
+        ArgumentCaptor<NotificationDomainEvent> captor = ArgumentCaptor.forClass(NotificationDomainEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        NotificationDomainEvent event = captor.getValue();
+        assertThat(event.recipientUserId()).isEqualTo(studentUserId);
+        assertThat(event.eventType()).isEqualTo(NotificationEventType.CONTACT_SHARE_REJECTED);
+        assertThat(event.referenceType()).isEqualTo(NotificationReferenceType.STUDYING_REQUEST);
+        assertThat(event.referenceId()).isEqualTo(studyingRequestId.toString());
+        assertThat(event.deduplicationKey())
+                .isEqualTo("contact-share-response:" + requestId + ":2026-11-29T11:45");
+        NotificationContent notification = new NotificationTemplateFactory().create(event);
+        assertThat(notification.title()).isEqualTo("Gia sư Tutor One từ chối chia sẻ liên hệ");
+        assertThat(notification.content()).isEqualTo(
+                "Gia sư Tutor One đã từ chối chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư "
+                        + "\"Need an English tutor\".");
+    }
+
+    @Test
+    void failedOrRepeatedContactResponseDoesNotPublishNotification() {
+        Tutor respondingTutor = tutor();
+        TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.ACCEPTED);
+        request.setTutor(respondingTutor);
+        request.setContactShareStatus(ContactShareStatus.APPROVED);
+        when(tutorRepository.findByUser_Id(tutorUserId)).thenReturn(Optional.of(respondingTutor));
+        when(tutorStudentRequestRepository.findLockedByIdAndTutor_Id(requestId, tutorId))
+                .thenReturn(Optional.of(request));
+
+        assertThatThrownBy(() -> service.respondToContactRequest(tutorUserId, requestId, false))
+                .isInstanceOfSatisfying(ApiException.class,
+                        exception -> assertThat(exception.getCode())
+                                .isEqualTo("CONTACT_SHARE_REQUEST_NOT_PENDING"));
+        verify(tutorStudentRequestRepository, never()).saveAndFlush(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void failedContactResponseSaveDoesNotPublishNotification() {
+        Tutor respondingTutor = tutor();
+        respondingTutor.getUser().setPhone("0905 123 401");
+        TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.ACCEPTED);
+        request.setTutor(respondingTutor);
+        request.setContactShareStatus(ContactShareStatus.PENDING);
+        request.setContactShareRequestedAt(java.time.LocalDateTime.of(2026, 11, 29, 12, 0));
+        when(tutorRepository.findByUser_Id(tutorUserId)).thenReturn(Optional.of(respondingTutor));
+        when(tutorStudentRequestRepository.findLockedByIdAndTutor_Id(requestId, tutorId))
+                .thenReturn(Optional.of(request));
+        when(tutorStudentRequestRepository.saveAndFlush(request))
+                .thenThrow(new RuntimeException("database unavailable"));
+
+        assertThatThrownBy(() -> service.respondToContactRequest(tutorUserId, requestId, true))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("database unavailable");
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
     private TutorStudentRequestCreateRequest createRequest() {
         return new TutorStudentRequestCreateRequest(
                 gradeId, new BigDecimal("150000"), TeachingMode.ONLINE,
@@ -441,13 +597,18 @@ class TutorStudentRequestServiceTest {
                 .firstName("Tutor")
                 .lastName("One")
                 .build();
+        user.setId(tutorUserId);
         Tutor tutor = Tutor.builder().user(user).build();
         tutor.setId(tutorId);
         return tutor;
     }
 
     private Student student() {
-        User user = User.builder().email("student@example.com").build();
+        User user = User.builder()
+                .email("student@example.com")
+                .firstName("Đặng Thị")
+                .lastName("Huyền")
+                .build();
         user.setId(studentUserId);
         Student student = Student.builder().user(user).build();
         student.setId(studentId);
