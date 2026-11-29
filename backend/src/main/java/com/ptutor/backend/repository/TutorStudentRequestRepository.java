@@ -9,12 +9,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.ptutor.backend.entity.TutorStudentRequest;
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+
+import jakarta.persistence.LockModeType;
 
 public interface TutorStudentRequestRepository extends JpaRepository<TutorStudentRequest, UUID> {
 
@@ -27,6 +30,12 @@ public interface TutorStudentRequestRepository extends JpaRepository<TutorStuden
 
     @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.subject"})
     Optional<TutorStudentRequest> findByIdAndTutor_Id(UUID id, UUID tutorId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.student", "studyingRequest.student.user", "studyingRequest.subject"})
+    @Query("select request from TutorStudentRequest request where request.id = :id and request.tutor.id = :tutorId")
+    Optional<TutorStudentRequest> findLockedByIdAndTutor_Id(
+            @Param("id") UUID id, @Param("tutorId") UUID tutorId);
 
     @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.subject"})
     Page<TutorStudentRequest> findAllByStudyingRequest_IdOrderByCreatedAtDesc(
@@ -45,6 +54,12 @@ public interface TutorStudentRequestRepository extends JpaRepository<TutorStuden
 
     @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.subject"})
     Optional<TutorStudentRequest> findByIdAndStudyingRequest_Id(UUID id, UUID studyingRequestId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.student", "studyingRequest.student.user", "studyingRequest.subject"})
+    @Query("select request from TutorStudentRequest request where request.id = :id and request.studyingRequest.id = :studyingRequestId")
+    Optional<TutorStudentRequest> findLockedByIdAndStudyingRequest_Id(
+            @Param("id") UUID id, @Param("studyingRequestId") UUID studyingRequestId);
 
     boolean existsByTutor_IdAndStudyingRequest_IdAndStatus(
             UUID tutorId, UUID studyingRequestId, ApplicationStatus status);

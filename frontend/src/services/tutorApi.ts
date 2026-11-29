@@ -111,6 +111,7 @@ export interface TutorTeachingProposal {
   createdAt: string;
   updatedAt: string;
   acceptedAt: string | null;
+  contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
 }
 
 export interface TutorContract {
@@ -220,6 +221,12 @@ export function getTutorProposals(status?: TutorTeachingProposal['status'], sign
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (status) params.set('status', status);
   return get<PageResponse<TutorTeachingProposal>>(`/api/v1/tutors/me/tutor-student-requests?${params}`, { signal });
+}
+
+export function respondToTutorContactRequest(id: string, approve: boolean) {
+  return patch<TutorTeachingProposal>(
+    `/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}/contact-request/${approve ? 'approve' : 'reject'}`
+  );
 }
 
 export function cancelTutorProposal(id: string) {

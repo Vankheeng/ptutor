@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './global-toast.css';
 type ToastType = 'success' | 'error';
-type ToastItem = { id: number; message: string; type: ToastType };
+type ToastItem = { id: number; message: string; type: ToastType; persistent?: boolean };
 
 function normalizeToastMessage(message: string) {
   if (/A lesson can only be marked as taught after it ends/i.test(message)) {
@@ -69,14 +69,21 @@ export function GlobalToastViewport() {
       if (!frame) frame = window.requestAnimationFrame(scan);
     };
     const onToast = (event: Event) => {
-      const detail = (event as CustomEvent<{ message?: string; type?: ToastType }>).detail;
+      const detail = (event as CustomEvent<{ message?: string; type?: ToastType; persistent?: boolean }>).detail;
       if (!detail?.message) return;
       const id = ++nextId.current;
       setItems((current) => [
         ...current.slice(-2),
-        { id, message: normalizeToastMessage(detail.message!), type: detail.type ?? 'success' }
+        {
+          id,
+          message: normalizeToastMessage(detail.message!),
+          type: detail.type ?? 'success',
+          persistent: detail.persistent
+        }
       ]);
-      window.setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), 6000);
+      if (!detail.persistent) {
+        window.setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), 6000);
+      }
     };
     const observer = new MutationObserver(scheduleScan);
     observer.observe(document.body, {

@@ -20,6 +20,7 @@ interface Props {
   onSortChange: (value: 'DESC' | 'ASC') => void;
   onPageChange: (value: number) => void;
   onAction: (offer: TutorOffer, action: 'accept' | 'reject') => void;
+  onRequestContact: (offer: TutorOffer) => Promise<boolean>;
   onCreateContract?: (offer: TutorOffer) => void;
 }
 
@@ -38,6 +39,7 @@ export function Offers({
   onSortChange,
   onPageChange,
   onAction,
+  onRequestContact,
   onCreateContract
 }: Props) {
   const [selectedOffer, setSelectedOffer] = useState<TutorOffer | null>(null);
@@ -171,6 +173,10 @@ export function Offers({
           busy={busyOfferId === selectedOffer.id}
           onClose={() => setSelectedOffer(null)}
           onAction={(action) => handleOfferAction(selectedOffer, action)}
+          onRequestContact={async () => {
+            const sent = await onRequestContact(selectedOffer);
+            if (sent) setSelectedOffer(null);
+          }}
           onCreateContract={
             onCreateContract
               ? () => {
@@ -191,6 +197,7 @@ interface TutorOfferDetailModalProps {
   busy: boolean;
   onClose: () => void;
   onAction: (action: 'accept' | 'reject') => void;
+  onRequestContact: () => Promise<void>;
   onCreateContract?: () => void;
 }
 
@@ -200,6 +207,7 @@ function TutorOfferDetailModal({
   busy,
   onClose,
   onAction,
+  onRequestContact,
   onCreateContract
 }: TutorOfferDetailModalProps) {
   const tutorName = [offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
@@ -235,14 +243,6 @@ function TutorOfferDetailModal({
           <div className="student-tutor-offer-detail-item">
             <span>Email</span>
             <strong>{offer.tutorEmail}</strong>
-          </div>
-          <div className="student-tutor-offer-detail-item">
-            <span>Số điện thoại liên hệ</span>
-            <strong>{offer.tutorPhone || 'Chưa cung cấp'}</strong>
-          </div>
-          <div className="student-tutor-offer-detail-item">
-            <span>Yêu cầu học</span>
-            <strong>{offer.studyingRequestTitle || 'Yêu cầu học của bạn'}</strong>
           </div>
           <div className="student-tutor-offer-detail-item">
             <span>Môn học</span>
@@ -285,6 +285,29 @@ function TutorOfferDetailModal({
         </div>
 
         <footer className="student-offer-modal-actions">
+          {offer.contactShareStatus === 'APPROVED' && offer.tutorContactUrl ? (
+            <a
+              className="student-button student-contact-action"
+              href={offer.tutorContactUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Liên hệ qua Zalo
+            </a>
+          ) : offer.contactShareStatus === 'PENDING' ? (
+            <button className="student-button student-contact-action" type="button" disabled>
+              Đang chờ chia sẻ
+            </button>
+          ) : (
+            <button
+              className="student-button student-contact-action"
+              type="button"
+              disabled={busy}
+              onClick={() => void onRequestContact()}
+            >
+              Yêu cầu liên hệ
+            </button>
+          )}
           {canAct && (
             <RequestOfferActions
               role="student"
@@ -300,9 +323,6 @@ function TutorOfferDetailModal({
               Tạo hợp đồng
             </button>
           )}
-          <button className="student-button secondary" type="button" onClick={onClose}>
-            Đóng
-          </button>
         </footer>
       </section>
     </div>

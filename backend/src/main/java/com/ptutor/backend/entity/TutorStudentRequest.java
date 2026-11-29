@@ -24,6 +24,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.TeachingMode;
 
 @Entity
@@ -92,4 +93,17 @@ public class TutorStudentRequest extends BaseEntity {
     @Column(name = "accepted_at")
     @NonFinal
     private LocalDateTime acceptedAt;
+
+    @Column(name = "contact_share_status", length = 30)
+    @Enumerated(EnumType.STRING)
+    @NonFinal
+    private ContactShareStatus contactShareStatus;
+
+    @Column(name = "contact_share_requested_at")
+    @NonFinal
+    private LocalDateTime contactShareRequestedAt;
+
+    @Column(name = "contact_share_responded_at")
+    @NonFinal
+    private LocalDateTime contactShareRespondedAt;
 }

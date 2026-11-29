@@ -28,6 +28,24 @@ class NotificationTemplateFactory {
                     "Đề nghị gia sư được chấp nhận", "Học viên đã chấp nhận đề nghị dạy của bạn.");
             case TUTOR_REQUEST_REJECTED -> content(NotificationType.REQUEST,
                     "Đề nghị gia sư bị từ chối", "Học viên đã từ chối đề nghị dạy của bạn.");
+            case CONTACT_SHARE_REQUESTED -> content(NotificationType.REQUEST,
+                    "Học viên " + data.getOrDefault("studentName", "Học viên") + " yêu cầu liên hệ",
+                    "Học viên " + data.getOrDefault("studentName", "Học viên")
+                            + " muốn liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư")
+                            + "\". Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
+            case CONTACT_SHARE_APPROVED -> content(NotificationType.REQUEST,
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " chấp nhận chia sẻ liên hệ",
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " đã chấp nhận chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư") + "\".");
+            case CONTACT_SHARE_REJECTED -> content(NotificationType.REQUEST,
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " từ chối chia sẻ liên hệ",
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " đã từ chối chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư") + "\".");
             case STUDENT_REQUEST_RECEIVED -> content(NotificationType.REQUEST,
                     "Đơn ứng tuyển học viên mới", "Một học viên đã gửi đơn ứng tuyển cho yêu cầu dạy của bạn.");
             case STUDENT_REQUEST_ACCEPTED -> content(NotificationType.REQUEST,

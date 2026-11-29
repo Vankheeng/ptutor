@@ -330,6 +330,31 @@
   background: #5700c5;
   color: #fff;
 }
+
+.tutor-my-application-detail-actions .tutor-contact-reject {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.tutor-my-application-detail-actions .tutor-contact-reject:hover:not(:disabled) {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+
+.tutor-my-application-detail-actions .tutor-contact-approve {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+.tutor-my-application-detail-actions .tutor-contact-approve:hover:not(:disabled) {
+  border-color: #047857;
+  background: #047857;
+  color: #fff;
+}
+
 @media (max-width: 900px) {
   .tutor-request-detail-layout.tutor-market-detail-my-application {
     grid-template-columns: 1fr;

@@ -619,9 +619,9 @@ public class ContractService {
             StudyingRequest request = application.getStudyingRequest();
             if (request != null && request.getStatus() != RequestStatus.MATCHED) {
                 request.setStatus(RequestStatus.MATCHED);
-                // The request is already matched once its contract is created.
-                // The entity is attached through the application; flushing the
-                // application keeps this transition in the same transaction.
+                // The request is matched only after the contract has become active.
+                // The entity is attached through the application and is flushed
+                // in the same transaction.
             }
         }
         if (contract.getStudentTutorRequest() != null) {

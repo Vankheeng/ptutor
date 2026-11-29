@@ -148,6 +148,8 @@ class ContractServiceTest {
         assertThat(saved.getTeachingMode()).isEqualTo(TeachingMode.ONLINE);
         assertThat(saved.getCreatedBy()).isSameAs(student.getUser());
         assertThat(saved.getTutorStudentRequest()).isSameAs(tutorRequest);
+        assertThat(studyingRequest.getStatus()).isEqualTo(RequestStatus.OPEN);
+        assertThat(tutorRequest.getStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
         verify(lessonProvisioningService).provision(saved);
     }
 
@@ -441,6 +443,7 @@ class ContractServiceTest {
         Contract contract = studentOriginContract(ContractStatus.PENDING);
         Contract activeContract = studentOriginContract(ContractStatus.ACTIVE);
         activeContract.setId(contract.getId());
+        activeContract.getTutorStudentRequest().getStudyingRequest().setStatus(RequestStatus.OPEN);
         when(contractTimeProvider.today()).thenReturn(LocalDate.of(2026, 9, 1));
         when(contractTimeProvider.now()).thenReturn(java.time.LocalDateTime.of(2026, 9, 1, 10, 0));
         when(contractRepository.findDetailedByIdAndParticipantUserId(contract.getId(), tutorUserId))
@@ -456,6 +459,9 @@ class ContractServiceTest {
                 eq(ContractStatus.ACTIVE), any(), any());
         verify(installmentService).ensureForActiveContract(activeContract);
         verify(lessonProvisioningService).provision(activeContract);
+        assertThat(activeContract.getTutorStudentRequest().getStatus()).isEqualTo(ApplicationStatus.CONNECTED);
+        assertThat(activeContract.getTutorStudentRequest().getStudyingRequest().getStatus())
+                .isEqualTo(RequestStatus.MATCHED);
     }
 
     @Test

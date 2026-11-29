@@ -22,6 +22,7 @@ import com.ptutor.backend.entity.Tutor;
 import com.ptutor.backend.entity.TutorStudentRequest;
 import com.ptutor.backend.entity.enums.ApplicationStatus;
 import com.ptutor.backend.entity.enums.CatalogStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.ContractStatus;
 import com.ptutor.backend.entity.enums.RequestStatus;
 import com.ptutor.backend.entity.enums.NotificationEventType;
@@ -283,14 +284,101 @@ public class TutorStudentRequestService {
         tutorRequest.setRespondedAt(LocalDateTime.now());
         tutorRequest.setAcceptedAt(LocalDateTime.now());
         TutorStudentRequest savedRequest = tutorStudentRequestRepository.saveAndFlush(tutorRequest);
-        studyingRequest.setStatus(RequestStatus.MATCHED);
-        studyingRequestRepository.saveAndFlush(studyingRequest);
         eventPublisher.publishEvent(NotificationDomainEvent.of(
                 tutorRequest.getTutor().getUser().getId(),
                 NotificationEventType.TUTOR_REQUEST_ACCEPTED,
                 NotificationReferenceType.TUTOR_STUDENT_REQUEST,
                 savedRequest.getId(), java.util.Map.of()));
         return tutorStudentRequestMapper.toStudentOfferResponse(savedRequest);
+    }
+
+    @Transactional
+    public StudentTutorOfferResponse requestContact(
+            UUID userId, UUID studyingRequestId, UUID tutorRequestId) {
+        Student student = findStudentByUserId(userId);
+        TutorStudentRequest request = tutorStudentRequestRepository
+                .findLockedByIdAndStudyingRequest_Id(tutorRequestId, studyingRequestId)
+                .orElseThrow(() -> requestNotFound(tutorRequestId));
+        if (request.getStudyingRequest() == null
+                || !request.getStudyingRequest().getStudent().getId().equals(student.getId())) {
+            throw studyingRequestNotFound(studyingRequestId);
+        }
+        if (request.getContactShareStatus() == ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_REQUEST_PENDING",
+                    "A contact request is already waiting for the tutor's response");
+        }
+        if (request.getContactShareStatus() == ContactShareStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_ALREADY_APPROVED",
+                    "The tutor has already shared contact information");
+        }
+
+        request.setContactShareStatus(ContactShareStatus.PENDING);
+        request.setContactShareRequestedAt(LocalDateTime.now());
+        request.setContactShareRespondedAt(null);
+        TutorStudentRequest saved = tutorStudentRequestRepository.saveAndFlush(request);
+        String studentName = java.util.stream.Stream.of(
+                        saved.getStudyingRequest().getStudent().getUser().getFirstName(),
+                        saved.getStudyingRequest().getStudent().getUser().getLastName())
+                .filter(value -> value != null && !value.isBlank())
+                .map(String::trim)
+                .collect(java.util.stream.Collectors.joining(" "));
+        if (studentName.isBlank()) {
+            studentName = "Học viên";
+        }
+        String requestTitle = saved.getStudyingRequest().getTitle();
+        if (requestTitle == null || requestTitle.isBlank()) {
+            requestTitle = "Yêu cầu tìm gia sư";
+        }
+        eventPublisher.publishEvent(NotificationDomainEvent.of(
+                saved.getTutor().getUser().getId(),
+                NotificationEventType.CONTACT_SHARE_REQUESTED,
+                NotificationReferenceType.STUDYING_REQUEST,
+                saved.getStudyingRequest().getId(),
+                java.util.Map.of("studentName", studentName, "requestTitle", requestTitle)));
+        return tutorStudentRequestMapper.toStudentOfferResponse(saved);
+    }
+
+    @Transactional
+    public TutorStudentRequestResponse respondToContactRequest(UUID userId, UUID requestId, boolean approve) {
+        Tutor tutor = findTutorByUserId(userId);
+        TutorStudentRequest request = tutorStudentRequestRepository
+                .findLockedByIdAndTutor_Id(requestId, tutor.getId())
+                .orElseThrow(() -> requestNotFound(requestId));
+        if (request.getContactShareStatus() != ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_REQUEST_NOT_PENDING",
+                    "This contact request is no longer waiting for a response");
+        }
+        if (approve && (tutor.getUser().getPhone() == null || tutor.getUser().getPhone().isBlank())) {
+            throw new ApiException(HttpStatus.CONFLICT, "TUTOR_PHONE_REQUIRED",
+                    "A phone number is required before contact information can be shared");
+        }
+        request.setContactShareStatus(approve ? ContactShareStatus.APPROVED : ContactShareStatus.REJECTED);
+        request.setContactShareRespondedAt(LocalDateTime.now());
+        TutorStudentRequest saved = tutorStudentRequestRepository.saveAndFlush(request);
+
+        String tutorName = java.util.stream.Stream.of(
+                        saved.getTutor().getUser().getFirstName(),
+                        saved.getTutor().getUser().getLastName())
+                .filter(value -> value != null && !value.isBlank())
+                .map(String::trim)
+                .collect(java.util.stream.Collectors.joining(" "));
+        if (tutorName.isBlank()) {
+            tutorName = "Gia sư";
+        }
+        String requestTitle = saved.getStudyingRequest().getTitle();
+        if (requestTitle == null || requestTitle.isBlank()) {
+            requestTitle = "Yêu cầu tìm gia sư";
+        }
+        eventPublisher.publishEvent(NotificationDomainEvent.deduplicated(
+                saved.getStudyingRequest().getStudent().getUser().getId(),
+                approve ? NotificationEventType.CONTACT_SHARE_APPROVED
+                        : NotificationEventType.CONTACT_SHARE_REJECTED,
+                NotificationReferenceType.STUDYING_REQUEST,
+                saved.getStudyingRequest().getId(),
+                java.util.Map.of("tutorName", tutorName, "requestTitle", requestTitle),
+                "contact-share-response:" + saved.getId() + ":" + saved.getContactShareRequestedAt()));
+
+        return tutorStudentRequestMapper.toResponse(saved);
     }
 
     @Transactional
