@@ -42,6 +42,7 @@ l1-observations/
 /report/
 /tmp/
 /RUN_AI_LOCAL.md
+/EMBEDDING_LOCAL.md
 /scripts/*
 !/scripts/realistic_data/
 **/BAO-CAO.md
