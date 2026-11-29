@@ -2,6 +2,8 @@
 
 Dự án kết nối học viên và gia sư.
 
+Chạy đầy đủ tính năng AI với dữ liệu kiểm thử: [RUN_AI_LOCAL.md](RUN_AI_LOCAL.md).
+
 ## Công nghệ
 
 ### Frontend

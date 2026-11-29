@@ -41,7 +41,6 @@ l1-observations/
 /docs/
 /report/
 /tmp/
-/deploy/WEIGHT-LEARNING-*.md
 /scripts/*
 !/scripts/realistic_data/
 **/BAO-CAO.md
