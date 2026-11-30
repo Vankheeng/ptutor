@@ -6,8 +6,8 @@ import { AdminState } from './components/AdminUi';
 import './recommendation-weights.css';
 
 const modelNames: Record<string, string> = {
-  A_S2T: 'Mức phù hợp gia sư → học viên',
-  A_T2S: 'Mức phù hợp học viên → gia sư',
+  A_S2T: 'Mức phù hợp gia sư với học viên',
+  A_T2S: 'Mức phù hợp học viên với gia sư',
   B_S2T: 'Khả năng gia sư nhận lời',
   B_T2S: 'Khả năng học viên chấp nhận'
 };
@@ -15,50 +15,83 @@ const modelNames: Record<string, string> = {
 const featureNames: Record<string, string> = {
   sem: 'Nội dung tương đồng', need: 'Nhu cầu', price: 'Học phí', style: 'Phong cách',
   sched: 'Lịch học', area: 'Khu vực', segment: 'Đối tượng', hist: 'Lịch sử',
-  fitSegment: 'Hợp đối tượng', fitSched: 'Hợp lịch', fitPrice: 'Hợp học phí',
-  fitQuality: 'Chất lượng', fitStyle: 'Hợp phong cách'
+  fitSegment: 'Phù hợp đối tượng', fitSched: 'Phù hợp lịch học', fitPrice: 'Phù hợp học phí',
+  fitQuality: 'Chất lượng', fitStyle: 'Phù hợp phong cách'
 };
 
-const number = (value: number | undefined) => value === undefined ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value);
+const percent = (value: number) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value * 100)}%`;
 
 function WeightCard({ item }: { item: RecommendationWeightModel }) {
   const active = item.versions.find((version) => version.version === item.activeVersion);
   const latest = item.versions[0];
   const usingLearned = item.mode === 'ACTIVE' && Boolean(active);
   const weights = usingLearned ? active!.weights : item.prior;
-  const status = usingLearned ? `Đang dùng bản học v${active!.version}` : 'Đang dùng trọng số gốc';
+  const status = item.mode === 'SHADOW' ? 'Đang học thử'
+    : item.mode === 'OFF' ? 'Tạm tắt tự học'
+      : usingLearned ? 'Đang dùng bản học' : 'Đang dùng trọng số gốc';
+  const subtitle = usingLearned ? `Phiên bản ${active!.version}`
+    : item.mode === 'SHADOW' ? 'Kết quả vẫn dùng trọng số gốc'
+      : `${item.features.length} yếu tố đánh giá`;
 
   return (
     <section className="admin-card rec-weights-card">
-      <div className="admin-card-toolbar">
-        <div className="rec-weights-model"><h2>{modelNames[item.model] ?? item.model}</h2><span>{item.model}</span></div>
-        <span className={`admin-badge ${usingLearned ? 'admin-badge-success' : 'admin-badge-neutral'}`}>{status}</span>
-      </div>
-      <div className="admin-card-pad">
-        <div className="admin-key-values">
-          <div><span>Chế độ</span><strong>{item.mode === 'ACTIVE' ? 'Đang áp dụng' : item.mode === 'SHADOW' ? 'Học thử' : 'Tắt'}</strong></div>
-          <div><span>Phiên bản áp dụng</span><strong>{usingLearned ? `v${active!.version}` : 'Gốc'}</strong></div>
-          <div><span>Cập nhật bản đang chọn</span><strong>{active ? formatDateTime(active.createdAt) : 'Chưa có'}</strong></div>
-          <div><span>Lần tạo phiên bản học gần nhất</span><strong>{latest ? formatDateTime(latest.createdAt) : 'Chưa có'}</strong></div>
+      <header className="rec-weights-card-header">
+        <div>
+          <h2>{modelNames[item.model] ?? 'Mô hình gợi ý'}</h2>
+          <p>{subtitle}</p>
         </div>
-        {item.mode === 'SHADOW' && <div className="admin-alert admin-alert-muted">Đang học thử; kết quả tìm kiếm vẫn dùng trọng số gốc.</div>}
+        <span className={`admin-badge admin-badge-${usingLearned ? 'success' : item.mode === 'SHADOW' ? 'pending' : 'neutral'}`}>
+          {status}
+        </span>
+      </header>
+
+      <div className="rec-weights-card-body">
+        <div className="rec-weights-list-heading">
+          <h3>Mức ảnh hưởng của từng yếu tố</h3>
+          <span>Trọng số đang dùng</span>
+        </div>
+        <div className="rec-weights-list">
+          {item.features.map((feature) => {
+            const current = Number(weights[feature] ?? 0);
+            const original = Number(item.prior[feature] ?? 0);
+            const changed = Math.abs(current - original) > 0.00005;
+            return (
+              <div className="rec-weights-factor" key={feature}>
+                <div className="rec-weights-factor-label">
+                  <span>{featureNames[feature] ?? 'Yếu tố khác'}</span>
+                  <strong>{percent(current)}</strong>
+                </div>
+                <div className="rec-weights-track" aria-hidden="true">
+                  <span style={{ width: `${Math.max(0, Math.min(100, current * 100))}%` }} />
+                </div>
+                {changed && <small>Trọng số gốc: {percent(original)}</small>}
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead><tr><th>Yếu tố</th><th>Trọng số đang dùng</th><th>Trọng số gốc</th></tr></thead>
-          <tbody>{item.features.map((feature) => (
-            <tr key={feature}><td>{featureNames[feature] ?? feature} <small>({feature})</small></td><td>{number(weights[feature])}</td><td>{number(item.prior[feature])}</td></tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <details className="rec-weights-history">
-        <summary>Lịch sử phiên bản ({item.versions.length})</summary>
-        {item.versions.length ? (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Phiên bản</th><th>Tạo lúc</th><th>Dữ liệu học đến</th><th>Số mẫu</th><th>Trạng thái</th></tr></thead><tbody>
-            {item.versions.map((version) => <tr key={version.version}><td>v{version.version}</td><td>{formatDateTime(version.createdAt)}</td><td>{formatDateTime(version.trainedUntil)}</td><td>{version.sampleCount}</td><td>{version.active ? 'Được chọn' : 'Lưu trữ'}</td></tr>)}
-          </tbody></table></div>
-        ) : <p>Chưa có lần học nào tạo ra phiên bản trọng số.</p>}
-      </details>
+
+      <footer className="rec-weights-card-footer">
+        <span>{latest ? `Bản học gần nhất: ${formatDateTime(latest.createdAt)}` : 'Chưa có bản học'}</span>
+        <details className="rec-weights-history">
+          <summary>Lịch sử phiên bản ({item.versions.length})</summary>
+          {item.versions.length ? (
+            <ul>
+              {item.versions.map((version) => (
+                <li key={version.version}>
+                  <div>
+                    <strong>Phiên bản {version.version}</strong>
+                    <span>Tạo lúc {formatDateTime(version.createdAt)}</span>
+                    {version.trainedUntil && <span>Dữ liệu học đến {formatDateTime(version.trainedUntil)}</span>}
+                  </div>
+                  <small>{version.sampleCount.toLocaleString('vi-VN')} mẫu</small>
+                  {version.active && <span className="admin-badge admin-badge-success">Được chọn</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p>Chưa có phiên bản nào.</p>}
+        </details>
+      </footer>
     </section>
   );
 }
@@ -69,11 +102,16 @@ export function AdminRecommendationWeightsPage() {
   const { data, error, isLoading } = useResource(load, revision);
   return (
     <div className="admin-page rec-weights-page">
-      <div className="admin-section-heading"><h1 className="admin-title">Trọng số gợi ý</h1><button className="admin-button secondary" type="button" onClick={() => setRevision((value) => value + 1)}>Làm mới</button></div>
-      <p className="rec-weights-intro">Trọng số đang dùng và lịch sử tự học cho hai chiều ghép đôi.</p>
+      <div className="admin-section-heading">
+        <div>
+          <h1 className="admin-title">Trọng số gợi ý</h1>
+          <p className="rec-weights-intro">Các yếu tố ảnh hưởng đến kết quả ghép đôi gia sư và học viên.</p>
+        </div>
+        <button className="admin-button secondary" type="button" onClick={() => setRevision((value) => value + 1)}>Làm mới</button>
+      </div>
       {error && <AdminState error={error} />}
       {isLoading && !data && <AdminState loading />}
-      {data?.models.map((item) => <WeightCard key={item.model} item={item} />)}
+      {data && <div className="rec-weights-grid">{data.models.map((item) => <WeightCard key={item.model} item={item} />)}</div>}
     </div>
   );
 }

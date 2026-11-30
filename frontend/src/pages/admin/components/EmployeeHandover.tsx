@@ -26,7 +26,7 @@ export function EmployeeHandoverFields({ handover, tried }: { handover: Employee
         <option value="">Chọn nhân viên</option>
         {candidates.map((candidate) => (
           <option key={candidate.employeeId} value={candidate.employeeId}>
-            {employeeName(candidate)} · {candidate.email}
+            {employeeName(candidate)} – {candidate.email}
           </option>
         ))}
       </select>
@@ -44,7 +44,7 @@ export function EmployeeHandoverFields({ handover, tried }: { handover: Employee
               <li key={complaint.id}>
                 <strong>{complaint.title}</strong>
                 <span>
-                  {complaint.complainantName ?? '—'} · {formatDate(complaint.createdAt)}
+                  {complaint.complainantName ?? '—'} – {formatDate(complaint.createdAt)}
                 </span>
               </li>
             ))}
@@ -72,7 +72,7 @@ export function EmployeeHandoverFields({ handover, tried }: { handover: Employee
               <li key={refund.id}>
                 <strong>{refund.studentName ?? '—'}</strong>
                 <span>
-                  {refund.subjectName ?? '—'} · {formatDate(refund.createdAt)}
+                  {refund.subjectName ?? '—'} – {formatDate(refund.createdAt)}
                 </span>
               </li>
             ))}

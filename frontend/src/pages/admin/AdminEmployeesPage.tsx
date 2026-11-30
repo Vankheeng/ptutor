@@ -150,8 +150,8 @@ export function AdminEmployeesPage() {
                           >
                             Sửa
                           </Link>
-                          <Link className="admin-button small secondary" to={`/admin/employees/${employee.employeeId}`}>
-                            Xem
+                          <Link className="admin-button small admin-detail-action" to={`/admin/employees/${employee.employeeId}`}>
+                            Xem chi tiết
                           </Link>
                         </div>
                       </td>

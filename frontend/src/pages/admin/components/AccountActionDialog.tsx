@@ -76,7 +76,7 @@ export function AccountActionDialog({ action, account, onClose, onDone }: Props)
   return (
     <AdminModal
       title={suspending ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
-      subtitle={`${fullName(account.firstName, account.lastName, account.email)} · ${account.email}`}
+      subtitle={`${fullName(account.firstName, account.lastName, account.email)} – ${account.email}`}
       size="sm"
       onClose={onClose}
       footer={

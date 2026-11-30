@@ -161,7 +161,6 @@ export function AdminNotificationsPage() {
                       <td>
                         <div className="admin-stack admin-notification-cell">
                           <strong>{campaign.title}</strong>
-                          <span>{campaign.content}</span>
                         </div>
                       </td>
                       <td className="admin-nowrap">{categoryLabels[campaign.category]}</td>
@@ -191,8 +190,8 @@ export function AdminNotificationsPage() {
                         )}
                       </td>
                       <td className="admin-cell-action">
-                        <Link className="admin-button small secondary" to={`/admin/notifications/${campaign.id}`}>
-                          Xem
+                        <Link className="admin-button small admin-detail-action" to={`/admin/notifications/${campaign.id}`}>
+                          Xem chi tiết
                         </Link>
                       </td>
                     </tr>

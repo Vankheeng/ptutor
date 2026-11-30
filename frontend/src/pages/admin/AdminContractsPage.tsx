@@ -1,18 +1,17 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useResource } from '../../hooks/useResource';
-import { getAdminContract, getAdminContracts } from '../../services/adminContractApi';
-import type { Contract, ContractStatus } from '../../services/studentApi';
+import { getAdminContracts } from '../../services/adminContractApi';
+import type { ContractStatus } from '../../services/studentApi';
 import { formatCurrency } from '../../utils/formatters';
 import {
   contractStatusMeta,
   formatDate,
-  formatDateTime,
   fullName,
   paymentPeriodLabels,
   teachingModeLabels
 } from './adminFormat';
-import { AdminModal, AdminPagination, AdminState, FilterChips, StatusBadge } from './components/AdminUi';
+import { AdminPagination, AdminState, FilterChips, StatusBadge } from './components/AdminUi';
 import './admin-contracts.css';
 
 const statuses: Array<ContractStatus | 'ALL'> = ['ALL', 'PENDING', 'ACTIVE', 'COMPLETED', 'CANCELLED'];
@@ -23,7 +22,6 @@ export function AdminContractsPage() {
   const keyword = params.get('keyword') ?? '';
   const pageValue = Number(params.get('page') ?? 0);
   const page = Number.isSafeInteger(pageValue) && pageValue >= 0 ? pageValue : 0;
-  const [openId, setOpenId] = useState<string | null>(null);
   const load = useCallback(
     (signal: AbortSignal) =>
       getAdminContracts({ status: status === 'ALL' ? undefined : status, keyword, page }, signal),
@@ -110,22 +108,11 @@ export function AdminContractsPage() {
                         <strong>
                           {contract.subjectName} - {contract.gradeName}
                         </strong>
-                        <span>HD-{contract.id.slice(0, 8).toUpperCase()}</span>
                         <span>{teachingModeLabels[contract.teachingMode]}</span>
                       </div>
                     </td>
-                    <td>
-                      <div className="admin-stack">
-                        <strong>{fullName(contract.studentFirstName, contract.studentLastName)}</strong>
-                        <span>{contract.studentEmail}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="admin-stack">
-                        <strong>{fullName(contract.tutorFirstName, contract.tutorLastName)}</strong>
-                        <span>{contract.tutorEmail}</span>
-                      </div>
-                    </td>
+                    <td><strong>{fullName(contract.studentFirstName, contract.studentLastName)}</strong></td>
+                    <td><strong>{fullName(contract.tutorFirstName, contract.tutorLastName)}</strong></td>
                     <td className="admin-nowrap">
                       {formatDate(contract.startDate)} – {formatDate(contract.endDate)}
                     </td>
@@ -136,13 +123,12 @@ export function AdminContractsPage() {
                       <StatusBadge meta={contractStatusMeta[contract.status]} />
                     </td>
                     <td className="admin-cell-action">
-                      <button
-                        className="admin-button small secondary"
-                        type="button"
-                        onClick={() => setOpenId(contract.id)}
+                      <Link
+                        className="admin-button small admin-detail-action"
+                        to={`/admin/contracts/${contract.id}`}
                       >
-                        Chi tiết
-                      </button>
+                        Xem chi tiết
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -162,98 +148,6 @@ export function AdminContractsPage() {
           </div>
         )}
       </section>
-      {openId && <AdminContractModal id={openId} onClose={() => setOpenId(null)} />}
-    </div>
-  );
-}
-
-function AdminContractModal({ id, onClose }: { id: string; onClose: () => void }) {
-  const load = useCallback((signal: AbortSignal) => getAdminContract(id, signal), [id]);
-  const { data: contract, error, isLoading } = useResource(load);
-  return (
-    <AdminModal
-      size="xl"
-      title={contract ? `${contract.subjectName} - ${contract.gradeName}` : 'Chi tiết hợp đồng'}
-      subtitle={contract && <StatusBadge meta={contractStatusMeta[contract.status]} />}
-      onClose={onClose}
-    >
-      <div className="admin-modal-pad admin-contract-detail">
-        {!contract ? <AdminState loading={isLoading} error={error} /> : <ContractDetails contract={contract} />}
-      </div>
-    </AdminModal>
-  );
-}
-
-function ContractDetails({ contract }: { contract: Contract }) {
-  const days = ['', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-  const schedule = contract.schedules?.length
-    ? contract.schedules
-        .map(
-          (item) => `${days[item.dayOfWeek] || 'Ngày khác'} ${item.startTime.slice(0, 5)}–${item.endTime.slice(0, 5)}`
-        )
-        .join(', ')
-    : contract.preferredSchedule || '—';
-  return (
-    <>
-      <div className="admin-contract-detail-id">
-        <span>Mã hợp đồng</span>
-        <strong>HD-{contract.id.slice(0, 8).toUpperCase()}</strong>
-      </div>
-      <div className="admin-contract-parties">
-        <Link className="admin-contract-party-card" to={`/admin/students/${contract.studentUserId}`}>
-          <h3>Học viên</h3>
-          <strong>{fullName(contract.studentFirstName, contract.studentLastName)}</strong>
-          <span>{contract.studentEmail}</span>
-          {contract.teachingMode === 'OFFLINE' && contract.studentDetailAddress && (
-            <span>{contract.studentDetailAddress}</span>
-          )}
-        </Link>
-        <Link className="admin-contract-party-card" to={`/admin/tutors/${contract.tutorUserId}`}>
-          <h3>Gia sư</h3>
-          <strong>{fullName(contract.tutorFirstName, contract.tutorLastName)}</strong>
-          <span>{contract.tutorEmail}</span>
-        </Link>
-      </div>
-      <section className="admin-contract-detail-section">
-        <h3>Điều khoản học tập</h3>
-        <dl>
-          <Detail label="Môn học" value={contract.subjectName} />
-          <Detail label="Lớp" value={contract.gradeName} />
-          <Detail label="Hình thức" value={teachingModeLabels[contract.teachingMode]} />
-          <Detail
-            label="Học phí"
-            value={`${formatCurrency(contract.price)} ${paymentPeriodLabels[contract.paymentPeriod]}`}
-          />
-          <Detail label="Số buổi" value={`${contract.totalLessons} buổi`} />
-          <Detail label="Thời gian" value={`${formatDate(contract.startDate)} – ${formatDate(contract.endDate)}`} />
-          <Detail label="Lịch học" value={schedule} wide />
-        </dl>
-      </section>
-      <section className="admin-contract-detail-section">
-        <h3>Mốc thời gian</h3>
-        <dl>
-          <Detail label="Ngày tạo" value={formatDateTime(contract.createdAt)} />
-          <Detail label="Ngày ký" value={formatDateTime(contract.signedAt)} />
-          <Detail label="Cập nhật lần cuối" value={formatDateTime(contract.updatedAt)} />
-          <Detail
-            label="Gia hạn từ"
-            value={
-              contract.renewedFromContractId
-                ? `HD-${contract.renewedFromContractId.slice(0, 8).toUpperCase()}`
-                : 'Không'
-            }
-          />
-        </dl>
-      </section>
-    </>
-  );
-}
-
-function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
-  return (
-    <div className={wide ? 'wide' : undefined}>
-      <dt>{label}</dt>
-      <dd>{value || '—'}</dd>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useResource } from '../../hooks/useResource';
-import { getAdminRefundRequests, type RefundRequestStatus } from '../../services/refundApi';
+import { getAdminRefundRequests, type AdminRefundSummary, type RefundRequestStatus } from '../../services/refundApi';
 import { formatLocalDateTime, refundStatusMeta } from '../../components/refund/refundFormat';
 import { AdminPagination, AdminState, FilterChips } from './components/AdminUi';
 import type { BadgeTone } from './adminFormat';
@@ -10,6 +10,16 @@ const statuses: RefundRequestStatus[] = ['PENDING', 'IN_REVIEW', 'REFUNDED', 'RE
 
 export function RefundBadge({ status }: { status: RefundRequestStatus }) {
   const meta = refundStatusMeta[status];
+  return <span className={`admin-badge admin-badge-${meta.tone as BadgeTone}`}>{meta.label}</span>;
+}
+
+function RefundQueueBadge({ request }: { request: AdminRefundSummary }) {
+  const active = request.status === 'PENDING' || request.status === 'IN_REVIEW';
+  const meta = active && request.awaitingTutorResponse
+    ? { label: 'Chờ gia sư phản hồi', tone: 'pending' }
+    : active && request.hasOpenComplaint
+      ? { label: 'Chờ xử lý khiếu nại', tone: 'pending' }
+      : refundStatusMeta[request.status];
   return <span className={`admin-badge admin-badge-${meta.tone as BadgeTone}`}>{meta.label}</span>;
 }
 
@@ -73,7 +83,6 @@ export function AdminRefundRequestsPage() {
                   <th>Học viên</th>
                   <th>Hợp đồng</th>
                   <th>Tình trạng</th>
-                  <th>Buổi phản đối</th>
                   <th>Gửi lúc</th>
                   <th>Người xử lý</th>
                   <th>
@@ -87,31 +96,22 @@ export function AdminRefundRequestsPage() {
                     <td>
                       <div className="admin-stack">
                         <strong>{request.studentName}</strong>
-                        <span>{request.studentEmail}</span>
                       </div>
                     </td>
                     <td>
                       <div className="admin-stack">
-                        <span>{[request.subjectName, request.gradeName].filter(Boolean).join(' · ') || '—'}</span>
+                        <span>{[request.subjectName, request.gradeName].filter(Boolean).join(' – ') || '—'}</span>
                         <span>Gia sư {request.tutorName}</span>
                       </div>
                     </td>
                     <td>
-                      <div className="admin-tags">
-                        {request.hasOpenComplaint && (
-                          <span className="admin-badge admin-badge-pending">Có khiếu nại mở</span>
-                        )}
-                        {request.awaitingTutorResponse && (
-                          <span className="admin-badge admin-badge-pending">Chờ gia sư phản hồi</span>
-                        )}
-                      </div>
+                      <RefundQueueBadge request={request} />
                     </td>
-                    <td>{request.disputedLessonCount > 0 ? `${request.disputedLessonCount} buổi` : '—'}</td>
                     <td>{formatLocalDateTime(request.createdAt)}</td>
                     <td>{request.assignedEmployeeName ?? 'Chưa có'}</td>
                     <td className="admin-cell-action">
-                      <Link className="admin-button small secondary" to={`/admin/refund-requests/${request.id}`}>
-                        Xem
+                      <Link className="admin-button small admin-detail-action" to={`/admin/refund-requests/${request.id}`}>
+                        Xem chi tiết
                       </Link>
                     </td>
                   </tr>

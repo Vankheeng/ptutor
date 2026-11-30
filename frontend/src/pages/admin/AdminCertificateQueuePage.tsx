@@ -98,7 +98,6 @@ export function AdminCertificateQueuePage() {
                         <Link className="admin-link" to={`/admin/tutor-profiles/${certificate.tutorUserId}`}>
                           {certificate.tutorName}
                         </Link>
-                        <span>{certificate.tutorEmail}</span>
                       </div>
                     </td>
                     <td>{formatDate(certificate.issueDate)}</td>
@@ -109,11 +108,11 @@ export function AdminCertificateQueuePage() {
                     </td>
                     <td className="admin-cell-action">
                       <button
-                        className={`admin-button small${certificate.status === 'PENDING' ? '' : ' secondary'}`}
+                        className="admin-button small admin-detail-action"
                         type="button"
                         onClick={() => setOpenId(certificate.id)}
                       >
-                        {certificate.status === 'PENDING' ? 'Xem & xác minh' : 'Xem'}
+                        Xem chi tiết
                       </button>
                     </td>
                   </tr>

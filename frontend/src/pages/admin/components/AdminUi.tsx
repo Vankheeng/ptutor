@@ -206,7 +206,7 @@ export function FilterChips<T extends string | number>({
           className={option.value === value ? 'active' : undefined}
           onClick={() => onChange(option.value)}
         >
-          {option.label}
+          <span>{option.label}</span>
         </button>
       ))}
     </div>
