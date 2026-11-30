@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AreaPicker } from '../../components/recommendation/AreaPicker';
 import { AvailabilityEditor } from '../../components/recommendation/AvailabilityEditor';
@@ -9,13 +10,11 @@ import '../../components/recommendation/recommendation.css';
 import { getGrades } from '../../services/gradeApi';
 import { errorMessage } from '../../services/errorMessages';
 import {
-  addFavoriteTutorRequest,
   getFavoriteTeachingRequestIds,
   getRecommendationTags,
   getTutorPage,
   parseQuery,
   recordEvent,
-  removeFavoriteTeachingRequest,
   refineTutors,
   searchTutors,
   type ModePreference,
@@ -29,9 +28,12 @@ import {
 } from '../../services/recommendationApi';
 import {
   createStudentApplication,
+  getStudentApplications,
   getMyStudyingRequests,
   getStudentProfile,
   getTeachingRequest,
+  updateStudentApplication,
+  type StudentApplication,
   type StudyingRequest
 } from '../../services/studentApi';
 import { getSubjects } from '../../services/subjectApi';
@@ -39,7 +41,7 @@ import type { Grade, Subject, TeachingRequest } from '../../types/api';
 import { formatCurrency, getInitials } from '../../utils/formatters';
 import { tutorScheduleLabel } from '../../utils/tutorDisplay';
 import { formatDate, learningModeLabel } from '../../components/student/studentApplicationUtils';
-import { TutorSearchResults } from '../../components/student/TutorSearchResults';
+import { StudentApplicationForm, type StudentApplicationFormValues } from '../../components/student/StudentApplicationForm';
 import { FavoriteTutorResults } from '../../components/student/FavoriteTutorResults';
 
 const PAGE_SIZE = 20;
@@ -62,14 +64,7 @@ export function StudentTutorRecommendations() {
   const [homeProvinceId, setHomeProvinceId] = useState<string | null>(null);
 
   const [filters, setFilters] = useState<TutorSearchFilters>({});
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeSearch, setActiveSearch] = useState<{ filters: TutorSearchFilters; term: string; version: number }>({
-    filters: {},
-    term: '',
-    version: 0
-  });
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [resultsMode, setResultsMode] = useState<'regular' | 'smart'>('regular');
   const [showFavorites, setShowFavorites] = useState(false);
   const searchSequence = useRef(0);
   const [useRequestId, setUseRequestId] = useState('');
@@ -94,8 +89,9 @@ export function StudentTutorRecommendations() {
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [active, setActive] = useState<TutorRecommendationItem | null>(null);
+  const [activeApplication, setActiveApplication] = useState<StudentApplication | undefined>();
+  const [savingApplication, setSavingApplication] = useState(false);
   const [error, setError] = useState('');
-  const [favoriteError, setFavoriteError] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -170,7 +166,6 @@ export function StudentTutorRecommendations() {
     async (searchFilters: TutorSearchFilters, savedSearchId?: string, savedSentence?: string | null) => {
       const currentSearch = ++searchSequence.current;
       setShowFavorites(false);
-      setResultsMode('smart');
       setResult(null);
       setItems([]);
       setIsSearching(false);
@@ -239,8 +234,25 @@ export function StudentTutorRecommendations() {
     if (action !== 'DISMISSED') setHasNewSignal(true);
   };
 
-  const open = (item: TutorRecommendationItem) => {
-    setActive(item);
+  const open = async (item: TutorRecommendationItem) => {
+    setError('');
+    try {
+      const [detail, applications] = await Promise.all([
+        requestDetails[item.teachingRequestId] ?? getTeachingRequest(item.teachingRequestId),
+        getStudentApplications(undefined, 0, 100)
+      ]);
+      const application = applications.content.find((entry) => entry.teachingRequestId === item.teachingRequestId);
+      if (application && application.status !== 'PENDING') {
+        navigate(`/student/applications/${application.id}`);
+        return;
+      }
+      setRequestDetails((previous) => ({ ...previous, [item.teachingRequestId]: detail }));
+      setActiveApplication(application);
+      setActive(item);
+    } catch (caught) {
+      setError(errorMessage(caught, 'Không thể mở biểu mẫu ứng tuyển. Vui lòng thử lại.'));
+      return;
+    }
     if (!viewed.has(item.teachingRequestId)) {
       setViewed((previous) => new Set(previous).add(item.teachingRequestId));
       send(item, 'VIEWED');
@@ -287,38 +299,6 @@ export function StudentTutorRecommendations() {
     }
   };
 
-  const toggleRegularInterest = async (request: TeachingRequest) => {
-    const requestId = request.id;
-    if (pendingInterest.has(requestId)) return;
-    const wasFavorite = favorites.has(requestId);
-    setFavoriteError('');
-    setPendingInterest((previous) => new Set(previous).add(requestId));
-    setFavorites((previous) => {
-      const next = new Set(previous);
-      if (wasFavorite) next.delete(requestId);
-      else next.add(requestId);
-      return next;
-    });
-    try {
-      if (wasFavorite) await removeFavoriteTeachingRequest(requestId);
-      else await addFavoriteTutorRequest(request.id);
-    } catch (caught) {
-      setFavorites((previous) => {
-        const next = new Set(previous);
-        if (wasFavorite) next.add(requestId);
-        else next.delete(requestId);
-        return next;
-      });
-      setFavoriteError(errorMessage(caught, 'Chưa cập nhật được trạng thái quan tâm. Vui lòng thử lại.'));
-    } finally {
-      setPendingInterest((previous) => {
-        const next = new Set(previous);
-        next.delete(requestId);
-        return next;
-      });
-    }
-  };
-
   const loadMore = async () => {
     if (!result?.logId) return;
     setIsLoadingMore(true);
@@ -344,7 +324,6 @@ export function StudentTutorRecommendations() {
 
   const runSaved = (search: SavedSearch) => {
     setFilters(search.filters as TutorSearchFilters);
-    setSearchTerm('');
     setShowAdvanced(true);
     setFromSentence(new Set());
     setNotes([]);
@@ -361,25 +340,23 @@ export function StudentTutorRecommendations() {
     void run(next);
   };
 
-  const apply = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const apply = async (values: StudentApplicationFormValues) => {
     if (!active) return;
-    const values = new FormData(event.currentTarget);
-    const value = (key: string) => String(values.get(key) ?? '').trim();
     setError('');
+    setSavingApplication(true);
     try {
-      await createStudentApplication(active.teachingRequestId, {
-        gradeId: value('gradeId'),
-        proposedPrice: Number(value('proposedPrice')),
-        learningMode: active.teachingMode,
-        preferredSchedule: value('preferredSchedule') || undefined,
-        message: value('message') || undefined
-      });
+      if (activeApplication?.status === 'PENDING') {
+        await updateStudentApplication(activeApplication.id, values);
+      } else {
+        await createStudentApplication(active.teachingRequestId, values);
+      }
       send(active, 'CONTACTED');
-      setNotice(`Đã gửi đơn đăng ký tới ${active.tutor.displayName}.`);
+      setNotice(`Đã gửi ứng tuyển tới ${active.tutor.displayName}.`);
       setActive(null);
     } catch (caught) {
-      setError(errorMessage(caught, 'Chưa gửi được đơn đăng ký.'));
+      setError(errorMessage(caught, 'Chưa gửi được ứng tuyển.'));
+    } finally {
+      setSavingApplication(false);
     }
   };
 
@@ -418,37 +395,9 @@ export function StudentTutorRecommendations() {
         className="student-panel rec-filters"
         onSubmit={(event) => {
           event.preventDefault();
-          searchSequence.current += 1;
-          setShowFavorites(false);
-          setResultsMode('regular');
-          setIsSearching(false);
-          setError('');
-          setNotice('');
-          setActive(null);
-          setActiveSearch((previous) => ({
-            filters: {
-              ...filters,
-              area:
-                filters.area?.scope === 'DISTRICTS' && !filters.area.districtIds?.length
-                  ? filters.area.provinceId
-                    ? { scope: 'PROVINCE', provinceId: filters.area.provinceId }
-                    : undefined
-                  : filters.area
-            },
-            term: searchTerm,
-            version: previous.version + 1
-          }));
+          void run(filters);
         }}
       >
-        <label className="rec-field rec-keyword">
-          <span>Từ khóa</span>
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Tên gia sư, môn học hoặc lớp"
-          />
-        </label>
         <div className="rec-row rec-core-selects">
           <label className="rec-field">
             <span>Môn học {mark('subjectId')}</span>
@@ -642,7 +591,6 @@ export function StudentTutorRecommendations() {
             type="button"
             onClick={() => {
               setFilters({});
-              setSearchTerm('');
               setFromSentence(new Set());
               setNotes([]);
               setParsedSentence(null);
@@ -650,39 +598,24 @@ export function StudentTutorRecommendations() {
               setUseRequestId('');
               setShowAdvanced(false);
               setShowFavorites(false);
-              setResultsMode('regular');
               searchSequence.current += 1;
               setIsSearching(false);
               setError('');
               setNotice('');
-              setActiveSearch((previous) => ({ filters: {}, term: '', version: previous.version + 1 }));
+              setResult(null);
+              setItems([]);
+              setActive(null);
             }}
           >
             Xoá bộ lọc
           </button>
-          <button className="student-button" type="submit">
-            Tìm gia sư
+          <button className="student-button rec-smart-search-button" type="submit" disabled={isSearching}>
+            {isSearching ? 'Đang gợi ý…' : 'Gợi ý thông minh'}
           </button>
-          {showAdvanced && (
-            <button
-              className="student-button rec-smart-search-button"
-              type="button"
-              disabled={isSearching}
-              onClick={() => void run(filters)}
-            >
-              {isSearching ? 'Đang gợi ý…' : 'Gợi ý thông minh'}
-            </button>
-          )}
         </div>
       </form>
 
-      {favoriteError && (
-        <div className="student-error" role="alert">
-          {favoriteError}
-        </div>
-      )}
-
-      {(showAdvanced || resultsMode === 'smart') && (
+      {(showAdvanced || result) && (
         <div className="rec-saved-controls-row">
           <SavedSearchControls
             direction="STUDENT_TO_TUTOR"
@@ -694,7 +627,7 @@ export function StudentTutorRecommendations() {
             ]
               .filter(Boolean)
               .join(' – ')}
-            canSave={Boolean(resultsMode === 'smart' && result && result.needsInput.length === 0)}
+            canSave={Boolean(result && result.needsInput.length === 0)}
             onRun={runSaved}
             variant="student"
           />
@@ -712,25 +645,13 @@ export function StudentTutorRecommendations() {
         />
       )}
 
-      {!showFavorites && resultsMode === 'regular' && (
-        <TutorSearchResults
-          key={activeSearch.version}
-          filters={activeSearch.filters}
-          searchTerm={activeSearch.term}
-          isInitial={activeSearch.version === 0}
-          favoriteRequestIds={favorites}
-          pendingFavoriteIds={pendingInterest}
-          onToggleFavorite={(request) => void toggleRegularInterest(request)}
-        />
-      )}
-
-      {!showFavorites && resultsMode === 'smart' && (
+      {!showFavorites && (
         <section className="rec-results" aria-live="polite">
           <div className="rec-section-title">
             <h2>Gợi ý gia sư phù hợp</h2>
             <span className="rec-result-kind rec-result-kind-ai">AI đề xuất</span>
             {result && result.needsInput.length === 0 && (
-              <strong className="rec-result-count">{result.totalElements} gia sư phù hợp</strong>
+              <strong className="rec-result-count">{result.totalElements} tin dạy phù hợp</strong>
             )}
           </div>
           {notice && (
@@ -787,53 +708,6 @@ export function StudentTutorRecommendations() {
                     </div>
                   ))}
                 </div>
-              )}
-
-              {active && (
-                <section className="student-panel rec-apply">
-                  <h2>Đăng ký học với {active.tutor.displayName}</h2>
-                  <p className="rec-hint">{active.title}</p>
-                  <form className="student-form-grid" onSubmit={(event) => void apply(event)}>
-                    <label>
-                      Lớp
-                      <select name="gradeId" required defaultValue={filters.gradeId ?? ''}>
-                        <option value="">Chọn lớp</option>
-                        {grades.map((grade) => (
-                          <option key={grade.id} value={grade.id}>
-                            {grade.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Học phí đề xuất mỗi buổi
-                      <input
-                        name="proposedPrice"
-                        type="number"
-                        min="0"
-                        step="10000"
-                        required
-                        defaultValue={active.expectedPrice ?? ''}
-                      />
-                    </label>
-                    <label className="student-field-full">
-                      Lịch học mong muốn
-                      <input name="preferredSchedule" placeholder="Ví dụ: tối thứ 3 và thứ 5" />
-                    </label>
-                    <label className="student-field-full">
-                      Lời nhắn
-                      <textarea name="message" rows={3} />
-                    </label>
-                    <div className="student-form-actions">
-                      <button className="student-button secondary" type="button" onClick={() => setActive(null)}>
-                        Đóng
-                      </button>
-                      <button className="student-button" type="submit">
-                        Gửi đơn đăng ký
-                      </button>
-                    </div>
-                  </form>
-                </section>
               )}
 
               <div className="rec-list">
@@ -958,8 +832,8 @@ export function StudentTutorRecommendations() {
                       )}
                       {item.caution && <p className="rec-caution">{item.caution}</p>}
                       <div className="rec-card-actions">
-                        <button className="student-button" type="button" onClick={() => open(item)}>
-                          Đăng ký học
+                        <button className="student-button" type="button" onClick={() => void open(item)}>
+                          Ứng tuyển ngay
                         </button>
                       </div>
                     </article>
@@ -969,7 +843,7 @@ export function StudentTutorRecommendations() {
 
               {!visible.length && (
                 <div className="student-empty">
-                  <h3>Chưa có gia sư nào khớp các tiêu chí này</h3>
+                  <h3>Chưa có tin dạy nào khớp các tiêu chí này</h3>
                   <p>Thử nới khu vực, học phí hoặc lịch học.</p>
                 </div>
               )}
@@ -990,6 +864,32 @@ export function StudentTutorRecommendations() {
           )}
         </section>
       )}
+      {active && requestDetails[active.teachingRequestId] &&
+        createPortal(
+          <StudentApplicationForm
+            application={activeApplication?.status === 'PENDING' ? activeApplication : undefined}
+            initialValues={
+              activeApplication
+                ? undefined
+                : {
+                    gradeId: requestDetails[active.teachingRequestId]!.grades.length === 1
+                      ? requestDetails[active.teachingRequestId]!.grades[0].id
+                      : '',
+                    proposedPrice: requestDetails[active.teachingRequestId]!.expectedPrice ?? undefined,
+                    learningMode: requestDetails[active.teachingRequestId]!.teachingMode,
+                    preferredSchedule: requestDetails[active.teachingRequestId]!.preferredSchedule ?? ''
+                  }
+            }
+            grades={requestDetails[active.teachingRequestId]!.grades}
+            saving={savingApplication}
+            error={error}
+            title={activeApplication?.status === 'PENDING' ? 'Chỉnh sửa chi tiết ứng tuyển' : 'Ứng tuyển với gia sư'}
+            submitLabel={activeApplication?.status === 'PENDING' ? 'Lưu thay đổi' : 'Gửi ứng tuyển'}
+            onClose={() => { setActive(null); setError(''); }}
+            onSubmit={(values) => void apply(values)}
+          />,
+          document.body
+        )}
     </div>
   );
 }
