@@ -144,7 +144,7 @@ export function StudentContractLessonsPage() {
 
   const contract = data?.contract as Contract | undefined;
   const subject = contract?.subjectName || 'Hợp đồng học tập';
-  const grade = contract?.gradeName ? ` · ${contract.gradeName}` : '';
+  const grade = contract?.gradeName ? ` – ${contract.gradeName}` : '';
   const tutor = [contract?.tutorFirstName, contract?.tutorLastName].filter(Boolean).join(' ') || 'Chưa có thông tin';
   const firstVisible = filteredLessons.length === 0 ? 0 : safePage * pageSize + 1;
   const lastVisible = Math.min((safePage + 1) * pageSize, filteredLessons.length);

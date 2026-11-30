@@ -142,7 +142,7 @@ export function Offers({
         {!loading && totalPages > 1 && (
           <div className="student-offer-pagination">
             <span>
-              Trang {page + 1}/{totalPages} · {totalElements} đề nghị
+              Trang {page + 1}/{totalPages} – {totalElements} đề nghị
             </span>
             <div>
               <button

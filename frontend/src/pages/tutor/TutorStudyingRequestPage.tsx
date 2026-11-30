@@ -275,7 +275,7 @@ export function TutorStudyingRequestPage() {
             <>
               <div className="tutor-card-top">
                 <span className="tutor-subject-tag">{request.subjectName || 'Môn học'}</span>
-                <span>{request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'} · Đang mở</span>
+                <span>{request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'} – Đang mở</span>
               </div>
               <h1 className="tutor-detail-heading">{request.title || `Tìm gia sư môn ${request.subjectName}`}</h1>
               <p className="tutor-detail-subtitle">{request.gradeName}</p>

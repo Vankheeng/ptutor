@@ -264,8 +264,8 @@ export function StudentContractDetailPage() {
             <span>
               {contract.status === 'PENDING'
                 ? pendingCreatedByYou
-                  ? 'Gia sư · Bên cần ký'
-                  : 'Gia sư · Người tạo hợp đồng'
+                  ? 'Gia sư – Bên cần ký'
+                  : 'Gia sư – Người tạo hợp đồng'
                 : 'Gia sư'}
             </span>
           </div>

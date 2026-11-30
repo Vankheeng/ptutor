@@ -148,7 +148,7 @@ export function OffersPage() {
                   <td>
                     <strong>{offer.request.title || offer.studyingRequestTitle || 'Yêu cầu tìm gia sư'}</strong>
                     <small>
-                      {offer.subjectName} · {offer.gradeName}
+                      {offer.subjectName} – {offer.gradeName}
                     </small>
                   </td>
                   <td>

@@ -137,11 +137,11 @@ export function TutorDashboardPage() {
                   <span>Đang dạy</span>
                 </div>
                 <h3>
-                  {contract.subjectName || 'Lớp học'} {contract.gradeName ? `· ${contract.gradeName}` : ''}
+                  {contract.subjectName || 'Lớp học'} {contract.gradeName ? `– ${contract.gradeName}` : ''}
                 </h3>
                 <p>
                   Học viên:{' '}
-                  {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'} ·{' '}
+                  {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'} –{' '}
                   {contract.teachingMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
                 </p>
                 <div className="tutor-contract-footer">
@@ -236,7 +236,7 @@ export function TutorDashboardPage() {
           >
             <header>
               <div>
-                <small>BUỔI DẠY · {lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</small>
+                <small>BUỔI DẠY – {lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</small>
                 <h2 id="dashboard-lesson-title">{selectedLesson.title}</h2>
               </div>
               <button type="button" aria-label="Đóng" onClick={closeLessonModal}>

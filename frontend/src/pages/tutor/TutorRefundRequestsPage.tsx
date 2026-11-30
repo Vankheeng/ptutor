@@ -70,7 +70,7 @@ export function TutorRefundRequestsPage() {
                     <Link className="rf-link-row" to={`/tutor/refund-requests/${request.id}`}>
                       {refundRequestTitle(request)}
                     </Link>
-                    {' · '}
+                    {' – '}
                     <ProfileNameLink
                       role="student"
                       profileId={contracts?.find((contract) => contract.id === request.contractId)?.studentId}
@@ -79,7 +79,7 @@ export function TutorRefundRequestsPage() {
                     </ProfileNameLink>
                   </strong>
                   <small>
-                    {request.disputedLessons.length} buổi · {formatLocalDateTime(request.createdAt)}
+                    {request.disputedLessons.length} buổi – {formatLocalDateTime(request.createdAt)}
                   </small>
                 </div>
                 <div className="rf-row-side">

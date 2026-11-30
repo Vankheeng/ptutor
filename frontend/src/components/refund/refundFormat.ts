@@ -8,7 +8,7 @@ import type {
 } from '../../services/refundApi';
 
 export function refundRequestTitle(request: { subjectName: string | null; gradeName: string | null }) {
-  return [request.subjectName, request.gradeName].filter(Boolean).join(' · ') || 'Hợp đồng';
+  return [request.subjectName, request.gradeName].filter(Boolean).join(' – ') || 'Hợp đồng';
 }
 
 export const refundStatusMeta: Record<RefundRequestStatus, { label: string; tone: string }> = {
@@ -107,7 +107,7 @@ export function formatLessonDate(date: string, startTime: string, endTime: strin
   const label = Number.isNaN(day.getTime())
     ? date
     : day.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-  return `${label} · ${startTime.slice(0, 5)}–${endTime.slice(0, 5)}`;
+  return `${label} – ${startTime.slice(0, 5)}–${endTime.slice(0, 5)}`;
 }
 
 export function confirmationDeadline(markedTaughtAt: string | null | undefined) {

@@ -270,7 +270,7 @@ export function TutorProposalsPage() {
                   <td>
                     <strong>{item.teachingRequest.title || 'Đề nghị dạy học'}</strong>
                     <small>
-                      {item.teachingRequest.subjectName || item.teachingRequest.customSubjectName || 'Môn học'} ·{' '}
+                      {item.teachingRequest.subjectName || item.teachingRequest.customSubjectName || 'Môn học'} –{' '}
                       {item.gradeName}
                     </small>
                   </td>

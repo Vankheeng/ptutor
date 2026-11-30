@@ -114,7 +114,7 @@ export function StudentTutorReviewDialog({ contract, busy, error, onClose, onSub
 
           <div className="student-review-dialog-contract">
             <span>{contract.subjectName || 'Môn học'}</span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">–</span>
             <span>{contract.gradeName || 'Chưa có lớp'}</span>
             <span aria-hidden="true">/</span>
             <span>Hợp đồng {contractCode}</span>
@@ -145,7 +145,7 @@ export function StudentTutorReviewDialog({ contract, busy, error, onClose, onSub
                 ))}
               </div>
               <p className={rating ? 'selected' : ''} aria-live="polite">
-                {rating ? `${rating}/5 · ${ratingLabels[rating]}` : 'Chưa chọn'}
+                {rating ? `${rating}/5 – ${ratingLabels[rating]}` : 'Chưa chọn'}
               </p>
             </fieldset>
 

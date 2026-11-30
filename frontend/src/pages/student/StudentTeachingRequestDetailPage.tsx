@@ -190,7 +190,7 @@ export function StudentTeachingRequestDetailPage() {
               <div className="tutor-availability-list">
                 {request.availabilities.map((slot, index) => (
                   <span key={`${slot.dayOfWeek}-${slot.startTime}-${index}`}>
-                    {weekdays[slot.dayOfWeek] || `Thứ ${slot.dayOfWeek}`} · {slot.startTime.slice(0, 5)}–
+                    {weekdays[slot.dayOfWeek] || `Thứ ${slot.dayOfWeek}`} – {slot.startTime.slice(0, 5)}–
                     {slot.endTime.slice(0, 5)}
                   </span>
                 ))}

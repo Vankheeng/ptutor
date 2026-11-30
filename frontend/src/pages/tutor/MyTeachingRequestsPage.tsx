@@ -285,7 +285,7 @@ export function MyTeachingRequestsPage() {
       reload();
     } catch (caught) {
       const errorDetails =
-        caught instanceof ApiError ? ` (${caught.status}${caught.code ? ` · ${caught.code}` : ''})` : '';
+        caught instanceof ApiError ? ` (${caught.status}${caught.code ? ` – ${caught.code}` : ''})` : '';
       paymentTab?.close();
       if (paymentStage && paymentMethod === 'wallet') {
         window.alert(teachingRequestWalletErrorMessage(caught));
@@ -778,7 +778,7 @@ export function MyTeachingRequestsPage() {
                     )}
                     <div className="student-card-actions">
                       <span>
-                        {request.grades.map((grade) => grade.name).join(', ') || 'Chưa chọn khối'} ·{' '}
+                        {request.grades.map((grade) => grade.name).join(', ') || 'Chưa chọn khối'} –{' '}
                         {request.teachingMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
                       </span>
                       <span className="student-card-created">

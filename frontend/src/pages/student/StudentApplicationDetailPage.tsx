@@ -161,7 +161,7 @@ export function StudentApplicationDetailPage() {
                 <dd className="student-application-availability">
                   {request.availabilities.map((slot, index) => (
                     <span key={`${slot.dayOfWeek}-${slot.startTime}-${index}`}>
-                      {weekdays[slot.dayOfWeek % 7]} · {slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}
+                      {weekdays[slot.dayOfWeek % 7]} – {slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}
                     </span>
                   ))}
                 </dd>

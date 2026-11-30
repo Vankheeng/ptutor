@@ -115,7 +115,7 @@ export function StudentLessonCard({ lesson, contract, held = false, busy, onOpen
           {lesson.status === 'SCHEDULED' && finished && <small>Đang chờ gia sư xác nhận buổi học.</small>}
           {deadline && (
             <small>
-              Hạn xác nhận: {formatDateTimeValue(deadline)} · {timeLeft(deadline)}
+              Hạn xác nhận: {formatDateTimeValue(deadline)} – {timeLeft(deadline)}
             </small>
           )}
         </div>

@@ -60,7 +60,7 @@ export function ComplaintCard({ complaint, mode, contract, role = 'student', onO
           <span className="student-complaint-card-primary-line">
             <Icon name="contract" size={12} />
             {contract
-              ? `Hợp đồng: ${contract.subjectName} · ${contract.gradeName}`
+              ? `Hợp đồng: ${contract.subjectName} – ${contract.gradeName}`
               : `Hợp đồng #${complaint.contractId.slice(0, 8)}`}
           </span>
           <span className="student-complaint-card-primary-line">
