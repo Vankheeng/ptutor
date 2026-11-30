@@ -295,8 +295,8 @@ public class RecommendationService {
     }
 
     /**
-     * Phases 1-3 (hard filter, features of both sides, final score), then one result per tutor:
-     * a tutor with several matching postings is shown once, with the best one (design 06, 6.10).
+     * Phases 1-3 (hard filter, features of both sides, final score). Each posting remains
+     * independently eligible so a tutor's newer posting is not hidden by an older one.
      */
     private Ranking rank(
             UUID studentId, QueryContext context, float[] queryVector, MatchReasonBuilder.TagNames tagNames) {
@@ -311,8 +311,7 @@ public class RecommendationService {
         candidates.forEach(candidate -> tagCodes.put(candidate.teachingRequestId(), tagCodes(candidate, tagNames)));
         History history = preferenceProfileService.historyFor(
                 context.studentUserId(), RecommendationCandidateType.TEACHING_REQUEST, tagCodes);
-        return new Ranking(bestPerPerson(ranker.rank(context, candidates, platformRate, history),
-                scored -> scored.candidate().tutorId()), platformRate, history);
+        return new Ranking(ranker.rank(context, candidates, platformRate, history), platformRate, history);
     }
 
     /** Codes of everything the posting and its tutor are tagged with. */
@@ -338,7 +337,7 @@ public class RecommendationService {
                 .map(tagNames.nameByCode()::get).limit(2).toList();
     }
 
-    /** Keeps the first (best ranked) result of every person and drops their other postings. */
+    /** Tutor-to-student recommendations still show one posting per student. */
     static <S> List<S> bestPerPerson(List<S> ranked, Function<S, UUID> person) {
         Set<UUID> seen = new java.util.HashSet<>();
         return ranked.stream().filter(scored -> seen.add(person.apply(scored))).toList();

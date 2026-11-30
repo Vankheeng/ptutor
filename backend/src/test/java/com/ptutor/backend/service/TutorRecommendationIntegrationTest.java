@@ -666,20 +666,20 @@ class TutorRecommendationIntegrationTest {
 
     private long logsBefore = -1;
 
-    // ---- one result per tutor, reasons, suggestions
+    // ---- individual postings, reasons, suggestions
 
     @Test
-    void showsATutorOnceWithTheirBestPosting() {
+    void showsEveryMatchingPostingFromTheSameTutor() {
         UUID busyTutor = tutor();
         UUID best = posting(busyTutor, new Posting().cosine(0.80));
-        posting(busyTutor, new Posting().cosine(0.70));
-        posting(busyTutor, new Posting().cosine(0.50));
+        UUID second = posting(busyTutor, new Posting().cosine(0.70));
+        UUID third = posting(busyTutor, new Posting().cosine(0.50));
         UUID other = posting(tutor(), new Posting().cosine(0.60));
 
         TutorRecommendationResponse response = search(anywhere());
 
-        assertThat(ids(response)).containsExactly(best, other);
-        assertThat(response.totalElements()).isEqualTo(2);
+        assertThat(ids(response)).containsExactlyInAnyOrder(best, second, other, third);
+        assertThat(response.totalElements()).isEqualTo(4);
     }
 
     @Test
@@ -927,6 +927,26 @@ class TutorRecommendationIntegrationTest {
     }
 
     // ---- events, exposure statistics, exploration slots
+
+    @Test
+    void favoritingOnePostingDoesNotFavoriteAnotherFromTheSameTutor() {
+        UUID tutorId = tutor();
+        UUID first = posting(tutorId, new Posting().cosine(0.80));
+        UUID second = posting(tutorId, new Posting().cosine(0.70));
+        TutorRecommendationResponse response = search(anywhere());
+
+        eventService.record(studentUserId, response.logId(), event(RecommendationAction.FAVORITED, null, first));
+        entityManager.flush();
+
+        assertThat(eventService.favoriteTeachingRequestIds(studentUserId)).containsExactly(first);
+        assertThat(eventService.favoriteTeachingRequestIds(studentUserId)).doesNotContain(second);
+
+        eventService.record(studentUserId, response.logId(), event(RecommendationAction.FAVORITED, null, second));
+        eventService.record(studentUserId, response.logId(), event(RecommendationAction.DISMISSED, null, first));
+        entityManager.flush();
+
+        assertThat(eventService.favoriteTeachingRequestIds(studentUserId)).containsExactly(second);
+    }
 
     @Test
     void recordsWhatTheStudentDoesWithAResultAndQueuesOneProfileUpdate() {
