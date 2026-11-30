@@ -41,7 +41,7 @@ Câu này hiện với học viên, nghĩa là tin đã có một gia sư đư�
 
 ## "Only OPEN studying requests can accept tutor requests"
 
-Câu này nghĩa là tin của bạn không còn mở nên không chấp nhận được đề nghị. Cách khắc phục: nếu tin đang tạm đóng, mở lại tin bằng **Reopen request** rồi chấp nhận.
+Câu này nghĩa là tin của bạn không còn mở nên không chấp nhận được đề nghị. Nếu tin đang tạm đóng, chọn **Mở lại yêu cầu** rồi chấp nhận.
 
 ## "Only OPEN teaching requests can receive student applications"
 
@@ -53,4 +53,4 @@ Câu này nghĩa là lớp bạn nhập không thuộc các lớp mà tin nhận
 
 ## "A pending student tutor request already exists"
 
-Câu này hiện với học viên, nghĩa là bạn đã có một đơn đăng ký học đang chờ cho cùng tin nhận dạy. Cách khắc phục: chờ gia sư trả lời đơn cũ, hoặc hủy đơn cũ ở trang **My requests to studying** rồi gửi lại.
+Câu này hiện với học viên, nghĩa là bạn đã có một ứng tuyển đang chờ cho cùng tin nhận dạy. Hãy chờ gia sư trả lời, hoặc hủy ứng tuyển cũ ở trang **Ứng tuyển của tôi** rồi gửi lại.

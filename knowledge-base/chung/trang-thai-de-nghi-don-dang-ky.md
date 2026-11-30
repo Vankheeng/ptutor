@@ -37,8 +37,8 @@ todo: []
 
 Đề nghị dạy hoặc đơn đăng ký học "Đã hủy" do chính người gửi hủy khi còn đang chờ. Đề nghị dạy cũng tự chuyển sang "Đã hủy" khi học viên hủy tin tìm gia sư.
 
-## Trạng thái trên trang My requests to studying
+## Trạng thái trên trang Ứng tuyển của tôi
 
-Trang **My requests to studying** của học viên hiện trạng thái đơn đăng ký học bằng chữ tiếng Anh: pending (đang chờ), accepted (đã chấp nhận), rejected (đã từ chối), cancelled (đã hủy).
+Trang **Ứng tuyển của tôi** hiển thị trạng thái bằng tiếng Việt: đang chờ, đã chấp nhận, đã từ chối hoặc đã hủy.
 
 Đề nghị dạy và đơn đăng ký học ở trạng thái chờ hiện **không tự hết hạn theo thời gian** trong mã nguồn. Người gửi có thể xem và hủy theo quy tắc của từng trạng thái; bên nhận có thể chấp nhận hoặc từ chối. Đừng coi một đề nghị cũ là đã hết hiệu lực chỉ vì đã qua nhiều ngày.

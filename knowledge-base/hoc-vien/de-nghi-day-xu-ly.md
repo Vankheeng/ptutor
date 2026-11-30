@@ -22,7 +22,7 @@ todo: []
 
 ## Xem đề nghị dạy của gia sư
 
-1. Vào **My Studying Requests**, mở tin tìm gia sư.
+1. Vào **Yêu cầu tìm gia sư**, mở tin tìm gia sư.
 2. Kéo xuống mục **Đề nghị từ gia sư**. Mỗi đề nghị ghi giá đề nghị, hình thức dạy, lịch mong muốn và trạng thái.
 3. Muốn xem đầy đủ, mở trang **Chi tiết đề nghị từ gia sư**. Trang ghi **Giá đề nghị**, **Hình thức dạy**, **Lịch học mong muốn**, **Lời nhắn** và thời gian gửi.
 

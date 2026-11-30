@@ -23,20 +23,20 @@ todo: []
 
 ## Xem tin nhận dạy của gia sư
 
-1. Trong menu bên trái, chọn **Browse Teaching Requests**.
-2. Trang liệt kê các tin nhận dạy đang mở của gia sư, gồm môn, hình thức dạy (**Online** hoặc **In person**) và tên gia sư.
+1. Trong menu bên trái, chọn **Tìm kiếm gia sư**.
+2. Trang liệt kê các tin nhận dạy đang mở của gia sư, gồm môn học, hình thức dạy (**Trực tuyến** hoặc **Trực tiếp**) và tên gia sư.
 
 Chỉ tin nhận dạy đang mở mới hiện ở đây.
 
 ## Gửi đơn đăng ký học
 
-1. Ở tin nhận dạy bạn quan tâm, bấm **Apply to study**.
-2. Điền **Proposed price** (mức giá bạn đề nghị), **Learning mode** (hình thức học).
+1. Mở tin nhận dạy bạn quan tâm và bấm **Ứng tuyển ngay**.
+2. Điền **Học phí đề xuất (VNĐ)** và chọn **Hình thức học**.
 3. Ở ô **Lớp học**, chọn lớp từ danh sách lớp mà tin nhận dạy hỗ trợ.
-4. Nếu cần, điền **Preferred schedule** (lịch mong muốn) và **Message** (lời nhắn cho gia sư).
-5. Bấm **Send application**.
+4. Nếu cần, chọn khung giờ có thể học và điền **Lời nhắn cho gia sư**.
+5. Bấm **Gửi ứng tuyển**.
 
-Khi gửi thành công, trang báo "Your application was sent." (đã gửi đơn). Gia sư nhận thông báo có đơn đăng ký mới.
+Khi gửi thành công, trang báo ứng tuyển đã được gửi đến gia sư. Gia sư nhận thông báo có ứng tuyển mới.
 
 ## Quy định khi gửi đơn đăng ký học
 
@@ -45,9 +45,9 @@ Khi gửi thành công, trang báo "Your application was sent." (đã gửi đơ
 
 ## Theo dõi và hủy đơn đăng ký học
 
-1. Trong menu, chọn **My requests to studying**.
+1. Trong menu, chọn **Ứng tuyển của tôi**.
 2. Dùng các thẻ lọc để xem đơn theo trạng thái.
-3. Muốn hủy một đơn đang chờ, bấm **Cancel** ở đơn đó.
+3. Muốn hủy một đơn đang chờ, bấm **Hủy ứng tuyển** ở đơn đó.
 
 Chỉ hủy được đơn đang chờ. Đơn đã được gia sư chấp nhận hay từ chối thì không hủy được.
 

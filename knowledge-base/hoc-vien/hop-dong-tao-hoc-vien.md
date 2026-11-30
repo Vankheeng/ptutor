@@ -22,7 +22,7 @@ todo: []
 
 ## Các bước soạn hợp đồng
 
-1. Vào **My Studying Requests**, mở tin đã chấp nhận gia sư.
+1. Vào **Yêu cầu tìm gia sư**, mở tin đã chấp nhận gia sư.
 2. Ở mục **Đề nghị từ gia sư**, bấm **Tạo hợp đồng** tại đề nghị đã chấp nhận.
 3. Trang **Tạo hợp đồng** hiện **Thông tin học viên**, **Thông tin gia sư** và các thông tin cố định: **Môn học**, **Lớp**, **Hình thức dạy**.
 4. Kiểm tra hoặc sửa **Giá**. Giá được điền sẵn bằng giá gia sư đề nghị.

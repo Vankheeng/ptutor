@@ -49,7 +49,7 @@ Câu này nghĩa là PTutor chưa tạo được link VNPay. Cách khắc phục
 
 ## "Payment could not be started. Your draft has been saved."
 
-Câu này hiện khi đăng tin tìm gia sư, nghĩa là bản nháp đã lưu nhưng chưa mở được trang thanh toán. Cách khắc phục: bấm **Retry payment**, hoặc vào **My Studying Requests** và chọn **Pay to publish**.
+Câu này hiện khi đăng tin tìm gia sư nhưng chưa thanh toán thành công. Hãy vào **Yêu cầu tìm gia sư**, mở tin bản nháp và chọn **Thanh toán để đăng**.
 
 ## "User account is not active"
 

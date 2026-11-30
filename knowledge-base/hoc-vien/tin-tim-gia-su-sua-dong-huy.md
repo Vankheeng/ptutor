@@ -19,34 +19,34 @@ todo: []
 
 # Cách sửa, tạm đóng, hủy tin tìm gia sư
 
-Mọi thao tác dưới đây nằm trong menu thao tác của từng tin ở trang **My Studying Requests**. Menu chỉ hiện những thao tác hợp lệ với trạng thái hiện tại của tin.
+Mọi thao tác dưới đây nằm trong menu thao tác của từng tin ở trang **Yêu cầu tìm gia sư**. Menu chỉ hiện những thao tác hợp lệ với trạng thái hiện tại của tin.
 
 ## Sửa tin tìm gia sư
 
-1. Vào **My Studying Requests**, mở menu thao tác của tin.
-2. Chọn **Edit information**. Trang **Edit studying request** mở ra.
+1. Vào **Yêu cầu tìm gia sư**, mở menu thao tác của tin.
+2. Chọn **Chỉnh sửa thông tin**.
 3. Sửa thông tin cần thay đổi.
-4. Bấm **Save changes**.
+4. Bấm **Lưu thay đổi**.
 
-Nút **Edit information** chỉ hiện khi tin đang là bản nháp hoặc đang mở.
+Nút **Chỉnh sửa thông tin** chỉ hiện khi tin đang là bản nháp hoặc đang mở.
 
 ## Tạm đóng tin tìm gia sư
 
 1. Mở menu thao tác của tin đang mở.
-2. Chọn **Close request**.
+2. Chọn **Đóng yêu cầu**.
 
 Tin tạm đóng không nhận đề xuất mới.
 
 ## Mở lại tin tìm gia sư
 
 1. Mở menu thao tác của tin đang tạm đóng.
-2. Chọn **Reopen request**.
+2. Chọn **Mở lại yêu cầu**.
 
 Tin trở về trạng thái đang mở và gia sư lại thấy tin.
 
 ## Hủy tin tìm gia sư
 
 1. Mở menu thao tác của tin.
-2. Chọn **Cancel request**.
+2. Chọn **Hủy yêu cầu**.
 
-Khi hủy thành công, trang báo "Studying request cancelled." (đã hủy tin). Nút **Cancel request** hiện với tin bản nháp, đang mở, đã ghép hoặc tạm đóng. Tin đã hủy không khôi phục được, và các đề xuất đang chờ cho tin đó bị hủy theo.
+Khi hủy thành công, trang thông báo yêu cầu đã được hủy. Nút **Hủy yêu cầu** hiện với tin bản nháp, đang mở, đã ghép hoặc tạm đóng. Tin đã hủy không khôi phục được, và các đề xuất đang chờ cho tin đó bị hủy theo.

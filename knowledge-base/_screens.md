@@ -8,9 +8,9 @@ Tên trang, nút, nhãn ghi đúng như trong code, kể cả chỗ đang là ti
 | Vai trò | Mục menu (nhãn) | Route |
 |---|---|---|
 | Học viên | Dashboard | /student/dashboard |
-| Học viên | My Studying Requests | /student/studying-requests |
-| Học viên | Browse Teaching Requests | /student/teaching-requests |
-| Học viên | My requests to studying | /student/applications |
+| Học viên | Yêu cầu tìm gia sư | /student/studying-requests |
+| Học viên | Tìm kiếm gia sư | /student/teaching-requests |
+| Học viên | Ứng tuyển của tôi | /student/applications |
 | Học viên | Hợp đồng | /student/contracts |
 | Học viên | Yêu cầu hoàn tiền | /student/refund-requests |
 | Học viên | Notifications | /student/notifications |
@@ -47,10 +47,10 @@ Tên trang, nút, nhãn ghi đúng như trong code, kể cả chỗ đang là ti
 | Route | Tên trang | Nút, ô nhập chính | Điều kiện ẩn / khóa |
 |---|---|---|---|
 | /student, /student/dashboard | YOUR LEARNING HOME | Active contracts, My studying requests, Pending applications, Unread notifications | — |
-| /student/studying-requests | My Studying Requests | **Create request**; lọc All statuses / trạng thái (hiện mã tiếng Anh viết thường); Newest first / Oldest first; menu thao tác: **Edit information**, **Pay to publish**, **Close request**, **Reopen request**, **Cancel request** | Edit information: tin draft/open. Pay to publish: draft. Close request: open. Reopen request: closed. Cancel request: draft/open/matched/closed |
-| /student/studying-requests/new | Create a studying request | Title, Description, Subject (Other / custom subject), Custom subject / note, Grade, Learning mode (Online/In person), Province, District, Detail address, Minimum price (VND), Maximum price (VND), Learning goals, Preferred schedule, Availability (optional); **Cancel**, **Create draft**, **Create & pay**; khi lỗi thanh toán: **Retry payment** | — |
+| /student/studying-requests | Yêu cầu tìm gia sư của tôi | **Tạo yêu cầu**; lọc theo trạng thái; menu thao tác: **Chỉnh sửa thông tin**, **Thanh toán để đăng**, **Đóng yêu cầu**, **Mở lại yêu cầu**, **Hủy yêu cầu** | Chỉnh sửa: tin nháp/đang mở. Thanh toán: tin nháp. Đóng: đang mở. Mở lại: đã đóng. Hủy: tin nháp/đang mở/đã ghép/đã đóng |
+| /student/studying-requests/new | Tạo yêu cầu tìm gia sư | Tiêu đề, Mô tả, Môn học, Môn học tự nhập, Khối lớp, Hình thức học, Tỉnh/thành phố, Quận/huyện, Địa chỉ chi tiết, Học phí tối thiểu và tối đa, Khung giờ có thể học; **Hủy**, **Tạo bản nháp**, **Tạo và thanh toán** | — |
 | /student/studying-requests/:requestId | Chi tiết tin | Title, Status, Description, Subject, Grade, Mode, Budget, Preferred schedule, Address, Learning goals, Availability; mục **Đề nghị từ gia sư**: **Chấp nhận**, **Từ chối**, **Tạo hợp đồng**, **Xem** | Chấp nhận/Từ chối: đề nghị đang chờ và tin open. Tạo hợp đồng: đề nghị đã chấp nhận và tin open/matched |
-| /student/studying-requests/:requestId/edit | Edit studying request | Như form tạo; **Save changes** | Chỉ khi tin draft/open |
+| /student/studying-requests/:requestId/edit | Chỉnh sửa yêu cầu tìm gia sư | Như biểu mẫu tạo; **Lưu thay đổi** | Chỉ khi tin nháp hoặc đang mở |
 | /student/studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId | Chi tiết đề nghị từ gia sư | Giá đề nghị, Hình thức dạy, Lịch học mong muốn, Lời nhắn, Gửi lúc, Cập nhật lúc | — |
 | /student/studying-requests/:studyingRequestId/tutor-requests/:tutorRequestId/contracts/new | Tạo hợp đồng | Thông tin học viên, Thông tin gia sư, Môn học, Lớp, Hình thức dạy (cố định); Giá, Chu kỳ thanh toán (Mỗi buổi/Hàng tuần/Hàng tháng/Theo gói), Lịch học (Ngày, Từ, Đến, **Thêm khung giờ**, **Xóa**), Ngày bắt đầu, Ngày kết thúc; **Hủy**, **Tạo hợp đồng** | Nút tạo khóa khi thiếu ngày hoặc khung giờ |
 | /student/teaching-requests | Tìm kiếm gia sư | **Tìm gia sư**, **Gợi ý thông minh**, lọc môn/lớp/khu vực/giá/lịch, **Gia sư đã quan tâm**; xem tin nhận dạy và **Đăng ký học** | Gợi ý thông minh cần môn và lớp |

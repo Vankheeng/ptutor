@@ -38,7 +38,7 @@ PTutor mã hóa số tài khoản khi lưu.
 
 ## Giao diện khai báo tài khoản ngân hàng
 
-Vào **Ví tiền** hoặc **Wallet & Payments**, chọn **Liên kết ngân hàng**; nếu đã liên kết, chọn **Thay đổi ngân hàng**. Chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản, rồi xác nhận bằng OTP. Bạn cũng có thể mở biểu mẫu ngân hàng từ luồng **Rút tiền**.
+Vào **Ví tiền & thanh toán**, chọn **Liên kết ngân hàng**; nếu đã liên kết, chọn **Thay đổi ngân hàng**. Chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản, rồi xác nhận bằng OTP. Bạn cũng có thể mở biểu mẫu ngân hàng từ luồng **Rút tiền**.
 
 ## Khi tài khoản đang bị khóa
 

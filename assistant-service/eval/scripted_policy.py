@@ -110,7 +110,7 @@ def _actor(request: LlmRequest) -> LlmResponse:
 def _names_focus_item(question: str, context: str) -> bool:
     """Câu hỏi gọi tên một đối tượng đang bàn ("hợp đồng Toán có buổi nào…") — model thật sẽ tra dữ liệu của nó."""
     asked = " " + strip_accents(question.lower()) + " "
-    names = [strip_accents(label.split("·")[0].strip().lower()) for _, _, label in _FOCUS.findall(context)]
+    names = [strip_accents(label.replace(" · ", " – ").split(" – ")[0].strip().lower()) for _, _, label in _FOCUS.findall(context)]
     return any(len(name) >= 3 and f" {name} " in asked for name in names)
 
 

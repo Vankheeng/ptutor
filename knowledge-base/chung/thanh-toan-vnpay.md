@@ -37,7 +37,7 @@ PTutor chỉ ghi nhận thanh toán khi VNPay xác nhận giao dịch thành cô
 - Kỳ học phí: kỳ chuyển sang "Đã thanh toán".
 - Phí đăng tin: tin được đăng hoặc chuyển sang chờ duyệt.
 
-Bạn nhận thông báo "Payment successful". Mỗi giao dịch chỉ được ghi nhận một lần, kể cả khi VNPay gửi xác nhận nhiều lần.
+Bạn nhận thông báo thanh toán thành công. Mỗi giao dịch chỉ được ghi nhận một lần, kể cả khi VNPay gửi xác nhận nhiều lần.
 
 ## Khi thanh toán không thành công
 

@@ -42,7 +42,7 @@ Câu này nghĩa là mức giá tối thiểu lớn hơn mức giá tối đa. C
 
 ## "Enter the custom subject in the Note field"
 
-Câu này nghĩa là bạn chọn môn học tự nhập nhưng chưa ghi tên môn. Cách khắc phục: ghi tên môn vào ô **Custom subject / note**.
+Câu này nghĩa là bạn chọn môn học tự nhập nhưng chưa ghi tên môn. Cách khắc phục: ghi tên môn vào ô **Môn học tự nhập**.
 
 ## "Each availability slot needs a weekday, start time, and an end time after the start time"
 

@@ -44,7 +44,7 @@ Nhân viên PTutor duyệt yêu cầu đang chờ, sau đó chuyển khoản ng�
 
 ## Giao diện rút tiền
 
-Mở **Ví tiền** hoặc **Wallet & Payments**, chọn **↗ Rút tiền**. Nếu chưa liên kết tài khoản ngân hàng, chọn **Liên kết ngân hàng**. Nhập số tiền, xác thực OTP rồi gửi yêu cầu. Danh sách **Yêu cầu rút tiền** trên trang ví cho phép theo dõi và thu hồi yêu cầu khi còn chờ duyệt.
+Mở **Ví tiền & thanh toán**, chọn **Rút tiền**. Nếu chưa liên kết tài khoản ngân hàng, chọn **Liên kết ngân hàng**. Nhập số tiền, xác thực OTP rồi gửi yêu cầu. Danh sách **Yêu cầu rút tiền** trên trang ví cho phép theo dõi và thu hồi yêu cầu khi còn chờ duyệt.
 
 ## Xác thực khi rút tiền
 

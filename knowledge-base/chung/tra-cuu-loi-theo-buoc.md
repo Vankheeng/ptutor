@@ -20,11 +20,11 @@ todo: []
 
 ## Đăng nhập hoặc xác thực
 
-**Email or password is incorrect**: kiểm tra email, mật khẩu hoặc dùng **Quên mật khẩu?**. **OTP không hợp lệ hoặc đã hết hạn**: dùng mã mới nhất trong vòng 5 phút; không chia sẻ mã. Tài khoản bị khóa không thể tự mở bằng cách đăng ký tài khoản mới với cùng CCCD.
+Nếu hệ thống báo email hoặc mật khẩu không đúng, hãy kiểm tra thông tin đăng nhập hoặc dùng **Quên mật khẩu?**. Nếu mã OTP không hợp lệ hoặc đã hết hạn, dùng mã mới nhất trong vòng 5 phút; không chia sẻ mã. Tài khoản bị khóa không thể tự mở bằng cách đăng ký tài khoản mới với cùng CCCD.
 
 ## Thanh toán và ví
 
-**Wallet balance is insufficient**: số dư khả dụng không đủ; kiểm tra tiền đang tạm giữ cho lệnh rút, nạp thêm hoặc chọn VNPay. **This lesson installment is not scheduled yet**: gia sư cần tạo buổi học tương ứng trước khi học viên trả kỳ **Mỗi buổi**. Nếu ngân hàng đã trừ tiền nhưng PTutor chưa ghi nhận, hãy đối soát trước khi trả lần nữa.
+Nếu số dư ví không đủ, hãy kiểm tra khoản tiền đang tạm giữ cho lệnh rút, nạp thêm hoặc chọn VNPay. Nếu kỳ học phí theo **Mỗi buổi** chưa có lịch, gia sư cần tạo buổi học tương ứng trước khi học viên thanh toán. Nếu ngân hàng đã trừ tiền nhưng PTutor chưa ghi nhận, hãy đối soát trước khi trả lần nữa.
 
 ## Gia sư đăng tin hoặc tìm học viên
 

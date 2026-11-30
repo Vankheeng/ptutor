@@ -40,7 +40,7 @@ Tin nhận dạy mới tạo là bản nháp. Gia sư trả phí đăng tin qua 
 
 Khi bị từ chối, gia sư nhận thông báo ghi lý do và được hoàn phí đăng tin vào số dư ví.
 
-Tin nhận dạy đang mở hiện ở trang chủ PTutor và trang **Browse Teaching Requests** của học viên.
+Tin nhận dạy đang mở hiện ở trang chủ PTutor và trang **Tìm kiếm gia sư** của học viên.
 
 ## Sửa, tạm đóng, hủy tin nhận dạy
 
