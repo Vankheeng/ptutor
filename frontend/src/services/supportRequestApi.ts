@@ -43,7 +43,7 @@ export interface SupportQueueFilters {
 }
 
 export const getSupportQueue = (filters: SupportQueueFilters, signal?: AbortSignal) =>
-  get<PageResponse<AdminSupportRequestSummary>>(`${ADMIN}${query({ ...filters, size: 20 })}`, { signal });
+  get<PageResponse<AdminSupportRequestSummary>>(`${ADMIN}${query({ ...filters, size: 8 })}`, { signal });
 
 export const getSupportRequestForStaff = (id: string, signal?: AbortSignal) =>
   get<AdminSupportRequestDetail>(`${ADMIN}/${id}`, { signal });

@@ -43,7 +43,7 @@ def test_focus_comes_from_tool_results_and_tracks_last_mention():
     state = state_with()
     state.turn_number = 3
     record = ToolCallRecord(call=LlmToolCall("c1", "list_my_contracts", {}))
-    record.focus_items = [FocusItem("contract", "id-2", "Tiếng Anh · Lớp 7", "", 0, 0)]
+    record.focus_items = [FocusItem("contract", "id-2", "Tiếng Anh – Lớp 7", "", 0, 0)]
     state.tool_calls = [record]
     state.session_state = SessionState([FocusItem("contract", "id-2", "Tiếng Anh", "tool:x", 1, 1)])
     update_focus(state.session_state, state)
@@ -83,10 +83,10 @@ def test_memory_loads_only_last_six_turns():
 def test_rewrite_uses_history_and_focus_then_embeds_rewritten_query():
     llm = by_purpose("Kỳ học phí đầu tiên của hợp đồng Tiếng Anh lớp 7 của tôi là bao nhiêu?", "")
     state = state_with("Còn cái tiếng Anh thì sao?", [HistoryTurn("Tôi có hợp đồng nào?", "Toán 9 và Tiếng Anh 7")])
-    state.session_state = SessionState([FocusItem("contract", "id-2", "Tiếng Anh · Lớp 7", "tool:x", 1, 1)])
+    state.session_state = SessionState([FocusItem("contract", "id-2", "Tiếng Anh – Lớp 7", "tool:x", 1, 1)])
     QueryMiddleware(llm, FakeEmbedding(), "m").before_agent(state)
     sent = llm.requests[0].messages[1].content
-    assert "Toán 9 và Tiếng Anh 7" in sent and "id-2: Tiếng Anh · Lớp 7" in sent
+    assert "Toán 9 và Tiếng Anh 7" in sent and "id-2: Tiếng Anh – Lớp 7" in sent
     assert state.rewritten_query.startswith("Kỳ học phí đầu tiên")
     assert state.query_vector == FakeEmbedding().vector(state.rewritten_query)
 

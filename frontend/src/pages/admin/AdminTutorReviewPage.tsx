@@ -105,7 +105,7 @@ export function AdminTutorReviewPage() {
       {tutor.profileStatus === 'REJECTED' && (
         <div className="admin-alert admin-alert-danger">
           <strong>
-            Hồ sơ đã bị từ chối bởi {tutor.profileReviewedByName || '—'} · {formatDateTime(tutor.profileReviewedAt)}
+            Hồ sơ đã bị từ chối bởi {tutor.profileReviewedByName || '—'} – {formatDateTime(tutor.profileReviewedAt)}
           </strong>
           {tutor.profileRejectionReason && <span>Lý do: {tutor.profileRejectionReason}</span>}
         </div>
@@ -179,7 +179,7 @@ export function AdminTutorReviewPage() {
                       <div className="admin-stack">
                         <strong>{certificate.name}</strong>
                         <span>
-                          {certificate.issuingOrganization || '—'} · Cấp {formatDate(certificate.issueDate)} · Hết hạn{' '}
+                          {certificate.issuingOrganization || '—'} – Cấp {formatDate(certificate.issueDate)} – Hết hạn{' '}
                           {certificate.expiryDate ? formatDate(certificate.expiryDate) : 'không thời hạn'}
                         </span>
                         {certificate.status === 'REJECTED' && certificate.rejectionReason && (
@@ -191,11 +191,11 @@ export function AdminTutorReviewPage() {
                       </div>
                       <StatusBadge meta={certificateStatusMeta[certificate.status]} />
                       <button
-                        className={`admin-button small${pending ? ' outline' : ' secondary'}`}
+                        className="admin-button small admin-detail-action"
                         type="button"
                         onClick={() => setOpenCertificateId(certificate.id)}
                       >
-                        {pending ? 'Xem & xác minh' : 'Xem'}
+                        Xem chi tiết
                       </button>
                     </li>
                   );

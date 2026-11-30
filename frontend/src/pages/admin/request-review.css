@@ -1,4 +1,5 @@
 /* Teaching and studying request review */
+.review-table { min-width: 1080px; }
 .review-title-cell {
   min-width: 220px;
   display: flex;
@@ -10,6 +11,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.review-subject-cell {
+  min-width: 110px;
+  overflow-wrap: anywhere;
+}
+.review-subject-cell small {
+  display: block;
+  margin-top: 3px;
+  color: var(--admin-warning);
+  font-size: 12px;
 }
 .review-layout {
   display: flex;

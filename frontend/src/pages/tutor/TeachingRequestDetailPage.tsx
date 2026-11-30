@@ -541,7 +541,7 @@ export function TeachingRequestDetailPage() {
                       </ProfileNameLink>
                     </strong>
                     <span>
-                      {application.gradeName} · {application.proposedPrice.toLocaleString('vi-VN')} VNĐ
+                      {application.gradeName} – {application.proposedPrice.toLocaleString('vi-VN')} VNĐ
                     </span>
                     <time dateTime={application.createdAt}>Gửi lúc {formatApplicationDate(application.createdAt)}</time>
                   </div>

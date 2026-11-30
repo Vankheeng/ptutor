@@ -54,7 +54,6 @@ export function AdminWithdrawalsPage() {
                     <td>
                       <div className="admin-stack">
                         <strong>{item.userName || item.userEmail}</strong>
-                        <span>{item.userEmail}</span>
                       </div>
                     </td>
                     <td>{formatWithdrawalMoney(item.withdrawal.amount)}</td>
@@ -68,10 +67,10 @@ export function AdminWithdrawalsPage() {
                     <td>{formatWithdrawalDate(item.withdrawal.createdAt)}</td>
                     <td>
                       <Link
-                        className="admin-button small secondary"
+                        className="admin-button small admin-detail-action"
                         to={`/admin/withdrawals/${item.withdrawal.withdrawalId}`}
                       >
-                        Xem
+                        Xem chi tiết
                       </Link>
                     </td>
                   </tr>

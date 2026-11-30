@@ -83,7 +83,7 @@ function ResponseForm({ request, onSent }: { request: RefundRequest; onSent: () 
               <div className="rf-row-main">
                 <strong>{formatLessonDate(lesson.date, lesson.startTime, lesson.endTime)}</strong>
                 <small>
-                  Bạn báo đã dạy lúc {formatClockTime(lesson.markedTaughtAt)} · Học viên:{' '}
+                  Bạn báo đã dạy lúc {formatClockTime(lesson.markedTaughtAt)} – Học viên:{' '}
                   {outcomeLabels[lesson.claimedOutcome].toLowerCase()}
                 </small>
                 {lesson.missedMinutes !== null && <small>Học viên báo dạy thiếu {lesson.missedMinutes} phút</small>}

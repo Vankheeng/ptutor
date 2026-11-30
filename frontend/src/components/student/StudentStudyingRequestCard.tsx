@@ -68,7 +68,7 @@ export function StudentStudyingRequestCard({
       <p>{request.description || request.learningGoals || request.note || 'Chưa có mô tả.'}</p>
       <div className="student-card-actions">
         <span>
-          {request.gradeName} · {request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
+          {request.gradeName} – {request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
         </span>
         <span className="student-card-created">Tạo lúc {formatStudyingRequestDate(request.createdAt)}</span>
       </div>

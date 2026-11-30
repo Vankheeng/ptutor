@@ -91,7 +91,7 @@ export function CertificateReviewModal({ certificateId, showTutor = false, onClo
                 className={`admin-alert ${certificate.status === 'REJECTED' ? 'admin-alert-danger' : 'admin-alert-muted'}`}
               >
                 <strong>
-                  Xử lý bởi {certificate.reviewedBy?.name || '—'} · {formatDateTime(certificate.reviewedAt)}
+                  Xử lý bởi {certificate.reviewedBy?.name || '—'} – {formatDateTime(certificate.reviewedAt)}
                 </strong>
                 {certificate.rejectionReason && <span>Lý do: {certificate.rejectionReason}</span>}
               </div>

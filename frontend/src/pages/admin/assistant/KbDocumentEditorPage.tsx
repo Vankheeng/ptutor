@@ -1,9 +1,9 @@
 // Trang soạn tài liệu kho tri thức (docs/support-chatbot/08-giao-dien.md mục 8.2, vòng đời 03 mục 3.2):
-// form thông tin + ô soạn Markdown | xem trước + cách chia đoạn + lịch sử phiên bản.
+// form thông tin + các mục văn bản thường | xem trước + kiểm tra nội dung + lịch sử phiên bản.
 // - Còn câu hỏi mở (todo) → nút Công bố bị khoá.
 // - Công bố: kiểm tra hợp lệ → hộp thoại xác nhận → công bố. Sai sau khi công bố → khôi phục phiên bản trước.
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../services/httpClient';
 import {
   archiveDocument,
@@ -21,14 +21,15 @@ import {
   type ValidationResult
 } from '../../../services/adminAssistantApi';
 import { AdminModal, AdminState, StatusBadge } from '../components/AdminUi';
-import { documentStatusMeta, kbAudienceLabels, kbAudiences, kbFeatures, kbTypeLabels, kbTypes } from './kbFormat';
+import { documentStatusMeta, kbAudienceLabels, kbAudiences, kbFeatureLabels, kbFeatures, kbTypeLabels, kbTypes } from './kbFormat';
 import { KbVersionHistory } from './KbVersionHistory';
 import { MarkdownPreview } from './MarkdownPreview';
+import { fromPlainText, readSections, toPlainText, writeSections, type KbSection } from './kbPlainEditor';
 import './kb-admin.css';
 
 const MAX_CHUNK_TOKENS = 400;
 
-function emptyPayload(question = ''): KbDocumentPayload {
+function emptyPayload(question = '', answer = ''): KbDocumentPayload {
   return {
     docKey: '',
     title: '',
@@ -40,7 +41,7 @@ function emptyPayload(question = ''): KbDocumentPayload {
     errorCodes: [],
     sourceRefs: [],
     todo: [],
-    contentMd: question ? `# Tiêu đề\n\n## ${question}\n\n` : '# Tiêu đề\n\n## Mục đầu tiên\n\n'
+    contentMd: question ? `# Tiêu đề\n\n## ${question}\n\n${answer}` : '# Tiêu đề\n\n## Mục đầu tiên\n\n'
   };
 }
 
@@ -65,6 +66,32 @@ const splitList = (text: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+function MultiSelect({ label, options, selected, onToggle }: {
+  label: string;
+  options: { value: string; label: string }[];
+  selected: string[];
+  onToggle: (value: string) => void;
+}) {
+  const selectedLabels = options.filter((option) => selected.includes(option.value)).map((option) => option.label);
+  return (
+    <div className="kb-multiselect-field">
+      <span className="kb-multiselect-label">{label}</span>
+      <details className="kb-multiselect" name="kb-multiselect">
+        <summary><span>{selectedLabels.length ? selectedLabels.join(', ') : `Chọn ${label.toLowerCase()}`}</span></summary>
+        <fieldset className="kb-multiselect-options">
+          <legend className="admin-sr-only">{label}</legend>
+          {options.map((option) => (
+            <label key={option.value}>
+              <input type="checkbox" checked={selected.includes(option.value)} onChange={() => onToggle(option.value)} />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+      </details>
+    </div>
+  );
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? `${error.code}: ${error.message}` : 'Không thực hiện được. Thử lại sau.';
 }
@@ -73,9 +100,12 @@ export function KbDocumentEditorPage() {
   const { documentId } = useParams();
   const isNew = !documentId;
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const source = location.state as { question?: string; answer?: string } | null;
   const navigate = useNavigate();
   const [detail, setDetail] = useState<KbDocumentDetail | null>(null);
-  const [form, setForm] = useState<KbDocumentPayload>(() => emptyPayload(searchParams.get('question') ?? ''));
+  const [form, setForm] = useState<KbDocumentPayload>(() => emptyPayload(source?.question ?? searchParams.get('question') ?? '', source?.answer ?? ''));
+  const [sections, setSections] = useState<KbSection[]>(() => readSections(emptyPayload(source?.question ?? searchParams.get('question') ?? '', source?.answer ?? '').contentMd));
   const [preview, setPreview] = useState<ValidationResult | null>(null);
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
@@ -85,7 +115,10 @@ export function KbDocumentEditorPage() {
   const applyDetail = useCallback((next: KbDocumentDetail) => {
     setDetail(next);
     const editable = next.draft ?? next.published ?? next.versions[0];
-    if (editable?.contentMd !== undefined) setForm({ docKey: next.docKey, ...fromVersion(editable) });
+    if (editable?.contentMd !== undefined) {
+      setForm({ docKey: next.docKey, ...fromVersion(editable) });
+      setSections(readSections(editable.contentMd));
+    }
   }, []);
 
   useEffect(() => {
@@ -93,8 +126,12 @@ export function KbDocumentEditorPage() {
     const controller = new AbortController();
     getDocument(documentId, controller.signal)
       .then(applyDetail)
-      .catch((error) => setMessage({ tone: 'danger', text: errorMessage(error) }))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) setMessage({ tone: 'danger', text: errorMessage(error) });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [applyDetail, documentId, isNew]);
 
@@ -152,6 +189,11 @@ export function KbDocumentEditorPage() {
 
   const set = <K extends keyof KbDocumentPayload>(key: K, value: KbDocumentPayload[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+  const updateSections = (change: (sections: KbSection[]) => KbSection[]) => {
+    const next = change(sections);
+    setSections(next);
+    setForm((current) => ({ ...current, contentMd: writeSections(current.title, next) }));
+  };
   const toggle = (key: 'audience' | 'features', value: string) =>
     setForm((current) => {
       const list = current[key] as string[];
@@ -177,7 +219,7 @@ export function KbDocumentEditorPage() {
               {detail.draft && (
                 <span className="admin-badge admin-badge-pending">Bản nháp v{detail.draft.version}</span>
               )}
-              {detail.published && <span className="kb-muted">đang công bố v{detail.published.version}</span>}
+              {detail.published && <span className="kb-muted">v{detail.published.version}</span>}
               {detail.published?.publishedWithOpenTodo && (
                 <span className="admin-badge admin-badge-danger">Công bố khi còn câu hỏi mở</span>
               )}
@@ -233,7 +275,10 @@ export function KbDocumentEditorPage() {
           )}
           <label className="admin-field">
             Tiêu đề
-            <input value={form.title} onChange={(event) => set('title', event.target.value)} />
+            <input value={form.title} onChange={(event) => {
+              const title = event.target.value;
+              setForm((current) => ({ ...current, title, contentMd: writeSections(title, sections) }));
+            }} />
           </label>
           <label className="admin-field">
             Loại
@@ -249,53 +294,15 @@ export function KbDocumentEditorPage() {
               ))}
             </select>
           </label>
-          <fieldset className="admin-field kb-checks">
-            <legend>Đối tượng</legend>
-            {kbAudiences.map((value) => (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  checked={form.audience.includes(value)}
-                  onChange={() => toggle('audience', value)}
-                />
-                {kbAudienceLabels[value]}
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="admin-field kb-checks">
-            <legend>Chức năng</legend>
-            {kbFeatures.map((value) => (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  checked={form.features.includes(value)}
-                  onChange={() => toggle('features', value)}
-                />
-                {value}
-              </label>
-            ))}
-          </fieldset>
+          <MultiSelect label="Đối tượng" options={kbAudiences.map((value) => ({ value, label: kbAudienceLabels[value] }))} selected={form.audience} onToggle={(value) => toggle('audience', value)} />
+          <MultiSelect label="Chức năng" options={kbFeatures.map((value) => ({ value, label: kbFeatureLabels[value] }))} selected={form.features} onToggle={(value) => toggle('features', value)} />
           <label className="admin-field">
-            Trang liên quan (cách nhau bằng dấu phẩy)
-            <input value={form.routes.join(', ')} onChange={(event) => set('routes', splitList(event.target.value))} />
-          </label>
-          <label className="admin-field">
-            Từ khóa
+            Từ khóa tìm kiếm
             <input
               value={form.keywords.join(', ')}
               onChange={(event) => set('keywords', splitList(event.target.value))}
             />
           </label>
-          {form.sourceRefs.length > 0 && (
-            <details className="kb-sources">
-              <summary>Căn cứ trong code ({form.sourceRefs.length})</summary>
-              <ul>
-                {form.sourceRefs.map((source, index) => (
-                  <li key={index}>{typeof source === 'string' ? source : JSON.stringify(source)}</li>
-                ))}
-              </ul>
-            </details>
-          )}
           <label className="admin-field">
             Câu hỏi còn mở (mỗi dòng một câu)
             <textarea
@@ -307,15 +314,30 @@ export function KbDocumentEditorPage() {
           {openTodo > 0 && (
             <div className="admin-alert admin-alert-warning">Còn {openTodo} câu hỏi cần trả lời trước khi công bố</div>
           )}
-          <label className="admin-field">
-            Nội dung (Markdown)
-            <textarea
-              className="kb-content"
-              rows={22}
-              value={form.contentMd}
-              onChange={(event) => set('contentMd', event.target.value)}
-            />
-          </label>
+          <div className="kb-plain-editor">
+            <div className="kb-plain-editor-heading">
+              <div><h2>Nội dung tài liệu</h2><p>Viết như văn bản thông thường. Chia thành các mục để người đọc dễ theo dõi.</p></div>
+              <button className="admin-button small secondary" type="button" onClick={() => updateSections((current) => [...current, { heading: 'Mục mới', level: 2, rawBody: '' }])}>Thêm mục</button>
+            </div>
+            {sections.map((section, index) => (
+              <div className="kb-edit-section" key={index}>
+                <label className="admin-field">
+                  Tiêu đề mục {index + 1}
+                  <input value={section.heading} onChange={(event) => updateSections((current) => current.map((item, at) => at === index ? { ...item, heading: event.target.value } : item))} />
+                </label>
+                <label className="admin-field">
+                  Nội dung
+                  <textarea
+                    className="kb-content"
+                    rows={8}
+                    value={toPlainText(section.rawBody)}
+                    onChange={(event) => updateSections((current) => current.map((item, at) => at === index ? { ...item, rawBody: fromPlainText(event.target.value) } : item))}
+                  />
+                </label>
+                {sections.length > 1 && <button className="kb-remove-section" type="button" onClick={() => updateSections((current) => current.filter((_, at) => at !== index))}>Xóa mục</button>}
+              </div>
+            ))}
+          </div>
         </section>
 
         <aside className="kb-side">
@@ -325,12 +347,13 @@ export function KbDocumentEditorPage() {
           </section>
           <section className="admin-card admin-card-pad">
             <h2 className="kb-side-title">
-              Đoạn sau khi chia: {preview?.chunks.length ?? 0} {tooLong ? '⚠' : '✓'}
+              Các mục trợ lý sử dụng: {preview?.chunks.length ?? 0} {tooLong ? '⚠' : '✓'}
             </h2>
+            {tooLong && <p className="admin-text-danger kb-small">Một mục có nội dung quá dài. Hãy chia thành các mục ngắn hơn trước khi công bố.</p>}
             <ol className="kb-chunks">
               {preview?.chunks.map((chunk) => (
                 <li key={chunk.ordinal} className={chunk.tokenCount > MAX_CHUNK_TOKENS ? 'admin-text-danger' : ''}>
-                  {chunk.headingPath} <span className="kb-muted">({chunk.tokenCount} token)</span>
+                  {chunk.headingPath}
                 </li>
               ))}
             </ol>

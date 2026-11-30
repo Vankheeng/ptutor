@@ -76,6 +76,7 @@ import { AdminStudentProfilePage } from './pages/admin/AdminStudentProfilePage';
 import { AdminStudentLearningHistoryPage } from './pages/admin/AdminStudentLearningHistoryPage';
 import { AdminStudentContractsPage } from './pages/admin/AdminStudentContractsPage';
 import { AdminContractsPage } from './pages/admin/AdminContractsPage';
+import { AdminContractDetailPage } from './pages/admin/AdminContractDetailPage';
 import { AdminStudentTransactionsPage } from './pages/admin/AdminStudentTransactionsPage';
 import { AdminTransactionsPage } from './pages/admin/AdminTransactionsPage';
 import { AdminWalletsPage } from './pages/admin/AdminWalletsPage';
@@ -86,7 +87,6 @@ import { AdminNotificationFormPage } from './pages/admin/AdminNotificationFormPa
 import { AdminNotificationDetailPage } from './pages/admin/AdminNotificationDetailPage';
 import { KbDocumentListPage } from './pages/admin/assistant/KbDocumentListPage';
 import { KbDocumentEditorPage } from './pages/admin/assistant/KbDocumentEditorPage';
-import { UnansweredQuestionsPage } from './pages/admin/assistant/UnansweredQuestionsPage';
 import { AssistantStatsPage } from './pages/admin/assistant/AssistantStatsPage';
 import { SupportRequestQueuePage } from './pages/admin/support-requests/SupportRequestQueuePage';
 import { SupportRequestDetailPage as AdminSupportRequestDetailPage } from './pages/admin/support-requests/SupportRequestDetailPage';
@@ -123,8 +123,16 @@ export default function App() {
       const elements = Array.from(root.querySelectorAll<HTMLElement>('*')).reverse();
       elements.forEach((element) => {
         if (isOverlayElement(element) || element.getAttribute('aria-hidden') === 'true') return;
-        if (element.closest('.profile-tabs, a.profile-name-link')) return;
+        if (element.closest('.profile-tabs, .support-admin-page .support-tabs, a.profile-name-link')) return;
         if (!element.textContent?.trim()) return;
+        if (element.classList.contains('statistics-metric')) {
+          element.style.removeProperty('color');
+          return;
+        }
+        if (element.matches('.statistics-value, .statistics-change b, .statistics-change span, .statistics-detail-row > strong, .statistics-detail-row small, .statistics-monthly-summary-card strong, .statistics-monthly-summary-card small, .statistics-monthly-table .positive, .statistics-monthly-table .negative')) {
+          element.style.removeProperty('color');
+          return;
+        }
 
         const style = window.getComputedStyle(element);
         if (isGrayText(style.color)) {
@@ -149,7 +157,20 @@ export default function App() {
     const normalizeWhiteButtons = () => {
       root.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
         if (isOverlayElement(button) || button.disabled || !button.textContent?.trim()) return;
+        if (button.closest('.support-admin-page .support-tabs')) {
+          button.style.removeProperty('background-color');
+          button.style.removeProperty('border-color');
+          button.style.removeProperty('color');
+          return;
+        }
         if (button.closest('.profile-tabs')) return;
+        if (button.classList.contains('admin-logout')) {
+          button.style.setProperty('background', 'transparent', 'important');
+          button.style.setProperty('border-color', 'transparent', 'important');
+          button.style.setProperty('box-shadow', 'none', 'important');
+          return;
+        }
+        if (button.classList.contains('assistant-message-expand')) return;
         if (button.classList.contains('student-list-row')) return;
         if (button.getAttribute('aria-pressed') === 'false' || button.getAttribute('aria-selected') === 'false') return;
         if (button.textContent.trim().length < 3) return;
@@ -175,7 +196,7 @@ export default function App() {
     };
 
     const normalizeLogoutLinks = () => {
-      root.querySelectorAll<HTMLElement>('.tutor-logout, .student-logout').forEach((link) => {
+      root.querySelectorAll<HTMLElement>('.tutor-logout, .student-logout, .admin-logout').forEach((link) => {
         link.style.setProperty('background', 'transparent', 'important');
       });
     };
@@ -232,6 +253,7 @@ export default function App() {
                   </Route>
                   <Route path="students" element={<AdminStudentsPage />} />
                   <Route path="contracts" element={<AdminContractsPage />} />
+                  <Route path="contracts/:contractId" element={<AdminContractDetailPage />} />
                   <Route path="students/:userId" element={<AdminStudentDetailLayout />}>
                     <Route index element={<AdminStudentProfilePage />} />
                     <Route path="learning-history" element={<AdminStudentLearningHistoryPage />} />
@@ -269,7 +291,7 @@ export default function App() {
                     <Route path="assistant/documents" element={<KbDocumentListPage />} />
                     <Route path="assistant/documents/new" element={<KbDocumentEditorPage />} />
                     <Route path="assistant/documents/:documentId" element={<KbDocumentEditorPage />} />
-                    <Route path="assistant/unanswered" element={<UnansweredQuestionsPage />} />
+                    <Route path="assistant/unanswered" element={<Navigate replace to="/admin/support-requests" />} />
                     <Route path="assistant/stats" element={<AssistantStatsPage />} />
                     <Route path="statistics" element={<AdminStatisticsPage />} />
                     <Route path="employees" element={<AdminEmployeesPage />} />

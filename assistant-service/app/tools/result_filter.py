@@ -180,7 +180,7 @@ def _entity_from_class(item_class: str) -> str:
 def focus_from(raw_items: list[dict], tool: ToolDefinition) -> list[FocusItem]:
     found: list[FocusItem] = []
     for raw in raw_items:
-        label = " · ".join(str(raw[name]) for name in LABEL_FIELDS if raw.get(name))
+        label = " – ".join(str(raw[name]) for name in LABEL_FIELDS if raw.get(name))
         for name, spec in tool.schema.items():
             if not (_is_field_spec(spec) and spec.get("seen_id") and raw.get(name)):
                 continue

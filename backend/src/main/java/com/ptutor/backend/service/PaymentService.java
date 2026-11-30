@@ -796,10 +796,10 @@ public class PaymentService {
 
     private FinancialTransactionResponse toFinancialWithdrawal(WithdrawalRequest value) {
         String destination = "Rút về " + value.getBankName() + " ••••" + value.getAccountNumberLastFour()
-                + " · " + value.getAccountHolderName();
+                + " – " + value.getAccountHolderName();
         String description = value.getNote() == null || value.getNote().isBlank()
                 ? destination
-                : destination + " · " + value.getNote();
+                : destination + " – " + value.getNote();
         return new FinancialTransactionResponse(value.getId(), FinancialTransactionSource.WITHDRAWAL,
                 "WITHDRAWAL", "WALLET", value.getStatus().name(), value.getAmount(), null,
                 null, description, value.getCreatedAt());

@@ -99,9 +99,9 @@ export function TutorStudyingRequestCard({ request, actionLabel, applyInPlace = 
         <ProfileNameLink role="student" profileId={request.studentId}>
           {[request.studentFirstName, request.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
         </ProfileNameLink>
-        {' · '}
+        {' – '}
         {gradeLabel}
-        {request.learningMode === 'OFFLINE' && request.districtName ? ` · ${request.districtName}` : ''}
+        {request.learningMode === 'OFFLINE' && request.districtName ? ` – ${request.districtName}` : ''}
       </p>
       <p className="tutor-request-description">
         {request.description || request.learningGoals || 'Học viên chưa bổ sung mô tả.'}

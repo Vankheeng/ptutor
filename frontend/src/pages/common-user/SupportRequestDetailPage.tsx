@@ -34,8 +34,8 @@ export function SupportRequestDetailPage() {
   };
 
   return (
-    <div className="rf-page">
-      <Link to={`${basePath}/support-requests`}>← Yêu cầu hỗ trợ</Link>
+    <div className="rf-page support-user-page">
+      <Link className="student-button support-detail-back" to={`${basePath}/support-requests`}>← Quay lại danh sách</Link>
       {isLoading && !data && <div className="rf-state">Đang tải…</div>}
       {error && (
         <div className="rf-alert rf-alert-danger" role="alert">
@@ -44,9 +44,10 @@ export function SupportRequestDetailPage() {
       )}
       {data && (
         <>
-          <h1>
-            {data.code} <SupportStatusBadge status={data.status} />
-          </h1>
+          <div className="support-detail-heading">
+            <h1>{data.code}</h1>
+            <div className="support-detail-status"><SupportStatusBadge status={data.status} /></div>
+          </div>
           <section className="rf-card">
             <h2>Câu hỏi</h2>
             <p className="support-text">{data.question}</p>

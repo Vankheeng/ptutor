@@ -17,7 +17,7 @@ export function TeachingPostCard({ post, index }: TeachingPostCardProps) {
     post.grades
       .map((grade) => grade.name)
       .slice(0, 2)
-      .join(' · ') || 'Trình độ linh hoạt';
+      .join(' – ') || 'Trình độ linh hoạt';
   const mode = post.teachingMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp';
   const schedule = post.preferredSchedule || 'Lịch trao đổi cùng gia sư';
   const description = post.description || post.note || 'Xem chi tiết để trao đổi mục tiêu và lộ trình học phù hợp.';

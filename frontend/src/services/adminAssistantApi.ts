@@ -117,6 +117,7 @@ export interface DocumentFilters {
   audience?: string;
   q?: string;
   page?: number;
+  size?: number;
 }
 
 function query(params: Record<string, string | number | undefined>): string {
@@ -129,7 +130,7 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export const listDocuments = (filters: DocumentFilters, signal?: AbortSignal) =>
-  get<KbDocumentPage>(`${BASE}/documents${query({ ...filters, size: 200 })}`, { signal });
+  get<KbDocumentPage>(`${BASE}/documents${query({ size: 10, ...filters })}`, { signal });
 export const getDocument = (id: string, signal?: AbortSignal) =>
   get<KbDocumentDetail>(`${BASE}/documents/${id}`, { signal });
 export const createDocument = (payload: KbDocumentPayload) => post<KbDocumentDetail>(`${BASE}/documents`, payload);

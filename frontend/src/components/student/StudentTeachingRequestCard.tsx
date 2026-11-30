@@ -131,8 +131,8 @@ export function StudentTeachingRequestCard({
         <ProfileNameLink role="tutor" profileId={request.tutorId}>
           {request.tutorName || 'Chưa cập nhật'}
         </ProfileNameLink>{' '}
-        · Khối {grades}
-        {request.districts.length ? ` · ${request.districts.map((district) => district.name).join(', ')}` : ''}
+        – Khối {grades}
+        {request.districts.length ? ` – ${request.districts.map((district) => district.name).join(', ')}` : ''}
       </p>
       <p className="tutor-request-description">
         {request.description || request.note || 'Gia sư chưa bổ sung mô tả cho yêu cầu này.'}
@@ -206,7 +206,7 @@ export function StudentTeachingRequestCard({
           }}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          {applicationStatusLabel(application.status)} · Xem đơn
+          {applicationStatusLabel(application.status)} – Xem đơn
         </button>
       )}
       {showApply &&

@@ -18,9 +18,8 @@ import './request-review.css';
 interface Row {
   id: string;
   personName: string;
-  personEmail: string;
   title: string;
-  subject: { label: string; tone: 'pending' | 'brand' };
+  subject: { name: string; isNew: boolean };
   hasNote: boolean;
   grade: string | null;
   price: string;
@@ -68,11 +67,8 @@ export function AdminRequestReviewPage({ kind }: { kind: ReviewKind }) {
       return {
         id: request.id,
         personName: request.tutorName,
-        personEmail: request.tutorEmail,
         title: request.title,
-        subject: custom
-          ? { label: `Môn mới: ${request.subjectName ?? '—'}`, tone: 'pending' }
-          : { label: `Môn: ${request.subjectName ?? '—'}`, tone: 'brand' },
+        subject: { name: request.subjectName ?? '—', isNew: custom },
         hasNote: Boolean(request.note),
         grade: null,
         price: formatCurrency(request.expectedPrice),
@@ -85,11 +81,8 @@ export function AdminRequestReviewPage({ kind }: { kind: ReviewKind }) {
     return {
       id: request.id,
       personName: request.studentName,
-      personEmail: request.studentEmail,
       title: request.title,
-      subject: request.subjectName
-        ? { label: `Môn: ${request.subjectName}`, tone: 'brand' }
-        : { label: `Môn mới: ${request.note ?? '—'}`, tone: 'pending' },
+      subject: { name: request.subjectName ?? request.note ?? '—', isNew: !request.subjectName },
       hasNote: false,
       grade: request.gradeName,
       price: formatPriceRange(request.minPrice, request.maxPrice),
@@ -153,11 +146,12 @@ export function AdminRequestReviewPage({ kind }: { kind: ReviewKind }) {
           />
         ) : (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table review-table">
               <thead>
                 <tr>
                   <th>{copy[kind].person}</th>
                   <th>Bài đăng</th>
+                  <th>Môn</th>
                   {showGrade && <th>Lớp</th>}
                   <th>Học phí</th>
                   <th>Hình thức</th>
@@ -173,18 +167,20 @@ export function AdminRequestReviewPage({ kind }: { kind: ReviewKind }) {
                     <td>
                       <div className="admin-stack">
                         <strong>{row.personName}</strong>
-                        <span>{row.personEmail}</span>
                       </div>
                     </td>
                     <td>
                       <div className="review-title-cell">
                         <span>{row.title}</span>
                         <div className="review-title-badges">
-                          <span className={`admin-badge admin-badge-${row.subject.tone}`}>{row.subject.label}</span>
                           {row.hasNote && <span className="admin-badge admin-badge-neutral">Có ghi chú</span>}
                           {status !== 'PENDING_REVIEW' && <StatusBadge meta={reviewStatusMeta[row.status]} />}
                         </div>
                       </div>
+                    </td>
+                    <td className="review-subject-cell">
+                      <span>{row.subject.name}</span>
+                      {row.subject.isNew && <small>Môn mới</small>}
                     </td>
                     {showGrade && <td className="admin-nowrap">{row.grade}</td>}
                     <td className="admin-nowrap">{row.price}</td>
@@ -192,11 +188,11 @@ export function AdminRequestReviewPage({ kind }: { kind: ReviewKind }) {
                     <td className="admin-nowrap">{formatDateTime(row.date)}</td>
                     <td className="admin-cell-action">
                       <button
-                        className={`admin-button small admin-nowrap${row.status === 'PENDING_REVIEW' ? '' : ' secondary'}`}
+                        className="admin-button small admin-nowrap admin-detail-action"
                         type="button"
                         onClick={() => setOpenId(row.id)}
                       >
-                        {row.status === 'PENDING_REVIEW' ? 'Xem và duyệt' : 'Xem chi tiết'}
+                        Xem chi tiết
                       </button>
                     </td>
                   </tr>

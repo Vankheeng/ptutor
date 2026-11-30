@@ -95,26 +95,25 @@ export function AdminWalletsPage() {
         </form>
         {!data ? <div className="admin-card-pad"><AdminState loading={loading} error={error} /></div>
           : data.content.length === 0 ? <AdminState empty="Không có dữ liệu phù hợp." />
-          : <div className="admin-table-wrap"><table className={`admin-table admin-wallet-table${tab === 'tuition' ? ' admin-wallet-tuition-table' : ''}`}>
+          : <div className="admin-table-wrap" key={tab}><table className={`admin-table admin-wallet-table${tab === 'tuition' ? ' admin-wallet-tuition-table' : ''}`}>
             {tab === 'wallets' && wallets.data ? <>
               <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Số dư khả dụng</th><th>Chờ rút</th><th /></tr></thead>
               <tbody>{wallets.data.content.map((item) => <tr key={item.walletId}>
-                <td><div className="admin-stack"><strong>{item.userName || item.userEmail}</strong><span>{item.userEmail}</span></div></td>
+                <td><strong>{item.userName || item.userEmail}</strong></td>
                 <td><span className={`admin-wallet-role admin-wallet-role-${item.userType.toLowerCase()}`}>{item.userType === 'STUDENT' ? 'Học viên' : item.userType === 'TUTOR' ? 'Gia sư' : 'Khác'}</span></td>
                 <td className="admin-wallet-amount">{formatCurrency(item.balance)}</td><td className="admin-wallet-amount">{formatCurrency(item.pendingBalance)}</td>
-                <td><button className="admin-button small secondary admin-wallet-row-button" type="button" onClick={() => setSelectedWallet(item)}>Giao dịch</button></td>
+                <td><button className="admin-button small admin-detail-action" type="button" onClick={() => setSelectedWallet(item)}>Xem chi tiết</button></td>
               </tr>)}</tbody>
             </> : tuition.data && <>
-              <thead><tr><th>Học viên</th><th>Gia sư</th><th>Mã hợp đồng</th><th>Đã thu</th><th>Đã hoàn</th><th>Đã trả gia sư</th><th>Còn giữ</th><th>Thanh toán gần nhất</th><th /></tr></thead>
+              <thead><tr><th>Học viên</th><th>Gia sư</th><th>Đã thu</th><th>Đã hoàn</th><th>Đã trả gia sư</th><th>Còn giữ</th><th>Thanh toán gần nhất</th><th /></tr></thead>
               <tbody>{tuition.data.content.map((item) => <tr key={item.contractId}>
                 <td><strong>{item.studentName}</strong></td>
                 <td><strong>{item.tutorName}</strong></td>
-                <td className="admin-wallet-code" title={item.contractId}>{item.contractId.slice(0, 8)}</td>
                 <td className="admin-wallet-amount">{formatCurrency(item.paidAmount)}</td>
                 <td>{formatCurrency(item.refundedAmount)}</td><td>{formatCurrency(item.tutorPaidAmount)}</td>
                 <td className="admin-wallet-amount">{formatCurrency(item.heldAmount)}</td>
                 <td>{item.lastPaidAt ? formatDateTime(item.lastPaidAt) : '—'}</td>
-                <td><button className="admin-button small secondary admin-wallet-row-button" type="button" onClick={() => setSelectedContract(item)}>Giao dịch</button></td>
+                <td><button className="admin-button small admin-detail-action" type="button" onClick={() => setSelectedContract(item)}>Xem chi tiết</button></td>
               </tr>)}</tbody>
             </>}
           </table></div>}

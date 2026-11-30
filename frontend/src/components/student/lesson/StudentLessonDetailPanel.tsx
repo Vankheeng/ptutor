@@ -104,7 +104,7 @@ export function StudentLessonDetailPanel({
       <div className="student-lesson-detail-facts">
         <Fact
           label="Hợp đồng"
-          value={`${contract?.subjectName || 'Hợp đồng'}${contract?.gradeName ? ` · ${contract.gradeName}` : ''}`}
+          value={`${contract?.subjectName || 'Hợp đồng'}${contract?.gradeName ? ` – ${contract.gradeName}` : ''}`}
         />
         <Fact
           label="Gia sư"
@@ -146,7 +146,7 @@ export function StudentLessonDetailPanel({
                 : statusLabels[lesson.status]}
           </strong>
         </div>
-        {deadline && <Fact label="Hạn xác nhận" value={`${formatDateTimeValue(deadline)} · ${timeLeft(deadline)}`} />}
+        {deadline && <Fact label="Hạn xác nhận" value={`${formatDateTimeValue(deadline)} – ${timeLeft(deadline)}`} />}
         {lesson.note && <Fact label="Ghi chú" value={lesson.note} multiline />}
       </div>
 

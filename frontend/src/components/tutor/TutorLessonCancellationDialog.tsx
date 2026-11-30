@@ -50,7 +50,7 @@ export function TutorLessonCancellationDialog({ busy = false, onClose, onEdit, o
           <div className="lc-cancel-dialog-details">
             <strong>{lesson.title}</strong>
             <span>
-              {dateLabel} · {lesson.startTime.slice(0, 5)}–{lesson.endTime.slice(0, 5)}
+              {dateLabel} – {lesson.startTime.slice(0, 5)}–{lesson.endTime.slice(0, 5)}
             </span>
             <span>Trạng thái: {statusLabel}</span>
           </div>

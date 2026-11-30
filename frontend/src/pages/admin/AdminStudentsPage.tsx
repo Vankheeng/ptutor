@@ -134,8 +134,8 @@ export function AdminStudentsPage() {
                               Mở khóa
                             </button>
                           )}
-                          <Link className="admin-button small secondary" to={`/admin/students/${account.userId}`}>
-                            Xem hồ sơ
+                          <Link className="admin-button small admin-detail-action" to={`/admin/students/${account.userId}`}>
+                            Xem chi tiết
                           </Link>
                         </div>
                       </td>

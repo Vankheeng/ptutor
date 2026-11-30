@@ -767,7 +767,7 @@ export function StudentTutorRecommendations() {
                           <h3>{item.tutor.displayName}</h3>
                           <small>
                             {item.tutor.totalReviews
-                              ? `★ ${Number(item.tutor.averageRating ?? 0).toFixed(1)} · ${item.tutor.totalReviews} đánh giá`
+                              ? `★ ${Number(item.tutor.averageRating ?? 0).toFixed(1)} – ${item.tutor.totalReviews} đánh giá`
                               : 'Chưa có đánh giá'}
                           </small>
                         </div>
@@ -780,9 +780,9 @@ export function StudentTutorRecommendations() {
                       {detail ? (
                         <>
                           <p className="rec-posting-meta">
-                            Gia sư: {detail.tutorName || item.tutor.displayName} · Khối {gradeNames}
+                            Gia sư: {detail.tutorName || item.tutor.displayName} – Khối {gradeNames}
                             {detail.districts.length > 0
-                              ? ` · ${detail.districts.map((district) => district.name).join(', ')}`
+                              ? ` – ${detail.districts.map((district) => district.name).join(', ')}`
                               : ''}
                           </p>
                           <p className="rec-posting-description">

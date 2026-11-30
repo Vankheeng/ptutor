@@ -44,25 +44,25 @@ Bạn nạp ví qua VNPay ở trang ví. Link thanh toán VNPay có hiệu lực
 
 ## Khi nào tiền vào ví
 
-Tiền được cộng vào số dư ví ngay khi PTutor nhận xác nhận thành công từ VNPay. Bạn nhận thông báo "Payment successful", và giao dịch nạp tiền hiện trong mục **Transactions** của trang ví. Nếu giao dịch VNPay thất bại, số dư ví không đổi.
+Tiền được cộng vào số dư ví ngay khi PTutor nhận xác nhận thành công từ VNPay. Bạn nhận thông báo thanh toán thành công và thấy giao dịch nạp tiền trong **Lịch sử giao dịch**. Nếu giao dịch VNPay thất bại, số dư ví không đổi.
 
 ## Các bước nạp tiền vào ví
 
-1. Mở trang ví: học viên chọn **Wallet & Payments**, gia sư chọn **Ví tiền** trong menu.
-2. Ở khung **Top up wallet**, nhập số tiền vào ô **Amount (VND)**, ví dụ 100000.
-3. Bấm **Open VNPay**. Trang VNPay mở ra ở một thẻ mới của trình duyệt.
+1. Mở trang **Ví tiền & thanh toán** trong menu.
+2. Bấm **Nạp VNPay** và nhập số tiền vào ô **Nhập số tiền nạp**, ví dụ 100000.
+3. Bấm **Tiến hành thanh toán VNPay**. Trang VNPay mở ra ở một thẻ mới của trình duyệt.
 4. Hoàn tất thanh toán trên VNPay trong vòng 15 phút.
-5. Quay lại trang ví và tải lại trang để xem số dư mới ở mục **Available balance**.
+5. Quay lại trang ví và tải lại trang để xem số dư mới ở mục **Số dư khả dụng**.
 
-Nút **Open VNPay** bị khóa khi ô số tiền còn trống.
+Nút **Tiến hành thanh toán VNPay** bị khóa khi ô số tiền còn trống.
 
 ## Số tiền nạp hợp lệ
 
-Mỗi lần nạp từ 10.000đ đến 100.000.000đ, nhập số chẵn đồng, không dấu chấm, không phần lẻ. Nhập ngoài khoảng này, trang báo câu tiếng Anh "Top-up amount must be between 10000 and 100000000 VND".
+Mỗi lần nạp từ 10.000đ đến 100.000.000đ, nhập số chẵn đồng, không dấu chấm, không phần lẻ. Nếu nhập ngoài khoảng này, trang báo số tiền nạp không hợp lệ.
 
 ## Khi trang VNPay không mở ra
 
-Trang VNPay mở ở thẻ mới. Nếu không thấy thẻ mới, trình duyệt có thể đang chặn cửa sổ bật lên. Bạn cho phép cửa sổ bật lên cho PTutor rồi bấm **Open VNPay** lại.
+Trang VNPay mở ở thẻ mới. Nếu không thấy thẻ mới, trình duyệt có thể đang chặn cửa sổ bật lên. Bạn cho phép cửa sổ bật lên cho PTutor rồi bấm **Tiến hành thanh toán VNPay** lại.
 
 ## Rút tiền từ ví
 

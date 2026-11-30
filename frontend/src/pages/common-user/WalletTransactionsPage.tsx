@@ -142,7 +142,7 @@ export function WalletTransactionsPage() {
           maximumFractionDigits: 0
         }).format(Number(item.amount));
         return [
-          `TX-${item.id.slice(0, 8).toUpperCase()} · ${item.source.replaceAll('_', ' ')}`,
+          `TX-${item.id.slice(0, 8).toUpperCase()} – ${item.source.replaceAll('_', ' ')}`,
           date,
           type,
           description,

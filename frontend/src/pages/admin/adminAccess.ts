@@ -22,10 +22,10 @@ export const adminNavigation: { label: string; items: AdminModule[] }[] = [
     items: [
       { to: '/admin/students', label: 'Học viên', icon: 'student', functions: CUSTOMER_SERVICE },
       { to: '/admin/tutors', label: 'Gia sư', icon: 'tutor', functions: CUSTOMER_SERVICE },
+      { to: '/admin/employees', label: 'Nhân viên', icon: 'team', functions: [] },
       { to: '/admin/contracts', label: 'Hợp đồng', icon: 'contract', functions: CUSTOMER_SERVICE },
       { to: '/admin/notifications', label: 'Thông báo', icon: 'bell', functions: CUSTOMER_SERVICE },
-      { to: '/admin/recommendation-weights', label: 'Trọng số gợi ý', icon: 'chart', functions: [] },
-      { to: '/admin/employees', label: 'Nhân viên', icon: 'team', functions: [] }
+      { to: '/admin/recommendation-weights', label: 'Trọng số gợi ý', icon: 'chart', functions: [] }
     ]
   },
   {
@@ -52,7 +52,6 @@ export const adminNavigation: { label: string; items: AdminModule[] }[] = [
     label: 'Trợ lý',
     items: [
       { to: '/admin/assistant/documents', label: 'Kho tri thức', icon: 'book', functions: [] },
-      { to: '/admin/assistant/unanswered', label: 'Câu hỏi chưa trả lời', icon: 'support', functions: [] },
       { to: '/admin/assistant/stats', label: 'Thống kê trợ lý', icon: 'chart', functions: [] }
     ]
   }

@@ -7,7 +7,7 @@ const acceptedFiles = '.pdf,.jpg,.jpeg,.png,.webp,.mp4,.webm,.txt,.doc,.docx';
 
 function fileLabel(fileType: string, index: number) {
   const extension = fileType.split('/').at(-1)?.toUpperCase() || 'FILE';
-  return `Tệp minh chứng ${index + 1} · ${extension}`;
+  return `Tệp minh chứng ${index + 1} – ${extension}`;
 }
 
 export function ComplaintEvidenceField({

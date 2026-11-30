@@ -211,7 +211,6 @@ export function AdminTutorProfilesPage({ mode = 'review' }: { mode?: Mode }) {
               <tbody>
                 {data.content.map((tutor) => {
                   const name = fullName(tutor.firstName, tutor.lastName, tutor.email);
-                  const pending = mode === 'review' && tutor.profileStatus === 'PENDING';
                   return (
                     <tr key={tutor.userId}>
                       <td>
@@ -221,7 +220,7 @@ export function AdminTutorProfilesPage({ mode = 'review' }: { mode?: Mode }) {
                             <strong>{name}</strong>
                             <span>
                               {tutor.email}
-                              {tutor.phone ? ` · ${tutor.phone}` : ''}
+                              {tutor.phone ? ` – ${tutor.phone}` : ''}
                             </span>
                           </div>
                         </div>
@@ -240,10 +239,10 @@ export function AdminTutorProfilesPage({ mode = 'review' }: { mode?: Mode }) {
                       <td>{formatDate(tutor.createdAt)}</td>
                       <td className="admin-cell-action">
                         <Link
-                          className={`admin-button small${pending ? '' : ' secondary'}`}
+                          className="admin-button small admin-detail-action"
                           to={`${basePath}/${tutor.userId}`}
                         >
-                          {mode === 'manage' ? 'Xem hồ sơ' : pending ? 'Xem & duyệt' : 'Xem chi tiết'}
+                          Xem chi tiết
                         </Link>
                       </td>
                     </tr>

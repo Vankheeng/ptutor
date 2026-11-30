@@ -131,7 +131,7 @@ export function StudentRefundRequestCreatePage() {
               <option value="">Chọn hợp đồng</option>
               {(contracts?.content ?? []).map((contract: Contract) => (
                 <option key={contract.id} value={contract.id}>
-                  {contract.subjectName} · {contract.gradeName} · {contract.tutorFirstName} {contract.tutorLastName}
+                  {contract.subjectName} – {contract.gradeName} – {contract.tutorFirstName} {contract.tutorLastName}
                 </option>
               ))}
             </select>
@@ -161,7 +161,7 @@ export function StudentRefundRequestCreatePage() {
                     <strong>{formatLessonDate(lesson.date, lesson.startTime, lesson.endTime)}</strong>
                     <small>
                       Gia sư báo đã dạy lúc {formatClockTime(lesson.markedTaughtAt)}
-                      {deadline && ` · ${timeLeft(deadline)}`}
+                      {deadline && ` – ${timeLeft(deadline)}`}
                     </small>
                   </div>
                   <div className="rf-seg" role="group" aria-label={`Nguyên nhân buổi ${lesson.date}`}>

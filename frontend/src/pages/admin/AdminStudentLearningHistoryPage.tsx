@@ -93,7 +93,7 @@ export function AdminStudentLearningHistoryPage() {
                 <tr>
                   <th>Buổi học</th>
                   <th>Gia sư</th>
-                  <th>Ngày · Giờ</th>
+                  <th>Ngày – Giờ</th>
                   <th>Hình thức</th>
                   <th>Trạng thái</th>
                   <th>
@@ -108,13 +108,13 @@ export function AdminStudentLearningHistoryPage() {
                       <div className="admin-stack">
                         <strong>{lesson.title || 'Buổi học'}</strong>
                         <span>
-                          {lesson.subjectName} · {lesson.gradeName}
+                          {lesson.subjectName} – {lesson.gradeName}
                         </span>
                       </div>
                     </td>
                     <td>{lesson.tutorName}</td>
                     <td className="admin-nowrap">
-                      {formatDate(lesson.date)} · {formatTime(lesson.startTime)}–{formatTime(lesson.endTime)}
+                      {formatDate(lesson.date)} – {formatTime(lesson.startTime)}–{formatTime(lesson.endTime)}
                     </td>
                     <td>{teachingModeLabels[lesson.teachingMode]}</td>
                     <td>
@@ -122,11 +122,11 @@ export function AdminStudentLearningHistoryPage() {
                     </td>
                     <td className="admin-cell-action">
                       <button
-                        className="admin-button small secondary"
+                        className="admin-button small admin-detail-action"
                         type="button"
                         onClick={() => setOpenId(lesson.lessonId)}
                       >
-                        Chi tiết
+                        Xem chi tiết
                       </button>
                     </td>
                   </tr>
@@ -174,7 +174,7 @@ function LessonModal({ userId, lessonId, onClose }: { userId: string; lessonId: 
             items={[
               ['Gia sư', lesson.tutorName],
               ['Email gia sư', lesson.tutorEmail],
-              ['Môn · Lớp', `${lesson.subjectName} · ${lesson.gradeName}`],
+              ['Môn – Lớp', `${lesson.subjectName} – ${lesson.gradeName}`],
               ['Ngày', formatDate(lesson.date)],
               ['Giờ', `${formatTime(lesson.startTime)}–${formatTime(lesson.endTime)}`],
               ['Hình thức', teachingModeLabels[lesson.teachingMode]],

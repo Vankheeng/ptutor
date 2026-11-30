@@ -332,7 +332,7 @@ export function ComplaintDetailPage({
             <div>
               <h1>Chi tiết khiếu nại</h1>
               <p>
-                Tạo ngày {formatComplaintDate(complaint.createdAt)} <b>·</b> Cập nhật lần cuối{' '}
+                Tạo ngày {formatComplaintDate(complaint.createdAt)} <b>–</b> Cập nhật lần cuối{' '}
                 {formatComplaintDate(complaint.updatedAt)}
               </p>
             </div>

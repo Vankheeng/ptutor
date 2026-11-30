@@ -14,18 +14,22 @@ const feedbackLabels: Record<string, string> = {
   OTHER: 'Lý do khác',
   INCOMPLETE: 'Câu trả lời chưa đầy đủ'
 };
+const PAGE_SIZE = 8;
 
 function reasonFor(item: UnansweredItem) {
   if (item.rating === -1) return feedbackLabels[item.feedbackReason ?? ''] ?? 'Người dùng đánh giá chưa tốt';
   return fallbackLabels[item.fallbackReason ?? ''] ?? 'Trợ lý chưa có câu trả lời đầy đủ';
 }
 
-export function UnansweredQuestionsPage() {
+export function UnansweredQuestionsPage({ embedded = false }: { embedded?: boolean }) {
   const [days, setDays] = useState(30);
+  const [page, setPage] = useState(0);
   const [added, setAdded] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const load = useCallback((signal: AbortSignal) => getUnanswered(days, signal), [days]);
   const { data, error, isLoading } = useResource(load);
+  const totalPages = Math.ceil((data?.items.length ?? 0) / PAGE_SIZE);
+  const visibleItems = data?.items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) ?? [];
 
   const markInScope = async (question: string) => {
     setActionError(null);
@@ -38,14 +42,14 @@ export function UnansweredQuestionsPage() {
   };
 
   return (
-    <div className="admin-page kb-unanswered-page">
+    <div className={`admin-page kb-unanswered-page ${embedded ? 'kb-unanswered-embedded' : ''}`}>
       <header className="kb-unanswered-header">
         <div>
-          <h1 className="admin-title">Câu hỏi cần bổ sung nội dung</h1>
+          {embedded ? <h2 className="kb-unanswered-title">Câu hỏi cần bổ sung nội dung</h2> : <h1 className="admin-title">Câu hỏi cần bổ sung nội dung</h1>}
         </div>
         <label className="kb-unanswered-period">
           <span>Thời gian</span>
-          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+          <select value={days} onChange={(event) => { setDays(Number(event.target.value)); setPage(0); }}>
             {[7, 30, 90].map((value) => <option key={value} value={value}>{value} ngày gần đây</option>)}
           </select>
         </label>
@@ -61,7 +65,7 @@ export function UnansweredQuestionsPage() {
         : data.items.length === 0 ? <div className="admin-card"><AdminState empty="Chưa có câu hỏi cần bổ sung trong khoảng thời gian này." /></div>
         : (
           <section className="kb-unanswered-list" aria-label="Danh sách câu hỏi cần bổ sung">
-            {data.items.map((item) => (
+            {visibleItems.map((item) => (
               <article className="kb-unanswered-item" key={item.messageId}>
                 <div className="kb-unanswered-item-top">
                   <span className={`kb-unanswered-reason ${item.rating === -1 ? 'is-feedback' : ''}`}>
@@ -91,6 +95,15 @@ export function UnansweredQuestionsPage() {
             ))}
           </section>
         )}
+      {totalPages > 1 && (
+        <nav className="kb-unanswered-pagination" aria-label="Phân trang câu hỏi">
+          <span>Trang {page + 1}/{totalPages}</span>
+          <div className="admin-button-row">
+            <button className="admin-button small secondary" type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Trước</button>
+            <button className="admin-button small secondary" type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Sau</button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

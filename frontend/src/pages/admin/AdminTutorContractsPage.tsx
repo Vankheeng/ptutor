@@ -65,7 +65,7 @@ export function AdminTutorContractsPage() {
             <thead>
               <tr>
                 <th>Học viên</th>
-                <th>Môn · Lớp</th>
+                <th>Môn – Lớp</th>
                 <th>Hình thức</th>
                 <th>Học phí</th>
                 <th>Số buổi</th>
@@ -84,11 +84,10 @@ export function AdminTutorContractsPage() {
                       <strong>
                         {fullName(contract.studentFirstName, contract.studentLastName, contract.studentEmail)}
                       </strong>
-                      <span>{contract.studentEmail}</span>
                     </div>
                   </td>
                   <td>
-                    {contract.subjectName} · {contract.gradeName}
+                    {contract.subjectName} – {contract.gradeName}
                   </td>
                   <td>{teachingModeLabels[contract.teachingMode]}</td>
                   <td className="admin-nowrap">
@@ -103,11 +102,11 @@ export function AdminTutorContractsPage() {
                   </td>
                   <td className="admin-cell-action">
                     <button
-                      className="admin-button small secondary"
+                      className="admin-button small admin-detail-action"
                       type="button"
                       onClick={() => setOpenId(contract.id)}
                     >
-                      Chi tiết
+                      Xem chi tiết
                     </button>
                   </td>
                 </tr>
@@ -141,7 +140,7 @@ function ContractModal({ userId, contractId, onClose }: { userId: string; contra
 
   return (
     <AdminModal
-      title={contract ? `Hợp đồng ${contract.subjectName} · ${contract.gradeName}` : 'Hợp đồng'}
+      title={contract ? `Hợp đồng ${contract.subjectName} – ${contract.gradeName}` : 'Hợp đồng'}
       subtitle={contract && <StatusBadge meta={contractStatusMeta[contract.status]} />}
       onClose={onClose}
     >

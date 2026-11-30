@@ -63,7 +63,7 @@ def update_focus(session_state: SessionState, state: TurnState) -> None:
                 by_id[value].last_turn = turn
     question = _normalized(state.question)
     for item in by_id.values():
-        name = _normalized(item.label.split("·")[0]).strip()
+        name = _normalized(item.label.replace(" · ", " – ").split(" – ")[0]).strip()
         if len(name) >= 3 and f" {name} " in question:
             item.last_turn = item.mentioned_turn = turn
     items = sorted(by_id.values(), key=FocusItem.rank, reverse=True)[:MAX_FOCUS_ITEMS]
@@ -72,4 +72,4 @@ def update_focus(session_state: SessionState, state: TurnState) -> None:
 
 
 def _normalized(text: str) -> str:
-    return " " + collapse_spaces(strip_accents(text).lower().replace("·", " ")) + " "
+    return " " + collapse_spaces(strip_accents(text).lower().replace("·", " ").replace("–", " ")) + " "

@@ -176,7 +176,7 @@ export function WalletOverview({
                 <div className="wallet-withdrawal-main">
                   <strong>{formatMoney(item.amount)}</strong>
                   <span>
-                    {item.bankName} · {item.maskedAccountNumber}
+                    {item.bankName} – {item.maskedAccountNumber}
                   </span>
                   <small>{new Date(item.createdAt).toLocaleString('vi-VN')}</small>
                 </div>

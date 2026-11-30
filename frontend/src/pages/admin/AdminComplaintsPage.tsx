@@ -188,22 +188,18 @@ export function AdminComplaintsPage() {
                   <tr key={complaint.id}>
                     <td>
                       <div className="admin-stack">
-                        <div className="admin-tags">
-                          <strong>{complaint.complainantName}</strong>
+                        <strong>{complaint.complainantName}</strong>
+                        <div>
                           <span
                             className={`admin-badge admin-badge-${complaint.complainantRole === 'TUTOR' ? 'brand' : 'neutral'}`}
                           >
                             {partyRoleLabels[complaint.complainantRole]}
                           </span>
                         </div>
-                        <span>{complaint.complainantEmail}</span>
                       </div>
                     </td>
                     <td>
-                      <div className="admin-stack">
-                        <strong>{complaint.title}</strong>
-                        <span title={complaint.contractId}>HĐ {complaint.contractId.slice(0, 8)}</span>
-                      </div>
+                      <strong>{complaint.title}</strong>
                     </td>
                     <td className="admin-nowrap">{complaintCategoryLabels[complaint.category]}</td>
                     <td>
@@ -227,8 +223,8 @@ export function AdminComplaintsPage() {
                           Tiếp nhận
                         </button>
                       ) : (
-                        <Link className="admin-button small secondary" to={`/admin/complaints/${complaint.id}`}>
-                          Xem
+                        <Link className="admin-button small admin-detail-action" to={`/admin/complaints/${complaint.id}`}>
+                          Xem chi tiết
                         </Link>
                       )}
                     </td>

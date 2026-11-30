@@ -1,13 +1,14 @@
 // Một bong bóng tin nhắn. Markdown được hiển thị bằng phần tử React (KHÔNG dùng dangerouslySetInnerHTML):
 // nội dung câu trả lời / tài liệu không bao giờ thành HTML chạy được (docs/support-chatbot/09 T11 — XSS).
 // Chỉ hỗ trợ phần Markdown trợ lý dùng: **đậm**, danh sách "- " và "1. ", xuống dòng, chip trích dẫn [n].
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AssistantCitation } from '../../types/assistant';
 import { CitationChip } from './CitationChip';
 
 interface Props {
   text: string;
   citations?: AssistantCitation[];
+  compact?: boolean;
 }
 
 const INLINE = /(\*\*[^*]+\*\*|\[\d+\])/g;
@@ -59,6 +60,15 @@ function renderSafeMarkdown(text: string, citations: AssistantCitation[] = []): 
   return blocks;
 }
 
-export function MessageBubble({ text, citations = [] }: Props) {
-  return <div className="assistant-markdown">{renderSafeMarkdown(text, citations)}</div>;
+export function MessageBubble({ text, citations = [], compact = true }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = compact && (text.length > 420 || text.split('\n').length > 8);
+  return <>
+    <div className={`assistant-markdown${isLong && !expanded ? ' is-collapsed' : ''}`}>
+      {renderSafeMarkdown(text, citations)}
+    </div>
+    {isLong && <button className="assistant-message-expand" type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+      {expanded ? 'Thu gọn' : 'Xem toàn bộ'}
+    </button>}
+  </>;
 }

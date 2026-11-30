@@ -78,7 +78,7 @@ def test_filter_drops_personal_fields_and_formats_values():
     assert first["startDate"] == "05/09/2026" and first["createdByMe"] is True
     assert shaped.data["total"] == 2 and shaped.data["counts"] == {"ACTIVE": 2}
     assert {item.id for item in shaped.focus_items} == {MATH, ENG}
-    assert next(item for item in shaped.focus_items if item.id == ENG).label == "Tiếng Anh · Lớp 7"
+    assert next(item for item in shaped.focus_items if item.id == ENG).label == "Tiếng Anh – Lớp 7"
 
 
 def test_time_zones_follow_field_labels():

@@ -67,7 +67,7 @@ function CertificateList({ certificates }: { certificates: TutorCertificate[] | 
           certificate.expiryDate && `Hết hạn ${certificate.expiryDate}`
         ]
           .filter(Boolean)
-          .join(' · ');
+          .join(' – ');
         return (
           <li key={certificate.id}>
             <div className="admin-stack">
@@ -317,8 +317,8 @@ export function ProfileWorkspacePage({ subjectRole, own = false }: Props) {
           ) : (
             <p>
               {subjectRole === 'tutor' ? 'Gia sư' : 'Học viên'}
-              {own ? ' · Hồ sơ của tôi' : ''}
-              {location ? ` · ${location}` : ''}
+              {own ? ' – Hồ sơ của tôi' : ''}
+              {location ? ` – ${location}` : ''}
             </p>
           )}
         </div>

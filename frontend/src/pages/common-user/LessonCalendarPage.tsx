@@ -176,7 +176,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
       {isLoading && !data && <p>Đang tải lịch…</p>}
       {selectedContract && (
         <p className="lc-selection">
-          Đang xem hợp đồng: <strong>{selectedContract.subjectName}</strong> · {selectedContract.startDate} –{' '}
+          Đang xem hợp đồng: <strong>{selectedContract.subjectName}</strong> – {selectedContract.startDate} –{' '}
           {selectedContract.endDate}
         </p>
       )}
@@ -225,7 +225,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                 <header>
                   <div>
                     <small>
-                      {role === 'TUTOR' ? 'BUỔI DẠY' : 'BUỔI HỌC'} ·{' '}
+                      {role === 'TUTOR' ? 'BUỔI DẠY' : 'BUỔI HỌC'} –{' '}
                       {editingEvent ? 'S\u1eeda L\u1ecbch h\u1ecdc' : eventStatusText(selectedEvent)}
                     </small>
                     <h2 id="lc-lesson-title">{selectedEvent.title}</h2>
@@ -485,7 +485,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                   <select name="contractId" required>
                     {contracts.map((contract) => (
                       <option key={contract.id} value={contract.id}>
-                        {contract.subjectName} · {contract.studentFirstName} {contract.studentLastName}
+                        {contract.subjectName} – {contract.studentFirstName} {contract.studentLastName}
                       </option>
                     ))}
                   </select>

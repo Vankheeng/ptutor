@@ -89,7 +89,6 @@ export function AdminStudentComplaintsPage() {
                   <td>
                     <div className="admin-stack">
                       <strong>{complaint.complainantName || '—'}</strong>
-                      {complaint.complainantEmail && <span>{complaint.complainantEmail}</span>}
                     </div>
                   </td>
                   <td>{complaint.assignedEmployeeId ? reviewerName(complaint.assignedEmployeeName) : '—'}</td>
@@ -98,8 +97,8 @@ export function AdminStudentComplaintsPage() {
                   </td>
                   <td className="admin-nowrap">{formatDate(complaint.createdAt)}</td>
                   <td className="admin-cell-action">
-                    <Link className="admin-button small secondary" to={`/admin/complaints/${complaint.complaintId}`}>
-                      Xem
+                    <Link className="admin-button small admin-detail-action" to={`/admin/complaints/${complaint.complaintId}`}>
+                      Xem chi tiết
                     </Link>
                   </td>
                 </tr>

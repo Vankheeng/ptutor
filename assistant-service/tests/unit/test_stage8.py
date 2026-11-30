@@ -27,8 +27,8 @@ class _State:
 
 def _contracts() -> SessionState:
     return SessionState(focus=[
-        FocusItem("contract", "c1", "Toán · Lớp 9", "tool:list_my_contracts", 1, 1),
-        FocusItem("contract", "c2", "Tiếng Anh · Lớp 7", "tool:list_my_contracts", 1, 1),
+        FocusItem("contract", "c1", "Toán – Lớp 9", "tool:list_my_contracts", 1, 1),
+        FocusItem("contract", "c2", "Tiếng Anh – Lớp 7", "tool:list_my_contracts", 1, 1),
     ])
 
 

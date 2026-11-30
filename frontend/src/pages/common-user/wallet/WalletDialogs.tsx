@@ -278,8 +278,8 @@ export function WalletDialogs({ active, balance, bank, onClose, onWithdrawalCrea
               </span>
             </div>
             <div className="wallet-otp-step">
-              {challenge ? <span>1 · Tạo yêu cầu rút tiền</span> : <b>1 · Tạo yêu cầu rút tiền</b>}
-              {challenge ? <b>2 · Xác thực Email Code</b> : <span>2 · Xác thực Email Code</span>}
+              {challenge ? <span>1 – Tạo yêu cầu rút tiền</span> : <b>1 – Tạo yêu cầu rút tiền</b>}
+              {challenge ? <b>2 – Xác thực Email Code</b> : <span>2 – Xác thực Email Code</span>}
             </div>
             {!challenge ? (
               <>
@@ -321,7 +321,7 @@ export function WalletDialogs({ active, balance, bank, onClose, onWithdrawalCrea
                   {bank ? (
                     <div>
                       <b>
-                        {bank.bankName} · {bank.accountHolderName}
+                        {bank.bankName} – {bank.accountHolderName}
                       </b>
                       <strong>{bank.maskedAccountNumber}</strong>
                     </div>
@@ -440,7 +440,7 @@ export function WalletDialogs({ active, balance, bank, onClose, onWithdrawalCrea
                     <small>TÀI KHOẢN HIỆN TẠI</small>
                     <div>
                       <b>
-                        {bank.bankName} · {bank.accountHolderName}
+                        {bank.bankName} – {bank.accountHolderName}
                       </b>
                       <strong>{bank.maskedAccountNumber}</strong>
                     </div>

@@ -1,7 +1,7 @@
-import { Fragment } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import logo from '../../assets/ptutor-logo.svg';
+import { Icon } from '../../components/ui/Icon';
 import { adminNavigation, canOpenModule, firstOpenModule, moduleForPath } from './adminAccess';
 import { AdminState } from './components/AdminUi';
 import './admin.css';
@@ -31,6 +31,14 @@ export function AdminLayout() {
   const groups = adminNavigation
     .map((group) => ({ ...group, items: group.items.filter((item) => canOpenModule(user, item)) }))
     .filter((group) => group.items.length > 0);
+  const fullName = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || user?.email || 'Quản trị viên';
+  const initials = fullName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const roleLabel = user?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên';
 
   return (
     <div className="admin-shell">
@@ -38,30 +46,40 @@ export function AdminLayout() {
         <NavLink className="admin-brand" to={home?.to ?? '/admin'}>
           <img src={logo} alt="PTutor" />
         </NavLink>
+        <div className="admin-identity">
+          <span className="admin-sidebar-avatar">
+            {user?.profile?.avatarUrl ? <img src={user.profile.avatarUrl} alt="" /> : initials}
+          </span>
+          <span className="admin-identity-text">
+            <strong title={fullName}>{fullName}</strong>
+            <small>{roleLabel}</small>
+          </span>
+        </div>
         <nav className="admin-nav" aria-label="Menu quản trị">
           {groups.map((group) => (
-            <Fragment key={group.label}>
-              <div className="admin-nav-label">{group.label}</div>
+            <div className="admin-nav-section" key={group.label}>
+              {group.label !== 'Tổng quan' && <span className="admin-nav-label">{group.label}</span>}
               <div className="admin-nav-group">
                 {group.items.map((item) => (
                   <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-                    <svg className="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true">{navIcons[item.icon]}</svg>
-                    <span>{item.label}</span>
+                    <span className="admin-nav-symbol" aria-hidden="true"><svg className="admin-nav-icon" viewBox="0 0 24 24">{navIcons[item.icon]}</svg></span>
+                    <span className="admin-nav-text">{item.label}</span>
                   </NavLink>
                 ))}
               </div>
-            </Fragment>
+            </div>
           ))}
         </nav>
         <div className="admin-sidebar-footer">
-          <span title={user?.email}>{user?.email}</span>
           <button
+            className="admin-logout student-logout"
             type="button"
             onClick={() => {
               void logout();
               navigate('/');
             }}
           >
+            <span className="admin-nav-symbol" aria-hidden="true"><Icon name="logout" size={18} /></span>
             Đăng xuất
           </button>
         </div>

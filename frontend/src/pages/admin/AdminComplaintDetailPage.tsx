@@ -106,7 +106,7 @@ export function AdminComplaintDetailPage() {
           </div>
           <h1 className="admin-title">{data.title}</h1>
           <span className="admin-complaint-meta">
-            Gửi {formatLocalDateTime(data.createdAt)} · Cập nhật {formatLocalDateTime(data.updatedAt)}
+            Gửi {formatLocalDateTime(data.createdAt)} – Cập nhật {formatLocalDateTime(data.updatedAt)}
           </span>
         </div>
         <div className="admin-button-row">
@@ -163,7 +163,7 @@ export function AdminComplaintDetailPage() {
             <h2>Kết luận</h2>
             <span>
               {formatClockTime(data.resolvedAt)}
-              {data.reviewer && ` · ${reviewerName(data.reviewer.name)}`}
+              {data.reviewer && ` – ${reviewerName(data.reviewer.name)}`}
             </span>
           </div>
           {data.faultParty && (
@@ -247,7 +247,7 @@ export function AdminComplaintDetailPage() {
               <div>
                 <span>Môn học</span>
                 <strong>
-                  {[data.contract.subjectName, data.contract.gradeName].filter(Boolean).join(' · ') || '—'}
+                  {[data.contract.subjectName, data.contract.gradeName].filter(Boolean).join(' – ') || '—'}
                 </strong>
               </div>
               <div>
@@ -603,8 +603,8 @@ function AcceptDialog({
   const [resolution, setResolution] = useState('');
   const [tried, setTried] = useState(false);
   const partyHint: Partial<Record<ComplaintFaultParty, string>> = {
-    RESPONDENT: `${data.respondent.name} · ${partyRoleLabels[data.respondent.role]}`,
-    COMPLAINANT: `${data.complainant.name} · ${partyRoleLabels[data.complainant.role]}`
+    RESPONDENT: `${data.respondent.name} – ${partyRoleLabels[data.respondent.role]}`,
+    COMPLAINANT: `${data.complainant.name} – ${partyRoleLabels[data.complainant.role]}`
   };
 
   return (
@@ -734,7 +734,7 @@ function ReassignDialog({
                   />
                   <span className="admin-stack">
                     <strong>{handler.name}</strong>
-                    <span>{current ? `${handler.email} · Hiện tại` : handler.email}</span>
+                    <span>{current ? `${handler.email} – Hiện tại` : handler.email}</span>
                   </span>
                 </label>
               );

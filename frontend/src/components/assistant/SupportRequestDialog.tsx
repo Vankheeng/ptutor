@@ -68,7 +68,7 @@ export function SupportRequestDialog({ draft, basePath, onClose }: Props) {
             <p>
               Đã gửi yêu cầu <strong>{created.code}</strong>.
             </p>
-            <Link to={`${basePath}/support-requests/${created.id}`} onClick={onClose}>
+            <Link className="support-dialog-view-request" to={`${basePath}/support-requests/${created.id}`} onClick={onClose}>
               Xem yêu cầu
             </Link>
           </div>

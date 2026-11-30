@@ -134,7 +134,7 @@ export function LessonCalendarToolbar(props: Props) {
           <option value="">Tất cả hợp đồng</option>
           {contracts.map((contract) => (
             <option key={contract.id} value={contract.id}>
-              {contract.subjectName} ·{' '}
+              {contract.subjectName} –{' '}
               {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') ||
                 [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ')}
             </option>

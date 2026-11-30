@@ -22,7 +22,7 @@ export function AdminTutorRatingsPage() {
           <h2>Tổng quan đánh giá</h2>
           <div className="admin-big-number">
             <strong>{tutor.totalReviews ? formatNumber(tutor.averageRating, 1) : '—'}</strong>
-            <span>/ 5 · {tutor.totalReviews ?? 0} lượt</span>
+            <span>/ 5 – {tutor.totalReviews ?? 0} lượt</span>
           </div>
           <FilterChips<number>
             label="Lọc theo số sao"
@@ -49,7 +49,6 @@ export function AdminTutorRatingsPage() {
                 <header>
                   <div className="admin-stack">
                     <strong>{review.studentName || 'Học viên'}</strong>
-                    <span>{review.studentEmail}</span>
                   </div>
                   <div className="admin-review-meta">
                     <span className="admin-stars" role="img" aria-label={`${review.rating} trên 5 sao`}>

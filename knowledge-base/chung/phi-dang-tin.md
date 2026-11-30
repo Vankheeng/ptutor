@@ -29,7 +29,7 @@ Mức phí theo mức hiển thị khi bạn thanh toán, tức số tiền trê
 
 ## Cách trả phí đăng tin
 
-Bạn trả phí đăng tin bằng VNPay. Học viên bấm **Create & pay** khi tạo tin, hoặc **Pay to publish** ở tin đang là bản nháp. Link thanh toán VNPay có hiệu lực 15 phút.
+Học viên chọn ví PTutor hoặc VNPay rồi bấm **Tạo và thanh toán** khi tạo tin; với tin bản nháp, chọn **Thanh toán để đăng**. Link thanh toán VNPay có hiệu lực 15 phút.
 
 Giao diện thanh toán cho phép chọn VNPay hoặc số dư ví khi tin đủ điều kiện.
 

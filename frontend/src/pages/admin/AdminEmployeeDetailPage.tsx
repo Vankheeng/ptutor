@@ -78,7 +78,7 @@ export function AdminEmployeeDetailPage() {
 
       {inactive && (
         <section className="admin-card admin-card-pad admin-employee-revoked">
-          <h2>Đã vô hiệu hóa · {formatDateTime(data.accessRevokedAt)}</h2>
+          <h2>Đã vô hiệu hóa – {formatDateTime(data.accessRevokedAt)}</h2>
           <p className="admin-prose">{data.accessRevocationReason ?? '—'}</p>
         </section>
       )}
@@ -110,7 +110,7 @@ export function AdminEmployeeDetailPage() {
           </section>
           {data.reactivatedAt && (
             <section className="admin-card admin-card-pad">
-              <h2>Kích hoạt lại · {formatDateTime(data.reactivatedAt)}</h2>
+              <h2>Kích hoạt lại – {formatDateTime(data.reactivatedAt)}</h2>
               {data.reactivationReason && <p className="admin-prose">{data.reactivationReason}</p>}
             </section>
           )}

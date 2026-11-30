@@ -322,7 +322,7 @@ export function HomeLanding() {
         <div className="container footer-bottom">
           <p>© 2026 Ptutor. Kết nối tri thức, kiến tạo tương lai.</p>
           <p>
-            <span /> Gia sư chất lượng · Học tập an tâm
+            <span /> Gia sư chất lượng – Học tập an tâm
           </p>
         </div>
       </footer>

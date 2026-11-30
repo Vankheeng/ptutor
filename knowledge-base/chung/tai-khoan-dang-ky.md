@@ -53,17 +53,17 @@ Mỗi email và mỗi số CCCD chỉ đăng ký được một tài khoản. V�
 
 ## Các bước cập nhật hồ sơ học viên
 
-1. Trong menu bên trái, chọn **My Profile**.
-2. Sửa thông tin cá nhân: **First name** (tên), **Last name** (họ), **Phone** (số điện thoại), **Date of birth** (ngày sinh), **Gender** (giới tính), **Province** (tỉnh/thành phố), **District** (quận/huyện), **Avatar URL** (đường dẫn ảnh đại diện).
-3. Sửa thông tin học tập: **Introduction** (giới thiệu), **Learning style** (phong cách học), **Current level** (trình độ hiện tại), **Goals** (mục tiêu), **Personality tags** (tính cách), **Weak points** (điểm cần cải thiện).
-4. Bấm **Save profile**.
+1. Trong menu bên trái, chọn **Hồ sơ của tôi**.
+2. Sửa thông tin cá nhân: **Họ**, **Tên**, **Số điện thoại**, **Ngày sinh**, **Giới tính**, **Tỉnh/thành phố**, **Quận/huyện** và **Đường dẫn ảnh đại diện**.
+3. Sửa thông tin học tập: **Giới thiệu**, **Phong cách học**, **Trình độ hiện tại**, **Mục tiêu học tập**, **Đặc điểm cá nhân** và **Nội dung cần hỗ trợ**.
+4. Bấm **Lưu hồ sơ**.
 
-Lưu thành công, trang báo "Your profile has been saved." (đã lưu hồ sơ).
+Lưu thành công, trang thông báo hồ sơ đã được cập nhật.
 
 ## Quy định khi cập nhật hồ sơ học viên
 
 - **Email** chỉ để xem, không sửa được trong hồ sơ.
-- **Province** và **District** phải chọn cùng nhau, và quận/huyện phải thuộc tỉnh/thành phố đã chọn.
+- **Tỉnh/thành phố** và **Quận/huyện** phải chọn cùng nhau, và quận/huyện phải thuộc tỉnh/thành phố đã chọn.
 
 ## Hồ sơ học viên dùng vào việc gì
 

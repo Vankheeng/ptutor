@@ -20,7 +20,7 @@ export function SupportRequestsPage() {
   const { data, error, isLoading } = useResource(load);
 
   return (
-    <div className="rf-page">
+    <div className="rf-page support-user-page">
       <h1>Yêu cầu hỗ trợ</h1>
       <section className="rf-card">
         <div className="support-tabs" role="group" aria-label="Lọc theo trạng thái">
@@ -52,7 +52,7 @@ export function SupportRequestsPage() {
               <Link className="rf-row rf-link-row" key={request.id} to={`${basePath}/support-requests/${request.id}`}>
                 <div className="rf-row-main">
                   <strong>
-                    {request.code} ·{' '}
+                    {request.code} –{' '}
                     {request.question.length > 80 ? `${request.question.slice(0, 80)}…` : request.question}
                   </strong>
                   <small>{formatBackendLocal(request.createdAt)}</small>

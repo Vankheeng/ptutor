@@ -146,7 +146,7 @@ export function StudentPaymentMethodDialog({
                 ) : walletBalance ? (
                   <small>
                     Số dư: {formatMoney(walletBalance.balance)}
-                    {shortfall > 0 ? ` · Còn thiếu ${formatMoney(shortfall)}` : ''}
+                    {shortfall > 0 ? ` – Còn thiếu ${formatMoney(shortfall)}` : ''}
                   </small>
                 ) : (
                   <small>Không thể tải số dư ví.</small>

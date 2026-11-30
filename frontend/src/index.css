@@ -13,9 +13,9 @@
 /* Tên người dùng dẫn tới hồ sơ phải có tín hiệu hover rõ ràng. */
 .normal-screen-ui a.profile-name-link{color:#000!important;cursor:pointer;text-decoration:none;transition:color .15s ease,text-decoration-color .15s ease}
 .normal-screen-ui a.profile-name-link:hover,.normal-screen-ui a.profile-name-link:focus-visible{color:#6736d6!important;font-weight:700!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
-.normal-screen-ui .tutor-logout,.normal-screen-ui .student-logout{background:transparent!important}
-.normal-screen-ui .tutor-logout:hover,.normal-screen-ui .student-logout:hover{background:transparent!important;color:#6736d6!important}
-.normal-screen-ui .tutor-logout:hover>span,.normal-screen-ui .student-logout:hover>span{color:#6736d6!important}
+.normal-screen-ui .tutor-logout,.normal-screen-ui .student-logout,.normal-screen-ui .admin-logout{background:transparent!important}
+.normal-screen-ui .tutor-logout:hover,.normal-screen-ui .student-logout:hover,.normal-screen-ui .admin-logout:hover{background:transparent!important;color:#6736d6!important}
+.normal-screen-ui .tutor-logout:hover>span,.normal-screen-ui .student-logout:hover>span,.normal-screen-ui .admin-logout:hover>span{color:#6736d6!important}
 .normal-screen-ui .auth-submit{color:#fff!important}
 .normal-screen-ui .tutor-welcome-card p{color:#fff!important}
 /* Chỉ áp dụng font mới cho giao diện chính. Các modal/dialog giữ font và cỡ chữ cũ để tránh vỡ bố cục. */
@@ -24,5 +24,5 @@
 /* Placeholder giữ màu xám để phân biệt với nội dung người dùng đã nhập. */
 body input::placeholder,body textarea::placeholder{color:#9ca3af!important;opacity:1}
 /* Các nội dung mô tả/thông tin phụ vốn dùng xám được hiển thị đen; màu trạng thái và nút không bị đổi. */
-.normal-screen-ui :where([class*='meta'],[class*='description'],[class*='subtitle'],[class*='summary'] span,[class*='summary'] small,[class*='card'] small,[class*='card'] p,[class*='topbar'] small,[class*='topbar'] span){color:#000!important}
+.normal-screen-ui :where([class*='meta'],[class*='description'],[class*='subtitle'],[class*='summary'] span,[class*='summary'] small,[class*='card']:not([class*='statistics']) small,[class*='card']:not([class*='statistics']) p,[class*='topbar'] small,[class*='topbar'] span){color:#000!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

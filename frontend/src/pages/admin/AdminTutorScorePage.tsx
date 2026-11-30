@@ -59,7 +59,7 @@ export function AdminTutorScorePage() {
                 <div key={component.key} className="admin-score-row">
                   <div>
                     <span>
-                      <strong>{component.label}</strong> · {component.hint}
+                      <strong>{component.label}</strong> – {component.hint}
                     </span>
                     <strong>
                       {formatNumber(value)} / {component.max}
@@ -74,7 +74,7 @@ export function AdminTutorScorePage() {
             <div className="admin-score-row admin-score-penalty">
               <div>
                 <span>
-                  <strong>Trừ điểm vi phạm</strong> · 5 điểm mỗi lần đình chỉ, tối đa {MAX_PENALTY}
+                  <strong>Trừ điểm vi phạm</strong> – 5 điểm mỗi lần đình chỉ, tối đa {MAX_PENALTY}
                 </span>
                 <strong>
                   −{formatNumber(penalty)} / {MAX_PENALTY}

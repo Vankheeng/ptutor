@@ -413,7 +413,7 @@ export function TutorStudentRecommendationsPage() {
           <div className="rec-toolbar">
             <strong>
               {result && result.needsInput.length === 0
-                ? `Gợi ý thông minh · ${result.totalElements} học viên phù hợp`
+                ? `Gợi ý thông minh – ${result.totalElements} học viên phù hợp`
                 : 'Gợi ý thông minh'}
             </strong>
           </div>
