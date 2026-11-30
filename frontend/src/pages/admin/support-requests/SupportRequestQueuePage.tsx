@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SupportStatusBadge } from '../../../components/support/SupportStatusBadge';
-import { formatBackendLocal, supportSourceLabels } from '../../../components/support/supportFormat';
+import { formatBackendLocal } from '../../../components/support/supportFormat';
 import { useResource } from '../../../hooks/useResource';
 import { getSupportQueue, getSupportRequestStats, type SupportQueueFilters } from '../../../services/supportRequestApi';
 import type { SupportSource } from '../../../components/assistant/supportSource';
@@ -21,13 +21,15 @@ function minutes(value: number | null) {
 }
 
 function sourceKind(source: SupportSource) {
-  return source === 'MENU' ? 'Gửi trực tiếp' : 'Chuyển từ trợ lý';
+  return source === 'MENU' ? 'Hỏi trực tiếp nhân viên' : 'Chuyển từ trợ lý';
 }
 
 export function SupportRequestQueuePage() {
-  const [tab, setTab] = useState<Tab>('open');
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get('tab');
+  const tab: Tab = TABS.find((item) => item.key === requestedTab)?.key ?? 'open';
   const [page, setPage] = useState(0);
-  const filters = TABS.find((item) => item.key === tab)!.filters;
+  const filters = TABS.find((item) => item.key === tab)?.filters ?? TABS[0].filters;
   const load = useCallback((signal: AbortSignal) => getSupportQueue({ ...filters, page }, signal), [filters, page]);
   const loadStats = useCallback((signal: AbortSignal) => getSupportRequestStats(signal), []);
   const { data, error, isLoading } = useResource(load);
@@ -36,6 +38,10 @@ export function SupportRequestQueuePage() {
     ? (stats.bySource.ASSISTANT_ABSTAIN ?? 0) + (stats.bySource.ASSISTANT_PARTIAL ?? 0) +
       (stats.bySource.ASSISTANT_FEEDBACK ?? 0)
     : 0;
+  const changeTab = (next: Tab) => {
+    setPage(0);
+    setParams(next === 'open' ? {} : { tab: next });
+  };
 
   return (
     <div className="admin-page rf-page support-admin-page">
@@ -78,7 +84,7 @@ export function SupportRequestQueuePage() {
         <div className="support-tabs" role="tablist" aria-label="Lọc yêu cầu hỗ trợ">
           {TABS.map((item) => (
             <button key={item.key} type="button" role="tab" aria-selected={tab === item.key}
-              className="support-tab" onClick={() => { setTab(item.key); setPage(0); }}>
+              className="support-tab" onClick={() => changeTab(item.key)}>
               {item.label}
             </button>
           ))}
@@ -89,29 +95,33 @@ export function SupportRequestQueuePage() {
         {data && data.content.length > 0 && (
           <div className="support-admin-list">
             {data.content.map((request) => (
-              <Link className="support-admin-item" key={request.id} to={`/admin/support-requests/${request.id}`}>
+              <div className="support-admin-item" key={request.id}>
                 <div className="support-admin-item-main">
                   <div className="support-admin-item-top">
-                    <span className="support-admin-code">{request.code}</span>
-                    <span className={`support-admin-source ${request.source === 'MENU' ? 'is-direct' : 'is-assistant'}`}>{sourceKind(request.source)}</span>
+                    <strong className="support-admin-requester">{request.requesterName}</strong>
+                    <span>{request.userRole === 'TUTOR' ? 'Gia sư' : 'Học viên'}</span>
+                    <span>{formatBackendLocal(request.createdAt)}</span>
+                    <SupportStatusBadge status={request.status} />
                   </div>
                   <strong className="support-admin-question">{request.question}</strong>
                   <div className="support-admin-item-meta">
-                    <span>{request.requesterName}</span>
-                    <span>{request.userRole === 'TUTOR' ? 'Gia sư' : 'Học viên'}</span>
-                    <span>{formatBackendLocal(request.createdAt)}</span>
+                    <span className="support-admin-code">{request.code}</span>
+                    <span>{sourceKind(request.source)}</span>
                     {request.assignedEmployeeName && <span>Phụ trách: {request.assignedEmployeeName}</span>}
                   </div>
-                  <small className="support-admin-source-detail">{supportSourceLabels[request.source]}</small>
                 </div>
-                <div className="support-admin-item-side"><SupportStatusBadge status={request.status} /><span aria-hidden="true" className="support-admin-item-arrow">→</span></div>
-              </Link>
+                <div className="support-admin-item-side">
+                  <Link className="admin-button small admin-detail-action" to={`/admin/support-requests/${request.id}`}>
+                    Xem chi tiết
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
         )}
-        {data && data.totalPages > 1 && (
+        {data && data.totalElements > 0 && (
           <div className="support-admin-pagination">
-            <span>Trang {page + 1}/{data.totalPages}</span>
+            <span>Trang {data.page + 1}/{data.totalPages}</span>
             <div>
               <button className="rf-button small secondary" type="button" disabled={data.first} onClick={() => setPage(page - 1)}>Trước</button>
               <button className="rf-button small secondary" type="button" disabled={data.last} onClick={() => setPage(page + 1)}>Sau</button>

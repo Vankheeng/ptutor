@@ -1,15 +1,19 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../../auth/useAuth';
+import { MessageBubble } from '../../../components/assistant/MessageBubble';
 import { SupportStatusBadge } from '../../../components/support/SupportStatusBadge';
 import { formatBackendLocal, formatBackendUtc, supportSourceLabels } from '../../../components/support/supportFormat';
 import { useResource } from '../../../hooks/useResource';
 import { answerSupportRequest, assignSupportRequest, getSupportRequestForStaff, releaseSupportRequest } from '../../../services/supportRequestApi';
+import '../../../components/assistant/assistant.css';
 import '../../../components/refund/refund.css';
 import '../../../components/support/support.css';
 
 const MAX_ANSWER = 4000;
 
 export function SupportRequestDetailPage() {
+  const { user } = useAuth();
   const { requestId = '' } = useParams();
   const [refreshKey, setRefreshKey] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -62,7 +66,7 @@ export function SupportRequestDetailPage() {
             <p className="support-admin-question-text support-text">{data.question}</p>
             <div className="support-admin-context">
               <span className={`support-admin-source ${data.source === 'MENU' ? 'is-direct' : 'is-assistant'}`}>
-                {data.source === 'MENU' ? 'Gửi trực tiếp' : 'Chuyển từ trợ lý'}
+                {data.source === 'MENU' ? 'Hỏi trực tiếp nhân viên' : 'Chuyển từ trợ lý'}
               </span>
               <span>{supportSourceLabels[data.source]}</span>
             </div>
@@ -85,7 +89,7 @@ export function SupportRequestDetailPage() {
                 {data.conversationExcerpt.map((turn, index) => (
                   <div key={index} className={`support-excerpt-turn ${turn.role}`}>
                     <small>{turn.role === 'user' ? 'Người dùng' : 'Trợ lý'}</small>
-                    <p className="support-text">{turn.content}</p>
+                    <MessageBubble text={turn.content} />
                   </div>
                 ))}
               </div>
@@ -97,6 +101,7 @@ export function SupportRequestDetailPage() {
               <div className="support-admin-section-head"><h2>Câu trả lời đã gửi</h2></div>
               <p className="support-text">{data.answer}</p>
               <small>Trả lời lúc {formatBackendUtc(data.answeredAt)}</small>
+              {user?.role === 'ADMIN' && <Link className="rf-button secondary support-create-document" to="/admin/assistant/documents/new" state={{ question: data.question, answer: data.answer }}>Tạo tài liệu từ câu trả lời</Link>}
             </section>
           )}
 
@@ -117,6 +122,7 @@ export function SupportRequestDetailPage() {
                   <span>{answer.length}/{MAX_ANSWER} ký tự</span>
                   <div className="rf-actions">
                     <button className="rf-button secondary" type="button" disabled={busy} onClick={() => void run(() => releaseSupportRequest(requestId))}>Trả lại hàng chờ</button>
+                    {user?.role === 'ADMIN' && <Link className="rf-button secondary" to="/admin/assistant/documents/new" state={{ question: data.question, answer }}>Tạo tài liệu</Link>}
                     <button className="rf-button" type="submit" disabled={busy || !answer.trim()}>Gửi trả lời</button>
                   </div>
                 </div>

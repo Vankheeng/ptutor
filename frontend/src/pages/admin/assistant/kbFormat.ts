@@ -36,6 +36,24 @@ export const kbFeatures = [
   'notification'
 ];
 
+export const kbFeatureLabels: Record<string, string> = {
+  account: 'Tài khoản',
+  'studying-request': 'Yêu cầu học',
+  'teaching-request': 'Yêu cầu dạy',
+  matching: 'Ghép gia sư',
+  contract: 'Hợp đồng',
+  payment: 'Thanh toán',
+  wallet: 'Ví',
+  withdrawal: 'Rút tiền',
+  'tutor-profile': 'Hồ sơ gia sư',
+  certificate: 'Chứng chỉ',
+  lesson: 'Buổi học',
+  refund: 'Hoàn tiền',
+  complaint: 'Khiếu nại',
+  review: 'Đánh giá',
+  notification: 'Thông báo'
+};
+
 export const documentStatusMeta: Record<KbDocumentStatus, StatusMeta> = {
   DRAFT: { label: 'Nháp', tone: 'pending' },
   PUBLISHED: { label: 'Đang công bố', tone: 'success' },

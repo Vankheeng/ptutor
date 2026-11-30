@@ -42,6 +42,8 @@ export function referenceNavigation(
       return { to: `${basePath}/profile`, label: 'Xem hồ sơ' };
     case 'COMPLAINT':
       return { to: `${basePath}/complaints/${id}`, label: 'Xem khiếu nại' };
+    case 'SUPPORT_REQUEST':
+      return { to: `${basePath}/support-requests/${id}`, label: 'Xem yêu cầu hỗ trợ' };
     case 'LESSON':
       return { to: tutor ? '/tutor/sections/calendar' : '/student/calendar', label: 'Xem lịch học' };
     case 'INSTALLMENT':

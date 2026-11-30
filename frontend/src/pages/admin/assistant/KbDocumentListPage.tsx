@@ -3,9 +3,9 @@ import { useCallback, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useResource } from '../../../hooks/useResource';
 import { listDocuments } from '../../../services/adminAssistantApi';
-import { AdminState, FilterChips, StatusBadge } from '../components/AdminUi';
+import { AdminPagination, AdminState, FilterChips, StatusBadge } from '../components/AdminUi';
 import { formatDateTime } from '../adminFormat';
-import { documentStatusMeta, kbAudienceLabels, kbFeatures, kbTypeLabels, kbTypes } from './kbFormat';
+import { documentStatusMeta, kbAudienceLabels, kbFeatureLabels, kbFeatures, kbTypeLabels, kbTypes } from './kbFormat';
 import './kb-admin.css';
 
 const statusFilters = ['ALL', 'DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -17,11 +17,13 @@ export function KbDocumentListPage() {
   const type = params.get('type') ?? '';
   const feature = params.get('feature') ?? '';
   const keyword = params.get('q') ?? '';
+  const pageValue = Number(params.get('page') ?? 0);
+  const page = Number.isSafeInteger(pageValue) && pageValue >= 0 ? pageValue : 0;
 
   const load = useCallback(
     (signal: AbortSignal) =>
-      listDocuments({ status: status === 'ALL' ? undefined : status, type, feature, q: keyword }, signal),
-    [feature, keyword, status, type]
+      listDocuments({ status: status === 'ALL' ? undefined : status, type, feature, q: keyword, page }, signal),
+    [feature, keyword, page, status, type]
   );
   const { data, error, isLoading } = useResource(load);
 
@@ -37,7 +39,8 @@ export function KbDocumentListPage() {
     update({
       q: String(form.get('q') ?? '').trim(),
       type: String(form.get('type') ?? ''),
-      feature: String(form.get('feature') ?? '')
+      feature: String(form.get('feature') ?? ''),
+      page: undefined
     });
   };
 
@@ -56,13 +59,13 @@ export function KbDocumentListPage() {
           value,
           label: value === 'ALL' ? 'Tất cả' : documentStatusMeta[value].label
         }))}
-        onChange={(value) => update({ status: value === 'ALL' ? undefined : value })}
+        onChange={(value) => update({ status: value === 'ALL' ? undefined : value, page: undefined })}
       />
       <section className="admin-card">
         <form key={params.toString()} className="admin-filters" onSubmit={search}>
           <label className="admin-filter-grow">
             Từ khóa
-            <input name="q" type="search" defaultValue={keyword} placeholder="Mã hoặc tiêu đề" />
+            <input name="q" type="search" defaultValue={keyword} placeholder="Tiêu đề tài liệu" />
           </label>
           <label>
             Loại
@@ -81,7 +84,7 @@ export function KbDocumentListPage() {
               <option value="">Tất cả</option>
               {kbFeatures.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  {kbFeatureLabels[value]}
                 </option>
               ))}
             </select>
@@ -107,6 +110,7 @@ export function KbDocumentListPage() {
                   <th>Loại</th>
                   <th>Đối tượng</th>
                   <th>Trạng thái</th>
+                  <th className="kb-version-column">Phiên bản công bố</th>
                   <th>Sửa lần cuối</th>
                   <th>
                     <span className="admin-sr-only">Thao tác</span>
@@ -119,7 +123,6 @@ export function KbDocumentListPage() {
                     <td>
                       <div className="admin-stack">
                         <strong>{row.title}</strong>
-                        <span>{row.docKey}</span>
                         <div className="kb-flags">
                           {row.hasDraft && <span className="admin-badge admin-badge-pending">Có nháp</span>}
                           {row.openTodo > 0 && (
@@ -135,20 +138,20 @@ export function KbDocumentListPage() {
                     <td>{row.audience.map((value) => kbAudienceLabels[value]).join(', ')}</td>
                     <td>
                       <StatusBadge meta={documentStatusMeta[row.status]} />
-                      {row.publishedVersion && <div className="kb-muted">v{row.publishedVersion}</div>}
                     </td>
+                    <td className="admin-nowrap kb-version-column">{row.publishedVersion ? `v${row.publishedVersion}` : '—'}</td>
                     <td className="admin-nowrap">{formatDateTime(row.editedAt)}</td>
                     <td className="admin-cell-action">
-                      <Link className="admin-button small secondary" to={`/admin/assistant/documents/${row.id}`}>
-                        Mở
+                      <Link className="admin-button small admin-detail-action" to={`/admin/assistant/documents/${row.id}`}>
+                        Xem chi tiết
                       </Link>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="admin-pagination">
-              <span>{data.totalElements} tài liệu</span>
+            <div className="admin-card-footer">
+              <AdminPagination page={data.page} totalPages={Math.ceil(data.totalElements / data.size)} totalElements={data.totalElements} unit="tài liệu" onChange={(value) => update({ page: value ? String(value) : undefined })} />
             </div>
           </div>
         )}

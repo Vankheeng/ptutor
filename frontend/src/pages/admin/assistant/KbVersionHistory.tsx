@@ -51,7 +51,7 @@ export function KbVersionHistory({ documentId, versions, busy, onRestored }: Pro
             <StatusBadge meta={versionStateMeta[version.state]} />
             <span className="kb-muted">
               {formatDateTime(version.publishedAt ?? version.editedAt)}
-              {version.restoredFromVersion ? ` · khôi phục từ v${version.restoredFromVersion}` : ''}
+              {version.restoredFromVersion ? ` – khôi phục từ v${version.restoredFromVersion}` : ''}
             </span>
           </li>
         ))}

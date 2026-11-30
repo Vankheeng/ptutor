@@ -182,11 +182,11 @@ class NotificationTemplateFactory {
             case REFUND_REQUEST_REJECTED -> content(NotificationType.PAYMENT,
                     "Yêu cầu hoàn tiền bị từ chối", "Yêu cầu hoàn tiền bị từ chối. Lý do: " + reason);
             case SUPPORT_REQUEST_ANSWERED -> content(NotificationType.SYSTEM,
-                    "Support request answered",
-                    "Our support team answered your request " + data.getOrDefault("code", "") + ".");
+                    "Yêu cầu hỗ trợ đã được trả lời",
+                    "Nhân viên đã trả lời yêu cầu " + data.getOrDefault("code", "") + ".");
             case SUPPORT_REQUEST_RECEIVED -> content(NotificationType.SYSTEM,
-                    "New support request",
-                    "Support request " + data.getOrDefault("code", "") + " is waiting in the queue.");
+                    "Yêu cầu hỗ trợ mới",
+                    "Yêu cầu " + data.getOrDefault("code", "") + " đang chờ tiếp nhận.");
         };
     }
 
