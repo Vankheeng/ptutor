@@ -323,6 +323,7 @@ export interface StudentProfileUpdate {
 
 export interface StudyingRequestInput {
   subjectId?: string;
+  customSubject?: boolean;
   gradeId: string;
   title: string;
   description?: string;

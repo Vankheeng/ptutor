@@ -189,6 +189,7 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
       await onSubmit(
         {
           ...(selectedSubject && selectedSubject !== 'OTHER' ? { subjectId: selectedSubject } : {}),
+          ...(mode === 'edit' ? { customSubject: selectedSubject === 'OTHER' } : {}),
           gradeId: state.gradeId,
           title: state.title.trim(),
           description: optional(state.description),
@@ -246,9 +247,7 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
             customValue={state.note}
             required={mode === 'create'}
             customLabel={mode === 'create' ? 'Môn học tự nhập' : 'Môn học tự nhập / ghi chú'}
-            onValueChange={(value) =>
-              setState((current) => ({ ...current, subjectId: value, note: value === 'OTHER' ? current.note : '' }))
-            }
+            onValueChange={(value) => setState((current) => ({ ...current, subjectId: value, note: '' }))}
             onCustomValueChange={(value) => set('note', value)}
           />
           <label>

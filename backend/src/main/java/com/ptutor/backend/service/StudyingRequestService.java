@@ -240,9 +240,14 @@ public class StudyingRequestService {
             throw invalidTransition("Only DRAFT or OPEN requests can be updated");
         }
 
-        Subject subject = request.subjectId() == null
-                ? studyingRequest.getSubject()
-                : resolveSubject(request.subjectId());
+        Subject originalSubject = studyingRequest.getSubject();
+        String originalNote = normalize(studyingRequest.getNote());
+        Subject subject = resolveUpdatedSubject(request, studyingRequest);
+        String customSubjectName = Boolean.TRUE.equals(request.customSubject())
+                ? normalize(request.note())
+                : null;
+        boolean subjectChanged = hasSubjectChanged(
+                request, originalSubject, originalNote, subject, customSubjectName);
         Grade grade = request.gradeId() == null
                 ? studyingRequest.getGrade()
                 : resolveGrade(request.gradeId());
@@ -260,8 +265,22 @@ public class StudyingRequestService {
 
         studyingRequestMapper.updateEntity(request, studyingRequest);
         studyingRequest.setSubject(subject);
+        if (Boolean.TRUE.equals(request.customSubject())) {
+            studyingRequest.setNote(customSubjectName);
+        } else if (Boolean.FALSE.equals(request.customSubject()) && subjectChanged) {
+            studyingRequest.setNote(null);
+        }
         studyingRequest.setGrade(grade);
         studyingRequest.setDistrict(district);
+
+        if (subjectChanged) {
+            clearReviewMetadata(studyingRequest);
+        }
+        if (studyingRequest.getStatus() == RequestStatus.OPEN) {
+            studyingRequest.setStatus(requiresReview(studyingRequest)
+                    ? RequestStatus.PENDING_REVIEW
+                    : RequestStatus.OPEN);
+        }
 
         if (request.availabilities() != null) {
             replaceAvailabilities(studyingRequest, toUpdateAvailabilityValues(request.availabilities()));
@@ -271,8 +290,12 @@ public class StudyingRequestService {
         if (request.availabilities() != null) {
             availabilityRepository.flush();
         }
-        eventPublisher.publishEvent(new EmbeddingRefreshRequestedEvent(
-                RecommendationEntityType.STUDYING_REQUEST, saved.getId()));
+        if (saved.getStatus() == RequestStatus.PENDING_REVIEW) {
+            publishReviewRequired(saved);
+        } else {
+            eventPublisher.publishEvent(new EmbeddingRefreshRequestedEvent(
+                    RecommendationEntityType.STUDYING_REQUEST, saved.getId()));
+        }
         return toResponse(saved);
     }
 
@@ -359,6 +382,57 @@ public class StudyingRequestService {
 
     private boolean requiresReview(StudyingRequest request) {
         return request.getSubject() == null && request.getNote() != null && !request.getNote().isBlank();
+    }
+
+    private Subject resolveUpdatedSubject(
+            StudyingRequestUpdateRequest request,
+            StudyingRequest studyingRequest) {
+        if (Boolean.TRUE.equals(request.customSubject())) {
+            if (request.subjectId() != null) {
+                throw badRequest(
+                        "INVALID_SUBJECT_SOURCE",
+                        "A custom subject must not include a catalogue subject ID");
+            }
+            if (normalize(request.note()) == null) {
+                throw badRequest("INVALID_STUDYING_REQUEST", "A custom subject requires a note");
+            }
+            return null;
+        }
+        if (Boolean.FALSE.equals(request.customSubject())) {
+            if (request.subjectId() == null) {
+                throw badRequest(
+                        "INVALID_SUBJECT_SOURCE",
+                        "A catalogue subject ID is required when customSubject is false");
+            }
+            return resolveSubject(request.subjectId());
+        }
+        return request.subjectId() == null
+                ? studyingRequest.getSubject()
+                : resolveSubject(request.subjectId());
+    }
+
+    private boolean hasSubjectChanged(
+            StudyingRequestUpdateRequest request,
+            Subject originalSubject,
+            String originalNote,
+            Subject updatedSubject,
+            String customSubjectName) {
+        if (Boolean.TRUE.equals(request.customSubject())) {
+            return originalSubject != null
+                    || !java.util.Objects.equals(originalNote, customSubjectName);
+        }
+        if (Boolean.FALSE.equals(request.customSubject()) || request.subjectId() != null) {
+            UUID originalSubjectId = originalSubject == null ? null : originalSubject.getId();
+            UUID updatedSubjectId = updatedSubject == null ? null : updatedSubject.getId();
+            return !java.util.Objects.equals(originalSubjectId, updatedSubjectId);
+        }
+        return false;
+    }
+
+    private void clearReviewMetadata(StudyingRequest request) {
+        request.setReviewedBy(null);
+        request.setReviewedAt(null);
+        request.setRejectionReason(null);
     }
 
     private void publishReviewRequired(StudyingRequest request) {
