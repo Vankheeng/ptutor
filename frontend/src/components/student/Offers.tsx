@@ -74,6 +74,7 @@ export function Offers({
               <option value="">Tất cả trạng thái</option>
               <option value="PENDING">Đang chờ</option>
               <option value="ACCEPTED">Đã chấp nhận</option>
+              <option value="CONNECTED">Đã kết nối</option>
               <option value="REJECTED">Đã từ chối</option>
               <option value="CANCELLED">Đã hủy</option>
             </select>
