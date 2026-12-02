@@ -306,15 +306,22 @@ public class StudyingRequestService {
                 .findByIdAndStudent_Id(requestId, student.getId())
                 .orElseThrow(() -> requestNotFound(requestId));
 
-        if ((targetStatus != RequestStatus.OPEN && targetStatus != RequestStatus.CLOSED)
-                || (studyingRequest.getStatus() != RequestStatus.OPEN
-                        && studyingRequest.getStatus() != RequestStatus.CLOSED)) {
-            throw invalidTransition("Only OPEN and CLOSED status transitions are allowed");
+        RequestStatus currentStatus = studyingRequest.getStatus();
+        boolean canClose = targetStatus == RequestStatus.CLOSED
+                && (currentStatus == RequestStatus.OPEN || currentStatus == RequestStatus.PENDING_REVIEW);
+        boolean canReopen = targetStatus == RequestStatus.OPEN && currentStatus == RequestStatus.CLOSED;
+        if (!canClose && !canReopen) {
+            throw invalidTransition("Only OPEN or PENDING_REVIEW requests can be closed, and only CLOSED requests can be reopened");
         }
 
-        studyingRequest.setStatus(targetStatus);
+        RequestStatus resolvedStatus = canReopen && requiresReview(studyingRequest)
+                ? RequestStatus.PENDING_REVIEW
+                : targetStatus;
+        studyingRequest.setStatus(resolvedStatus);
         StudyingRequest saved = studyingRequestRepository.saveAndFlush(studyingRequest);
-        if (targetStatus == RequestStatus.OPEN) {
+        if (resolvedStatus == RequestStatus.PENDING_REVIEW) {
+            publishReviewRequired(saved);
+        } else if (resolvedStatus == RequestStatus.OPEN) {
             // A reopened posting may never have been embedded: closed postings are skipped.
             eventPublisher.publishEvent(new EmbeddingRefreshRequestedEvent(
                     RecommendationEntityType.STUDYING_REQUEST, saved.getId()));

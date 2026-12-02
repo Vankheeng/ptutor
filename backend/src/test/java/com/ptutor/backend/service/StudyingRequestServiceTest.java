@@ -478,6 +478,39 @@ class StudyingRequestServiceTest {
     }
 
     @Test
+    void updateStatusChangesPendingReviewToClosed() {
+        StudyingRequest request = existingRequest(RequestStatus.PENDING_REVIEW);
+        request.setSubject(null);
+        request.setNote("Môn học chuyên đề tự chọn");
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestResponse response = service.updateStatus(userId, request.getId(), RequestStatus.CLOSED);
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.CLOSED);
+        assertThat(response.status()).isEqualTo(RequestStatus.CLOSED);
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
+    void reopeningClosedCustomSubjectReturnsToPendingReview() {
+        StudyingRequest request = existingRequest(RequestStatus.CLOSED);
+        request.setSubject(null);
+        request.setNote("Môn học chuyên đề tự chọn");
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+        when(employeeRepository.findAllUserIds()).thenReturn(List.of());
+
+        StudyingRequestResponse response = service.updateStatus(userId, request.getId(), RequestStatus.OPEN);
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.PENDING_REVIEW);
+        assertThat(response.status()).isEqualTo(RequestStatus.PENDING_REVIEW);
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
     void reopeningClosedRequestQueuesItsEmbedding() {
         StudyingRequest request = existingRequest(RequestStatus.CLOSED);
         when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
