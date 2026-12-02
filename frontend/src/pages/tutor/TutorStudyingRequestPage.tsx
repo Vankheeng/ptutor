@@ -468,7 +468,11 @@ export function TutorStudyingRequestPage() {
                   <dd>{formatDateTime(myProposal.updatedAt)}</dd>
                 </div>
               </dl>
-              <div className="tutor-my-application-detail-actions">
+              <div
+                className={`tutor-my-application-detail-actions${
+                  myProposal.contactShareStatus === 'PENDING' ? ' has-contact-response' : ''
+                }`}
+              >
                 {myProposal.status === 'PENDING' ? (
                   <>
                     <button
@@ -476,7 +480,7 @@ export function TutorStudyingRequestPage() {
                       type="button"
                       onClick={() => openApplication(true)}
                     >
-                      Sửa đề xuất <span>↗</span>
+                      Sửa đề xuất
                     </button>
                     <button
                       className="tutor-button secondary tutor-cancel-proposal-button"
@@ -485,13 +489,6 @@ export function TutorStudyingRequestPage() {
                       onClick={() => void cancelProposal()}
                     >
                       {cancellingProposal ? 'Đang hủy…' : 'Hủy đề xuất'}
-                    </button>
-                    <button
-                      className="tutor-button secondary tutor-navigation-compact"
-                      type="button"
-                      onClick={() => navigate('/tutor/proposals')}
-                    >
-                      Xem tất cả đề xuất →
                     </button>
                   </>
                 ) : myProposal.status === 'CANCELLED' ? (
