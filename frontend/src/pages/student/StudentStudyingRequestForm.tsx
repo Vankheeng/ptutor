@@ -269,7 +269,11 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
               ))}
             </select>
           </label>
-          <RequestModeField value={state.learningMode} onChange={(value) => set('learningMode', value)} />
+          <RequestModeField
+            value={state.learningMode}
+            onChange={(value) => set('learningMode', value)}
+            className={mode === 'create' ? 'student-field-full' : undefined}
+          />
           {showLocationFields && (
             <>
               <label>
