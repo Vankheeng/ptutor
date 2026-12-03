@@ -150,7 +150,29 @@ class ContractServiceTest {
         assertThat(saved.getTutorStudentRequest()).isSameAs(tutorRequest);
         assertThat(studyingRequest.getStatus()).isEqualTo(RequestStatus.OPEN);
         assertThat(tutorRequest.getStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
+        verify(lessonProvisioningService).validateScheduleConflicts(saved, false);
         verify(lessonProvisioningService).provision(saved);
+    }
+
+    @Test
+    void studentSchedulePreviewChecksOnlyActiveContractLessons() {
+        StudyingRequest studyingRequest = studyingRequest(RequestStatus.OPEN);
+        TutorStudentRequest tutorRequest = TutorStudentRequest.builder()
+                .tutor(tutor)
+                .studyingRequest(studyingRequest)
+                .grade(grade)
+                .teachingMode(TeachingMode.ONLINE)
+                .status(ApplicationStatus.ACCEPTED)
+                .build();
+        tutorRequest.setId(tutorRequestId);
+        when(studentRepository.findByUser_Id(studentUserId)).thenReturn(Optional.of(student));
+        when(tutorStudentRequestRepository.findByIdAndStudyingRequest_Id(tutorRequestId, studyingRequestId))
+                .thenReturn(Optional.of(tutorRequest));
+
+        service.checkStudentContractSchedule(studentUserId, studyingRequestId, tutorRequestId, terms());
+
+        verify(lessonProvisioningService)
+                .findScheduleConflictMessages(any(Contract.class), eq(false), eq(false));
     }
 
     @Test
@@ -459,6 +481,8 @@ class ContractServiceTest {
                 eq(ContractStatus.ACTIVE), any(), any());
         verify(installmentService).ensureForActiveContract(activeContract);
         verify(lessonProvisioningService).provision(activeContract);
+        verify(lessonProvisioningService)
+                .findScheduleConflictMessages(contract, true, false);
         assertThat(activeContract.getTutorStudentRequest().getStatus()).isEqualTo(ApplicationStatus.CONNECTED);
         assertThat(activeContract.getTutorStudentRequest().getStudyingRequest().getStatus())
                 .isEqualTo(RequestStatus.MATCHED);

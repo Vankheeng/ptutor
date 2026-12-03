@@ -30,6 +30,7 @@ interface Props {
   onCancel?: () => void;
   onSubmit: (terms: ContractTerms) => Promise<void>;
   onCheckSchedule?: (terms: ContractTerms) => Promise<string[]>;
+  scheduleWarningToastMessage?: string;
   includePackage?: boolean;
   includeAgreement?: boolean;
   signingExisting?: boolean;
@@ -50,6 +51,7 @@ export function ContractTermsForm({
   onCancel,
   onSubmit,
   onCheckSchedule,
+  scheduleWarningToastMessage,
   includePackage = true,
   includeAgreement = false,
   signingExisting = false,
@@ -546,7 +548,11 @@ export function ContractTermsForm({
         </p>
       )}
       {scheduleWarnings.length > 0 && (
-        <div className="contract-schedule-warning student-field-full" role="alert">
+        <div
+          className="contract-schedule-warning student-field-full"
+          role="alert"
+          data-toast-message={scheduleWarningToastMessage}
+        >
           <strong>Lịch học bị trùng</strong>
           {scheduleWarnings.map((message) => (
             <div key={message}>{message}</div>

@@ -36,6 +36,9 @@ export function StudentContractDetailPage() {
   const { contractId = '' } = useParams();
   const location = useLocation();
   const { user } = useAuth();
+  const [showContractDetailAfterCreate] = useState(() =>
+    Boolean((location.state as { showContractDetail?: boolean } | null)?.showContractDetail)
+  );
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '');
@@ -206,7 +209,7 @@ export function StudentContractDetailPage() {
       />
     );
   }
-  if (pendingCreatedByYou) {
+  if (pendingCreatedByYou && !showContractDetailAfterCreate) {
     return (
       <PendingContractSignView
         mode="edit"

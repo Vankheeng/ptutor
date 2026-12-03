@@ -44,7 +44,7 @@ export function GlobalToastViewport() {
         // they still need to be promoted to the corner toast.
         if (element.getClientRects().length === 0 && !NOTICE_CLASSES.test(element.className)) return;
 
-        const rawMessage = element.textContent?.replace(/\s+/g, ' ').trim();
+        const rawMessage = element.dataset.toastMessage?.trim() || element.textContent?.replace(/\s+/g, ' ').trim();
         const message = rawMessage ? normalizeToastMessage(rawMessage) : '';
         if (!message || message === seen.get(element)) return;
         seen.set(element, message);
