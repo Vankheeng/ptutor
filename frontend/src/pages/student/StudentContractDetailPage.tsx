@@ -317,10 +317,16 @@ export function StudentContractDetailPage() {
                 <span aria-hidden="true">★</span> Đánh giá gia sư
               </button>
             ))}
-          <Link className="student-button secondary" to={`/student/complaints/new?contractId=${contract.id}`}>
+          <Link
+            className="student-button student-contract-complaint-action"
+            to={`/student/complaints/new?contractId=${contract.id}`}
+          >
             Khiếu nại hợp đồng
           </Link>
-          <Link className="student-button secondary" to={`/student/contracts/${contract.id}/lessons`}>
+          <Link
+            className="student-button student-contract-lessons-action"
+            to={`/student/contracts/${contract.id}/lessons`}
+          >
             Buổi học và hoàn tiền
           </Link>
         </div>
