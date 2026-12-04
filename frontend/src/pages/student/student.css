@@ -6202,3 +6202,4 @@
     box-sizing: border-box;
   }
 }
+.student-contract-stop-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:16px 18px;border:1px solid #f1c9c5;border-radius:12px;background:#fff8f7}.student-contract-stop-panel h2{margin:0 0 5px;color:#3a285b;font-size:15px}.student-contract-stop-panel p{margin:0;color:#77718d;font-size:11px;line-height:1.5}.student-contract-stop-panel .student-button{white-space:nowrap}@media(max-width:640px){.student-contract-stop-panel{align-items:stretch;flex-direction:column}.student-contract-stop-panel .student-button{width:100%}}

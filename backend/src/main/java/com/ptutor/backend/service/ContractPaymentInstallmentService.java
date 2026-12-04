@@ -20,6 +20,8 @@ import com.ptutor.backend.entity.enums.PaymentInstallmentStatus;
 import com.ptutor.backend.entity.enums.PaymentPeriod;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
+import com.ptutor.backend.repository.PaymentRepository;
+import com.ptutor.backend.entity.enums.PaymentStatus;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +31,9 @@ public class ContractPaymentInstallmentService {
 
     private final ContractPaymentInstallmentRepository installmentRepository;
     private final ContractTimeProvider contractTimeProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentRepository paymentRepository;
 
     @Transactional
     public List<ContractPaymentInstallment> ensureForActiveContract(Contract contract) {
@@ -166,9 +171,17 @@ public class ContractPaymentInstallmentService {
     public void requirePaidForLesson(Lesson lesson) {
         Contract contract = lesson.getContract();
         ContractPaymentInstallment installment = findForLesson(lesson).orElse(null);
-        if (installment == null || installment.getStatus() != PaymentInstallmentStatus.PAID) {
+        boolean installmentPaid = installment != null && installment.getStatus() == PaymentInstallmentStatus.PAID;
+        boolean paymentPaid = installment != null && paymentRepository != null
+                && paymentRepository.findFirstByPaymentInstallment_IdAndStatusInOrderByPaidAtDesc(
+                        installment.getId(), java.util.List.of(PaymentStatus.PAID)).isPresent();
+        if (!installmentPaid && !paymentPaid) {
             throw new ApiException(HttpStatus.CONFLICT, "INSTALLMENT_PAYMENT_REQUIRED",
                     "The related tuition installment must be paid before this lesson can be marked as taught");
+        }
+        if (!installmentPaid && paymentPaid) {
+            installment.setStatus(PaymentInstallmentStatus.PAID);
+            installmentRepository.save(installment);
         }
     }
 

@@ -22,30 +22,43 @@ import com.ptutor.backend.repository.RefundRequestLessonRepository;
 @Component
 public class RefundRequestViews {
 
-    private final RefundRequestLessonRepository refundRequestLessonRepository;
     private final EvidenceRepository evidenceRepository;
     private final RefundFileStorageService fileStorageService;
+    private final RefundRequestLessonRepository legacyLessonRepository;
 
     @Autowired
     public RefundRequestViews(
-            RefundRequestLessonRepository refundRequestLessonRepository,
             EvidenceRepository evidenceRepository,
             RefundFileStorageService fileStorageService) {
-        this.refundRequestLessonRepository = refundRequestLessonRepository;
         this.evidenceRepository = evidenceRepository;
         this.fileStorageService = fileStorageService;
+        this.legacyLessonRepository = null;
     }
 
     /** Backwards-compatible constructor for service tests that use URL evidence only. */
-    public RefundRequestViews(
-            RefundRequestLessonRepository refundRequestLessonRepository,
-            EvidenceRepository evidenceRepository) {
-        this(refundRequestLessonRepository, evidenceRepository, null);
+    public RefundRequestViews(EvidenceRepository evidenceRepository) {
+        this(evidenceRepository, null);
+    }
+
+    /** Compatibility constructor for tests written before refund requests became single-lesson records. */
+    public RefundRequestViews(RefundRequestLessonRepository legacyLessonRepository, EvidenceRepository evidenceRepository) {
+        this.evidenceRepository = evidenceRepository;
+        this.fileStorageService = null;
+        this.legacyLessonRepository = legacyLessonRepository;
     }
 
     public List<RefundRequestLesson> disputedLessons(RefundRequest request) {
-        return refundRequestLessonRepository
-                .findAllByRefundRequest_IdOrderByLesson_DateAscLesson_StartTimeAsc(request.getId());
+        if (legacyLessonRepository != null) {
+            return legacyLessonRepository.findAllByRefundRequest_IdOrderByLesson_DateAscLesson_StartTimeAsc(request.getId());
+        }
+        return List.of(RefundRequestLesson.builder()
+                .refundRequest(request)
+                .lesson(request.getLesson())
+                .claimedOutcome(request.getClaimedOutcome())
+                .missedMinutes(request.getMissedMinutes())
+                .tutorPosition(request.getTutorPosition())
+                .decision(request.getDecision())
+                .build());
     }
 
     public List<RefundRequestResponse.DisputedLesson> toDisputedLessons(List<RefundRequestLesson> disputed) {

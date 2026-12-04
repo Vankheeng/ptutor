@@ -14,7 +14,7 @@ import '../../components/refund/refund.css';
 
 const statusFilters: { value: 'ALL' | RefundRequestStatus; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
-  { value: 'PENDING', label: 'Chờ tiếp nhận' },
+  { value: 'PENDING', label: 'Chờ gia sư phản hồi' },
   { value: 'IN_REVIEW', label: 'Đang xử lý' },
   { value: 'REFUNDED', label: 'Đã hoàn tiền' },
   { value: 'REJECTED', label: 'Đã từ chối' },

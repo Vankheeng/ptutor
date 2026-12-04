@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.math.BigDecimal;
 
 import com.ptutor.backend.entity.enums.LessonStatus;
+import com.ptutor.backend.entity.enums.ComplaintStatus;
 import com.ptutor.backend.entity.enums.RefundRequestStatus;
 import com.ptutor.backend.entity.enums.TeachingMode;
 
@@ -25,7 +26,12 @@ public record LessonResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         LocalDateTime paidAt,
-        RefundSummary refund) {
+        LocalDateTime tutorPaidAt,
+        boolean tuitionPaid,
+        RefundSummary refund,
+        ComplaintSummary complaint,
+        BigDecimal refundedAmount,
+        LocalDateTime refundedAt) {
 
     public LessonResponse(
             UUID id,
@@ -41,7 +47,7 @@ public record LessonResponse(
             LocalDateTime createdAt,
             LocalDateTime updatedAt) {
         this(id, contractId, title, date, startTime, endTime, teachingMode, null, status, note,
-                markedTaughtAt, createdAt, updatedAt, null, null);
+                markedTaughtAt, createdAt, updatedAt, null, null, false, null, null, null, null);
     }
 
     public LessonResponse(
@@ -59,7 +65,7 @@ public record LessonResponse(
             LocalDateTime createdAt,
             LocalDateTime updatedAt) {
         this(id, contractId, title, date, startTime, endTime, teachingMode, meetingLink, status, note,
-                markedTaughtAt, createdAt, updatedAt, null, null);
+                markedTaughtAt, createdAt, updatedAt, null, null, false, null, null, null, null);
     }
 
     public record RefundSummary(
@@ -67,6 +73,14 @@ public record LessonResponse(
             RefundRequestStatus status,
             BigDecimal refundAmount,
             String description,
-            LocalDateTime createdAt) {
+            LocalDateTime createdAt,
+            LocalDateTime refundedAt) {
+    }
+
+    public record ComplaintSummary(
+            UUID id,
+            String title,
+            ComplaintStatus status,
+            UUID complainantUserId) {
     }
 }

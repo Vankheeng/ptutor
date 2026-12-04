@@ -6,13 +6,14 @@ import type {
   RefundCalculation,
   RefundRequestStatus
 } from '../../services/refundApi';
+import { formatVietnamLocalDateTime } from '../../utils/dateTime';
 
 export function refundRequestTitle(request: { subjectName: string | null; gradeName: string | null }) {
   return [request.subjectName, request.gradeName].filter(Boolean).join(' – ') || 'Hợp đồng';
 }
 
 export const refundStatusMeta: Record<RefundRequestStatus, { label: string; tone: string }> = {
-  PENDING: { label: 'Chờ tiếp nhận', tone: 'pending' },
+  PENDING: { label: 'Chờ gia sư phản hồi', tone: 'pending' },
   IN_REVIEW: { label: 'Đang xử lý', tone: 'info' },
   REFUNDED: { label: 'Đã hoàn tiền', tone: 'success' },
   REJECTED: { label: 'Đã từ chối', tone: 'danger' },
@@ -89,7 +90,9 @@ export function parseClockTime(value: string | null | undefined): Date | null {
 }
 
 export function formatDateTimeValue(date: Date | null) {
-  return date ? date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  return date
+    ? date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
+    : '—';
 }
 
 export function formatClockTime(value: string | null | undefined) {
@@ -97,9 +100,7 @@ export function formatClockTime(value: string | null | undefined) {
 }
 
 export function formatLocalDateTime(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : formatDateTimeValue(date);
+  return formatVietnamLocalDateTime(value);
 }
 
 export function formatLessonDate(date: string, startTime: string, endTime: string) {

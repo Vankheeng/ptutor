@@ -17,7 +17,14 @@ public record TutorRefundResponseRequest(
         @NotNull(message = "Lesson positions are required")
         List<@Valid LessonPosition> lessonPositions,
         @Size(max = 5, message = "At most 5 evidences can be submitted")
-        List<ComplaintCreateRequest.@Valid Evidence> evidences) {
+        List<ComplaintCreateRequest.@Valid Evidence> evidences,
+        boolean acceptRefund) {
+
+    public TutorRefundResponseRequest(String message,
+            List<@Valid LessonPosition> lessonPositions,
+            List<ComplaintCreateRequest.@Valid Evidence> evidences) {
+        this(message, lessonPositions, evidences, false);
+    }
 
     public record LessonPosition(
             @NotNull(message = "Lesson ID is required")

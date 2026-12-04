@@ -126,6 +126,7 @@ export const MESSAGES: Record<string, string> = {
   LESSON_NOT_FINISHED: 'Buổi học chưa kết thúc.',
   LESSON_OUTSIDE_CONTRACT_PERIOD: 'Buổi học nằm ngoài thời hạn hợp đồng.',
   LESSON_COMPLETION_ON_HOLD: 'Buổi học đang tạm giữ vì có khiếu nại.',
+  INSTALLMENT_PAYMENT_REQUIRED: 'Học phí của kỳ tương ứng chưa được thanh toán, nên chưa thể đánh dấu buổi học đã dạy.',
   INVALID_LESSON_STATUS: 'Trạng thái buổi học không hợp lệ.',
   INVALID_LESSON_STATUS_TRANSITION: 'Buổi học đang ở trạng thái không cho phép thao tác này.',
   INVALID_LESSON_TIME: 'Giờ học chưa hợp lệ.',

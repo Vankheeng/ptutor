@@ -18,8 +18,8 @@ public record RefundRequestCreateRequest(
         @NotBlank(message = "Description is required")
         @Size(max = 2000, message = "Description must not exceed 2000 characters")
         String description,
-        @NotEmpty(message = "Choose at least one lesson")
-        @Size(max = 50, message = "At most 50 lessons can be disputed")
+        @NotEmpty(message = "Choose exactly one lesson")
+        @Size(min = 1, max = 1, message = "Exactly one lesson must be disputed")
         List<@Valid DisputedLesson> lessons,
         @Size(max = 5, message = "At most 5 evidences can be submitted")
         List<ComplaintCreateRequest.@Valid Evidence> evidences) {

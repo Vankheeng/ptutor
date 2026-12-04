@@ -15,6 +15,7 @@ import {
   formatClockTime,
   formatLocalDateTime,
   formatMoney,
+  parseClockTime,
   refundErrorMessage
 } from '../../components/refund/refundFormat';
 import { Icon } from '../../components/ui/Icon';
@@ -27,7 +28,7 @@ const claimLabels: Record<AbsenceOutcome, string> = {
 };
 
 const statusDescriptions: Record<RefundRequestStatus, string> = {
-  PENDING: 'Yêu cầu đang chờ bộ phận phụ trách tiếp nhận.',
+  PENDING: 'Yêu cầu đang chờ gia sư phản hồi.',
   IN_REVIEW: 'Yêu cầu đang được nhân viên phụ trách xem xét.',
   REFUNDED: 'Yêu cầu đã được duyệt và tiền hoàn đã được ghi nhận.',
   REJECTED: 'Yêu cầu đã được xem xét và không đủ điều kiện hoàn tiền.',
@@ -70,7 +71,7 @@ function evidenceTypeLabel(fileType: string) {
   return labels[fileType] || fileType || 'Tệp minh chứng';
 }
 
-function StudentRefundEvidenceList({ items }: { items: RefundEvidence[] }) {
+export function StudentRefundEvidenceList({ items }: { items: RefundEvidence[] }) {
   if (items.length === 0) {
     return <p className="student-refund-detail-empty-copy">Chưa có minh chứng được đính kèm.</p>;
   }
@@ -105,7 +106,7 @@ function StudentRefundEvidenceList({ items }: { items: RefundEvidence[] }) {
   );
 }
 
-function StudentRefundInformation({ request }: { request: RefundRequest }) {
+export function StudentRefundInformation({ request }: { request: RefundRequest }) {
   const firstLesson = request.disputedLessons[0];
   const claimTypes = Array.from(new Set(request.disputedLessons.map((lesson) => lesson.claimedOutcome)));
   const lessonLabel = firstLesson?.title || 'Buổi học yêu cầu hoàn tiền';
@@ -186,16 +187,34 @@ function StudentRefundInformation({ request }: { request: RefundRequest }) {
   );
 }
 
-function StudentRefundStatus({ request }: { request: RefundRequest }) {
+export function StudentRefundStatus({
+  request,
+  viewer = 'student'
+}: {
+  request: RefundRequest;
+  viewer?: 'student' | 'tutor';
+}) {
+  const [now] = useState(() => Date.now());
+  const deadline = parseClockTime(request.tutorResponseDeadline);
+  const tutorResponseExpired =
+    viewer === 'tutor' &&
+    request.status === 'PENDING' &&
+    !request.tutorRespondedAt &&
+    deadline !== null &&
+    deadline.getTime() <= now;
+  const statusLabel = tutorResponseExpired ? 'Chờ admin tiếp nhận' : undefined;
+  const statusDescription = tutorResponseExpired
+    ? 'Yêu cầu đã hết hạn phản hồi của gia sư và đang chờ admin tiếp nhận.'
+    : statusDescriptions[request.status];
   return (
     <section className="student-refund-detail-card student-refund-detail-status-card">
       <h2 className="student-refund-detail-card-title">
         <Icon name="award" size={18} /> Trạng thái
       </h2>
       <div className="student-refund-detail-status-badge">
-        <RefundStatusBadge status={request.status} />
+        <RefundStatusBadge status={request.status} label={statusLabel} />
       </div>
-      <p>{statusDescriptions[request.status]}</p>
+      <p>{statusDescription}</p>
       {request.status === 'REFUNDED' && request.refundAmount !== null && (
         <strong className="student-refund-detail-refunded-amount">Đã hoàn: {formatMoney(request.refundAmount)}</strong>
       )}
@@ -206,7 +225,7 @@ function StudentRefundStatus({ request }: { request: RefundRequest }) {
   );
 }
 
-function StudentRefundTimeline({ request }: { request: RefundRequest }) {
+export function StudentRefundTimeline({ request }: { request: RefundRequest }) {
   const reviewReached = ['IN_REVIEW', 'REFUNDED', 'REJECTED'].includes(request.status);
   const finalReached = ['REFUNDED', 'REJECTED', 'CANCELLED'].includes(request.status);
   const reviewActive = request.status === 'PENDING' || request.status === 'IN_REVIEW';
@@ -242,7 +261,7 @@ function StudentRefundTimeline({ request }: { request: RefundRequest }) {
               {reviewReached
                 ? 'Yêu cầu đã được bộ phận phụ trách xem xét.'
                 : request.status === 'PENDING'
-                  ? 'Yêu cầu đang chờ được tiếp nhận.'
+                  ? 'Yêu cầu đang chờ gia sư phản hồi.'
                   : 'Bước xử lý chưa bắt đầu.'}
             </p>
           </div>
@@ -317,6 +336,9 @@ export function StudentRefundRequestDetailPage() {
       {data && (
         <>
           <header className="student-refund-detail-header">
+            <Link className="rf-button small secondary" to={`/student/contracts/${data.contractId}`}>
+              <Icon name="contract" size={15} /> Xem hợp đồng
+            </Link>
             <h1>Chi tiết yêu cầu hoàn tiền</h1>
             {data.status === 'PENDING' && (
               <button

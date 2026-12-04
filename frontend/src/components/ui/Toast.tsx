@@ -5,7 +5,7 @@ interface ToastProps {
 
 export function Toast({ message, type = 'success' }: ToastProps) {
   return (
-    <div className={`app-toast app-toast-${type}`} role="status">
+    <div className={`app-toast app-toast-${type}`} role={type === 'error' ? 'alert' : 'status'}>
       {message}
     </div>
   );

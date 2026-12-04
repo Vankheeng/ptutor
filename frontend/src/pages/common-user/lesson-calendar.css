@@ -41,4 +41,16 @@
 .lc-cancel-dialog .lc-modal-actions{display:grid;grid-template-columns:auto auto auto;justify-content:end;align-items:center;gap:8px}.lc-cancel-dialog .lc-modal-actions button{min-height:36px;padding:7px 12px;border:1px solid #e2d9ef;border-radius:7px;background:#fff;color:#3d3550;font-size:12px;font-weight:500;line-height:1.25;cursor:pointer}.lc-cancel-dialog .lc-modal-actions button:hover:not(:disabled){background:#f8f5fc}.lc-cancel-dialog .lc-modal-actions button:nth-child(1){border-color:#6d3bd1;background:#6d3bd1;color:#fff}.lc-cancel-dialog .lc-modal-actions button:nth-child(1):hover:not(:disabled){background:#5b2bb8}.lc-cancel-dialog .lc-modal-actions .lc-danger-button{border-color:#f3b7b7;background:#fff5f5;color:#c52828;font-weight:600}.lc-cancel-dialog .lc-modal-actions .lc-danger-button:hover:not(:disabled){background:#ffe8e8}.lc-cancel-dialog .lc-modal-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:520px){.lc-cancel-dialog .lc-modal-actions{grid-template-columns:1fr}.lc-cancel-dialog .lc-modal-actions button{width:100%}}
 .lc-notice { display: none !important; }
+.lc-error { background: #fff0f0 !important; color: #b42323 !important; border: 1px solid #f2b5b5; }
+.lc-page > .lc-notice,
+.lc-page > .lc-error,
+.lc-page > .tutor-toast-source { display: none !important; }
 .lc-event.waiting-payment{background:#f5f3f7;border-color:#ddd8e6;color:#70687c}
+.lc-event.waiting-payment,
+.lc-event.waiting-payment strong,
+.lc-event.waiting-payment span,
+.lc-event.waiting-payment small,
+.lc-event.waiting-payment a,
+.lc-event.waiting-payment .lc-event-status {
+  color: #70687c !important;
+}

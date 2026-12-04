@@ -103,6 +103,7 @@ export function WalletPage() {
         withdrawalError={withdrawalError}
         transactionsTo={transactionsTo}
         analyticsTo={analyticsTo}
+        isTutor={location.pathname.startsWith('/tutor/')}
       />
 
       <WalletPolicy />
