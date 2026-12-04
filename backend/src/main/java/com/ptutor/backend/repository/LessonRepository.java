@@ -3,6 +3,7 @@ package com.ptutor.backend.repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -17,6 +18,9 @@ import com.ptutor.backend.entity.enums.LessonStatus;
 import com.ptutor.backend.entity.enums.ContractStatus;
 
 public interface LessonRepository extends JpaRepository<Lesson, UUID> {
+
+    @Query("select lesson.contract.id from Lesson lesson where lesson.id = :lessonId")
+    Optional<UUID> findContractIdById(@Param("lessonId") UUID lessonId);
 
     @EntityGraph(attributePaths = { "paymentInstallment" })
     Page<Lesson> findAllByContract_Id(UUID contractId, Pageable pageable);

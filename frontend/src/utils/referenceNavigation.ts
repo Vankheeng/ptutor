@@ -49,9 +49,7 @@ export function referenceNavigation(
     case 'INSTALLMENT':
       return { to: tutor ? '/tutor/sections/contracts' : '/student/contracts', label: 'Xem hợp đồng' };
     case 'REFUND_REQUEST':
-      return tutor
-        ? { to: '/tutor/complaints/received', label: 'Xem khiếu nại' }
-        : { to: `${basePath}/refund-requests/${id}`, label: 'Xem yêu cầu hoàn tiền' };
+      return { to: `${basePath}/refund-requests/${id}`, label: 'Xem yêu cầu hoàn tiền' };
     case 'WITHDRAWAL_REQUEST':
       return { to: `${basePath}/wallet/transactions/WITHDRAWAL/${id}`, label: 'Xem yêu cầu rút tiền' };
     case 'WALLET_TRANSACTION':
