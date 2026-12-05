@@ -126,13 +126,18 @@ export default function App() {
       const elements = Array.from(root.querySelectorAll<HTMLElement>('*')).reverse();
       elements.forEach((element) => {
         if (isOverlayElement(element) || element.getAttribute('aria-hidden') === 'true') return;
-        if (element.closest('.profile-tabs, .support-admin-page .support-tabs, a.profile-name-link')) return;
+        if (element.closest('.profile-tabs, .rec-filter-tabs, .support-admin-page .support-tabs, a.profile-name-link'))
+          return;
         if (!element.textContent?.trim()) return;
         if (element.classList.contains('statistics-metric')) {
           element.style.removeProperty('color');
           return;
         }
-        if (element.matches('.statistics-value, .statistics-change b, .statistics-change span, .statistics-detail-row > strong, .statistics-detail-row small, .statistics-monthly-summary-card strong, .statistics-monthly-summary-card small, .statistics-monthly-table .positive, .statistics-monthly-table .negative')) {
+        if (
+          element.matches(
+            '.statistics-value, .statistics-change b, .statistics-change span, .statistics-detail-row > strong, .statistics-detail-row small, .statistics-monthly-summary-card strong, .statistics-monthly-summary-card small, .statistics-monthly-table .positive, .statistics-monthly-table .negative'
+          )
+        ) {
           element.style.removeProperty('color');
           return;
         }
@@ -166,7 +171,7 @@ export default function App() {
           button.style.removeProperty('color');
           return;
         }
-        if (button.closest('.profile-tabs')) return;
+        if (button.closest('.profile-tabs, .rec-filter-tabs')) return;
         if (button.classList.contains('admin-logout')) {
           button.style.setProperty('background', 'transparent', 'important');
           button.style.setProperty('border-color', 'transparent', 'important');

@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AreaPicker } from '../../components/recommendation/AreaPicker';
+import { AvailabilityEditor } from '../../components/recommendation/AvailabilityEditor';
+import {
+  RecommendationFilterTabs,
+  type RecommendationFilterTab
+} from '../../components/recommendation/RecommendationFilterTabs';
 import { SavedSearchControls } from '../../components/recommendation/SavedSearches';
 import { hasInvalidSlot } from '../../components/recommendation/availability';
 import { TagChips } from '../../components/recommendation/TagChips';
@@ -7,6 +13,7 @@ import '../../components/recommendation/recommendation.css';
 import { getGrades } from '../../services/gradeApi';
 import { errorMessage } from '../../services/errorMessages';
 import { ApiError } from '../../services/httpClient';
+import { getProvinces } from '../../services/locationApi';
 import {
   getRecommendationTags,
   getStudentPage,
@@ -14,6 +21,7 @@ import {
   recordEvent,
   refineStudents,
   searchStudents,
+  type ModePreference,
   type RecommendationAction,
   type RecommendationTag,
   type Relaxation,
@@ -23,11 +31,12 @@ import {
   type StudentSearchFilters
 } from '../../services/recommendationApi';
 import { getSubjects } from '../../services/subjectApi';
-import { getMyTeachingRequests } from '../../services/tutorApi';
+import { getMyTeachingRequests, getTutorProfile } from '../../services/tutorApi';
 import type { Grade, Subject, TeachingRequest } from '../../types/api';
 import { formatCurrency } from '../../utils/formatters';
 import { TutorStudentSearchPage } from './TutorStudentSearchPage';
-import { TutorStudentSearchFilters, type TutorStudentFilters } from './components/TutorStudentSearchFilters';
+import type { TutorStudentFilters } from './components/TutorStudentSearchFilters';
+import { MultiSelectDropdown } from '../common-user/components/MultiSelectDropdown';
 import { initialTutorStudentFilters } from './tutorStudentFilterDefaults';
 
 const PAGE_SIZE = 20;
@@ -43,7 +52,11 @@ export function TutorStudentRecommendationsPage() {
 
   const [filters, setFilters] = useState<StudentSearchFilters>({});
   const [activeSmartFilters, setActiveSmartFilters] = useState<StudentSearchFilters>({});
-  const [regularFilters, setRegularFilters] = useState<TutorStudentFilters>(initialTutorStudentFilters);
+  const [keyword, setKeyword] = useState('');
+  const [budget, setBudget] = useState({ min: '', max: '' });
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [filterTab, setFilterTab] = useState<RecommendationFilterTab>('criteria');
+  const filterTabsId = useId();
   const [appliedRegularFilters, setAppliedRegularFilters] = useState<TutorStudentFilters>(initialTutorStudentFilters);
   const [regularSearchVersion, setRegularSearchVersion] = useState(0);
   const [resultsMode, setResultsMode] = useState<'regular' | 'smart'>('regular');
@@ -52,6 +65,7 @@ export function TutorStudentRecommendationsPage() {
   const [fromSentence, setFromSentence] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<string[]>([]);
   const [isParsing, setIsParsing] = useState(false);
+  const [isFiltering, setIsFiltering] = useState(false);
 
   const [result, setResult] = useState<StudentRecommendationResponse | null>(null);
   const [items, setItems] = useState<StudentRecommendationItem[]>([]);
@@ -83,7 +97,11 @@ export function TutorStudentRecommendationsPage() {
   }, []);
 
   const change = useCallback((changes: Partial<StudentSearchFilters>) => {
-    setFilters((previous) => ({ ...previous, ...changes }));
+    setFilters((previous) => {
+      const next = { ...previous, ...changes };
+      if (next.learningMode === 'ONLINE') delete next.area;
+      return next;
+    });
     setFromSentence((previous) => {
       const next = new Set(previous);
       Object.keys(changes).forEach((key) => next.delete(key));
@@ -102,6 +120,7 @@ export function TutorStudentRecommendationsPage() {
       setResultsMode('smart');
       setActiveSmartFilters(searchFilters);
       setResult(null);
+      setNotVerified(false);
       setIsSearching(true);
       try {
         const response = await searchStudents(
@@ -130,48 +149,54 @@ export function TutorStudentRecommendationsPage() {
     [usePostingId]
   );
 
-  const runRegular = () => {
-    setAppliedRegularFilters({ ...regularFilters });
-    setRegularSearchVersion((version) => version + 1);
-    setResultsMode('regular');
+  const runRegular = async () => {
+    const slots = filters.availabilities ?? [];
+    if (hasInvalidSlot(slots)) {
+      setError('Khung giờ chưa hợp lệ: giờ kết thúc phải sau giờ bắt đầu.');
+      return;
+    }
+    setIsFiltering(true);
     setError('');
-  };
-
-  const runSmart = () => {
-    const slots = regularFilters.scheduleSlots
-      .filter((slot) => slot.dayOfWeek && slot.startTime && slot.endTime)
-      .map((slot) => ({ dayOfWeek: Number(slot.dayOfWeek), startTime: slot.startTime, endTime: slot.endTime }));
-    const minimum = Number(regularFilters.minBudget) || 0;
-    const maximum = Number(regularFilters.maxBudget) || 0;
-    const next: StudentSearchFilters = {
-      ...filters,
-      ...(regularFilters.subjectId ? { subjectId: regularFilters.subjectId } : {}),
-      ...(regularFilters.gradeId
-        ? { gradeIds: Array.from(new Set([regularFilters.gradeId, ...(filters.gradeIds ?? [])])) }
-        : {}),
-      ...(regularFilters.learningMode !== 'ALL' ? { learningMode: regularFilters.learningMode } : {}),
-      ...(regularFilters.districtId
-        ? {
-            area: {
-              scope: 'DISTRICTS' as const,
-              provinceId: regularFilters.provinceId,
-              districtIds: [regularFilters.districtId]
-            }
-          }
-        : regularFilters.provinceId
-          ? { area: { scope: 'PROVINCE' as const, provinceId: regularFilters.provinceId } }
-          : {}),
-      ...(regularFilters.maxBudget || regularFilters.minBudget
-        ? { expectedPrice: minimum && maximum ? Math.round((minimum + maximum) / 2) : minimum || maximum }
-        : {}),
-      ...(slots.length ? { availabilities: slots } : {})
-    };
-    void run(next);
+    try {
+      const area = filters.learningMode === 'ONLINE' ? undefined : filters.area;
+      let provinceName = '';
+      let districtIds = area?.scope === 'DISTRICTS' ? area.districtIds : undefined;
+      if (area?.scope === 'PROVINCE' && area.provinceId) {
+        const province = (await getProvinces()).find(({ id }) => id === area.provinceId);
+        if (!province) {
+          setError('Không tìm thấy tỉnh/thành đã chọn.');
+          return;
+        }
+        provinceName = province.name;
+      } else if (area?.scope === null) {
+        const districtId = (await getTutorProfile()).address?.districtId;
+        if (districtId) districtIds = [districtId];
+      }
+      setAppliedRegularFilters({
+        ...initialTutorStudentFilters,
+        search: keyword,
+        subjectId: filters.subjectId ?? '',
+        gradeIds: filters.gradeIds,
+        learningMode: !filters.learningMode || filters.learningMode === 'ANY' ? 'ALL' : filters.learningMode,
+        provinceName,
+        districtIds,
+        minBudget: budget.min,
+        maxBudget: budget.max,
+        scheduleSlots: slots.map((slot) => ({ ...slot, dayOfWeek: String(slot.dayOfWeek) }))
+      });
+      setRegularSearchVersion((version) => version + 1);
+      setResultsMode('regular');
+    } catch (caught) {
+      setError(errorMessage(caught, 'Không tải được khu vực tìm kiếm. Vui lòng thử lại.'));
+    } finally {
+      setIsFiltering(false);
+    }
   };
 
   const clearAll = () => {
-    setRegularFilters({ ...initialTutorStudentFilters });
-    setAppliedRegularFilters({ ...initialTutorStudentFilters });
+    setKeyword('');
+    setBudget({ min: '', max: '' });
+    setAppliedRegularFilters(initialTutorStudentFilters);
     setRegularSearchVersion((version) => version + 1);
     setFilters({});
     setActiveSmartFilters({});
@@ -179,36 +204,39 @@ export function TutorStudentRecommendationsPage() {
     setNotes([]);
     setSentence('');
     setUsePostingId('');
+    setShowAdvanced(false);
+    setFilterTab('criteria');
     setResult(null);
     setError('');
     setResultsMode('regular');
   };
 
-  const fillFromSentence = async () => {
-    const text = sentence.trim();
-    if (!text) return;
-    setIsParsing(true);
-    setError('');
-    try {
-      const parsed = await parseQuery(text, 'TUTOR_TO_STUDENT');
-      const parsedFilters = parsed.filters as unknown as StudentSearchFilters;
-      setFilters((previous) => ({ ...previous, ...parsedFilters }));
-      setRegularFilters((previous) => ({
-        ...previous,
-        subjectId: parsedFilters.subjectId ?? previous.subjectId,
-        gradeId: parsedFilters.gradeIds?.[0] ?? previous.gradeId,
-        learningMode:
-          parsedFilters.learningMode === 'ONLINE' || parsedFilters.learningMode === 'OFFLINE'
-            ? parsedFilters.learningMode
-            : previous.learningMode
-      }));
-      setFromSentence(new Set(Object.keys(parsedFilters)));
-      setNotes(parsed.notes);
-    } catch (caught) {
-      setError(errorMessage(caught, 'Chưa phân tích được câu. Bạn có thể chọn bộ lọc bằng tay.'));
-    } finally {
-      setIsParsing(false);
+  const runSmart = async () => {
+    const minimum = budget.min === '' ? null : Number(budget.min);
+    const maximum = budget.max === '' ? null : Number(budget.max);
+    const expectedPrice =
+      minimum !== null && maximum !== null ? Math.round((minimum + maximum) / 2) : (minimum ?? maximum ?? undefined);
+    const next: StudentSearchFilters = { ...filters, expectedPrice };
+    const description = filterTab === 'description' && showAdvanced ? sentence.trim() : '';
+    if (description) {
+      setIsParsing(true);
+      setError('');
+      try {
+        const parsed = await parseQuery(description, 'TUTOR_TO_STUDENT');
+        Object.assign(next, parsed.filters);
+        if (next.learningMode === 'ONLINE') delete next.area;
+        setFilters(next);
+        if ('expectedPrice' in parsed.filters) setBudget(budgetFromPrice(parsed.filters.expectedPrice));
+        setFromSentence(new Set(Object.keys(parsed.filters)));
+        setNotes(parsed.notes);
+      } catch (caught) {
+        setError(errorMessage(caught, 'Chưa phân tích được câu. Bạn có thể chọn bộ lọc bằng tay.'));
+        return;
+      } finally {
+        setIsParsing(false);
+      }
     }
+    void run(next);
   };
 
   const send = (item: StudentRecommendationItem, action: RecommendationAction) => {
@@ -261,123 +289,242 @@ export function TutorStudentRecommendationsPage() {
   };
 
   const runSaved = (search: SavedSearch) => {
-    setFilters(search.filters as StudentSearchFilters);
+    const savedFilters = search.filters as StudentSearchFilters;
+    setFilters(savedFilters);
+    setBudget(budgetFromPrice(savedFilters.expectedPrice));
+    setShowAdvanced(true);
+    setFilterTab('criteria');
+    setSentence(search.semanticText ?? '');
     setFromSentence(new Set());
     setNotes([]);
     setUsePostingId('');
-    void run(search.filters as StudentSearchFilters, search.id, '');
+    void run(savedFilters, search.id, '');
   };
 
   const applyRelaxation = (relaxation: Relaxation) => {
     const next = { ...activeSmartFilters, ...relaxation.apply } as StudentSearchFilters;
     setFilters(next);
+    if ('expectedPrice' in relaxation.apply) setBudget(budgetFromPrice(next.expectedPrice));
     void run(next);
-  };
-
-  const toggleGrade = (gradeId: string) => {
-    const chosen = filters.gradeIds ?? [];
-    const next = chosen.includes(gradeId) ? chosen.filter((id) => id !== gradeId) : [...chosen, gradeId];
-    change({ gradeIds: next.length ? next : undefined });
   };
 
   const visible = useMemo(() => items.filter((item) => !dismissed.has(item.studyingRequestId)), [items, dismissed]);
   const mark = (key: string) => (fromSentence.has(key) ? <em className="rec-from-sentence">từ câu của bạn</em> : null);
+  const isOnline = filters.learningMode === 'ONLINE';
+  const isDescriptionSearch = showAdvanced && filterTab === 'description';
+  const busy = isParsing || isSearching || isFiltering;
+  const slots = filters.availabilities ?? [];
+  const activeAdvancedCount = [
+    keyword.trim(),
+    usePostingId,
+    budget.min,
+    budget.max,
+    filters.targetSegmentCodes?.length,
+    slots.length
+  ].filter(Boolean).length;
 
   return (
-    <section className="tutor-student-recommendations">
+    <section className="tutor-student-recommendations rec-search-form">
       <div className="tutor-page-heading">
         <div>
-          <h1>Tìm kiếm học viên</h1>
+          <h1>Tìm yêu cầu học viên</h1>
         </div>
       </div>
 
-      <TutorStudentSearchFilters
-        filters={regularFilters}
-        onChange={setRegularFilters}
-        onSearch={runRegular}
-        onSmartSearch={runSmart}
-        onClear={clearAll}
-        smartSearching={isSearching}
-        advancedContent={
-          <div className="tutor-smart-fields">
-            <h3>Tiêu chí bổ sung cho gợi ý thông minh</h3>
-            <p className="tutor-smart-hint">
-              Môn học, lớp, hình thức, khu vực, học phí và lịch bạn chọn trên trang cũng được dùng để gợi ý.
-            </p>
-            <label className="rec-field tutor-smart-sentence">
-              <span>Mô tả nhanh bằng một câu</span>
-              <textarea
-                rows={3}
-                maxLength={500}
-                value={sentence}
-                onChange={(event) => setSentence(event.target.value)}
-                placeholder="Ví dụ: Dạy Toán lớp 8, 9 online, tối thứ 2 và 4"
-              />
-            </label>
-            <button
-              className="tutor-button secondary"
-              type="button"
-              disabled={isParsing || !sentence.trim()}
-              onClick={() => void fillFromSentence()}
+      <form
+        className="tutor-panel rec-filters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy) void runSmart();
+        }}
+      >
+        <div className="rec-core-selects">
+          <label className="rec-field">
+            <span>Môn học {mark('subjectId')}</span>
+            <select
+              value={filters.subjectId ?? ''}
+              onChange={(event) => change({ subjectId: event.target.value || undefined })}
             >
-              {isParsing ? 'Đang phân tích…' : 'Điền bộ lọc từ câu này'}
-            </button>
-            {notes.length > 0 && (
-              <ul className="rec-notes">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
+              <option value="">Chọn môn</option>
+              {subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <MultiSelectDropdown
+            className="rec-grade-field"
+            label="Lớp"
+            placeholder="Chọn lớp"
+            options={grades.map(({ id, name }) => ({ value: id, label: name }))}
+            values={filters.gradeIds ?? []}
+            onChange={(gradeIds) => change({ gradeIds: gradeIds.length ? gradeIds : undefined })}
+            disabled={!grades.length}
+            showSelectionCount={false}
+          />
+          <label className="rec-field">
+            <span>Hình thức {mark('learningMode')}</span>
+            <select
+              value={filters.learningMode ?? 'ANY'}
+              onChange={(event) =>
+                change({
+                  learningMode: event.target.value === 'ANY' ? undefined : (event.target.value as ModePreference)
+                })
+              }
+            >
+              <option value="ANY">Tất cả hình thức</option>
+              <option value="ONLINE">Trực tuyến</option>
+              <option value="OFFLINE">Trực tiếp</option>
+            </select>
+          </label>
+          <AreaPicker
+            value={filters.area}
+            onChange={(area) => change({ area })}
+            areaHint={!isOnline && mark('area')}
+            disabled={isOnline}
+          />
+          <button
+            className="tutor-button rec-advanced-toggle"
+            type="button"
+            aria-expanded={showAdvanced}
+            onClick={() => {
+              setShowAdvanced((visible) => !visible);
+              setFilterTab('criteria');
+            }}
+          >
+            {showAdvanced
+              ? 'Ẩn bộ lọc nâng cao'
+              : `Lọc nâng cao${activeAdvancedCount ? ` (${activeAdvancedCount})` : ''}`}
+          </button>
+        </div>
+
+        <RecommendationFilterTabs
+          id={filterTabsId}
+          label="Cách lọc yêu cầu học viên"
+          value={filterTab}
+          onChange={setFilterTab}
+          hidden={!showAdvanced}
+        />
+
+        <div
+          className="rec-criteria-panel"
+          id={`${filterTabsId}-criteria-panel`}
+          role="tabpanel"
+          aria-labelledby={`${filterTabsId}-criteria-tab`}
+          hidden={!showAdvanced || isDescriptionSearch}
+        >
+          {myPostings.length > 0 && (
+            <label className="rec-field rec-saved-request">
+              <span>
+                Yêu cầu của tôi <small className="rec-hint">(Ô để trống sẽ được điền từ yêu cầu này)</small>
+              </span>
+              <select value={usePostingId} onChange={(event) => setUsePostingId(event.target.value)}>
+                <option value="">Không dùng</option>
+                {myPostings.map((posting) => (
+                  <option key={posting.id} value={posting.id}>
+                    {posting.title || posting.subjectName || 'Yêu cầu dạy'}
+                  </option>
                 ))}
-              </ul>
-            )}
-            {myPostings.length > 0 && (
-              <label className="rec-field">
-                <span>Dùng tiêu chí từ tin dạy của tôi</span>
-                <select value={usePostingId} onChange={(event) => setUsePostingId(event.target.value)}>
-                  <option value="">Không dùng</option>
-                  {myPostings.map((posting) => (
-                    <option key={posting.id} value={posting.id}>
-                      {posting.title || posting.subjectName || 'Tin dạy'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div className="rec-field tutor-smart-grades">
-              <span>Thêm lớp cho gợi ý {mark('gradeIds')}</span>
-              <details className="rec-tag-dropdown tutor-grade-dropdown">
-                <summary>
-                  {filters.gradeIds?.length
-                    ? grades
-                        .filter((grade) => filters.gradeIds?.includes(grade.id))
-                        .map((grade) => grade.name)
-                        .join(', ')
-                    : 'Chọn thêm lớp'}
-                </summary>
-                <div className="rec-tag-options">
-                  {grades.map((grade) => (
-                    <label key={grade.id}>
-                      <input
-                        type="checkbox"
-                        checked={(filters.gradeIds ?? []).includes(grade.id)}
-                        onChange={() => toggleGrade(grade.id)}
-                      />
-                      {grade.name}
-                    </label>
-                  ))}
-                </div>
-              </details>
-            </div>
-            <div className="rec-field">
-              <span>Đối tượng muốn dạy {mark('targetSegmentCodes')}</span>
-              <TagChips
-                tags={segmentTags}
-                value={filters.targetSegmentCodes ?? []}
-                onChange={(codes) => change({ targetSegmentCodes: codes.length ? codes : undefined })}
+              </select>
+            </label>
+          )}
+          <div className="rec-field rec-price">
+            <span>Học phí mỗi buổi {mark('expectedPrice')}</span>
+            <div className="rec-row">
+              <input
+                type="number"
+                min={0}
+                placeholder="Từ"
+                aria-label="Học phí tối thiểu"
+                value={budget.min}
+                onChange={(event) => {
+                  setBudget({ ...budget, min: event.target.value });
+                  change({ expectedPrice: undefined });
+                }}
+              />
+              <input
+                type="number"
+                min={0}
+                placeholder="Đến"
+                aria-label="Học phí tối đa"
+                value={budget.max}
+                onChange={(event) => {
+                  setBudget({ ...budget, max: event.target.value });
+                  change({ expectedPrice: undefined });
+                }}
               />
             </div>
           </div>
-        }
-      />
+          <label className="rec-field rec-topic">
+            <span>Từ khóa</span>
+            <input
+              type="search"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="Tìm theo tên, môn học hoặc lớp"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                if (!busy) void runRegular();
+              }}
+            />
+          </label>
+          <div className="rec-field rec-topic">
+            <span>Đối tượng muốn dạy {mark('targetSegmentCodes')}</span>
+            <TagChips
+              tags={segmentTags}
+              value={filters.targetSegmentCodes ?? []}
+              onChange={(codes) => change({ targetSegmentCodes: codes.length ? codes : undefined })}
+              emptyControlLabel="Đối tượng muốn dạy"
+            />
+          </div>
+          <div className="rec-field rec-schedule">
+            <span>Lịch mong muốn {mark('availabilities')}</span>
+            <AvailabilityEditor
+              value={slots}
+              showHeaders
+              onChange={(next) => change({ availabilities: next.length ? next : undefined })}
+            />
+          </div>
+        </div>
+
+        <div
+          className="rec-ai-input"
+          id={`${filterTabsId}-description-panel`}
+          role="tabpanel"
+          aria-labelledby={`${filterTabsId}-description-tab`}
+          hidden={!isDescriptionSearch}
+        >
+          <label className="rec-field rec-description">
+            <span>Mô tả nhanh bằng một câu</span>
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={sentence}
+              disabled={isParsing}
+              onChange={(event) => setSentence(event.target.value)}
+              placeholder="Ví dụ: Dạy Toán lớp 8, 9 trực tuyến, tối thứ 2 và 4"
+            />
+          </label>
+          {notes.length > 0 && (
+            <ul className="rec-notes">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rec-actions">
+          <button className="tutor-button secondary" type="button" disabled={busy} onClick={clearAll}>
+            Xoá bộ lọc
+          </button>
+          <button className="tutor-button rec-smart-search-button" type="submit" disabled={busy}>
+            {isSearching || isParsing ? 'Đang gợi ý…' : 'Gợi ý thông minh'}
+          </button>
+        </div>
+      </form>
       {error && (
         <div className="tutor-error" role="alert">
           {error}
@@ -413,7 +560,7 @@ export function TutorStudentRecommendationsPage() {
           <div className="rec-toolbar">
             <strong>
               {result && result.needsInput.length === 0
-                ? `Gợi ý thông minh – ${result.totalElements} học viên phù hợp`
+                ? `Gợi ý thông minh – ${result.totalElements} yêu cầu phù hợp`
                 : 'Gợi ý thông minh'}
             </strong>
           </div>
@@ -431,7 +578,7 @@ export function TutorStudentRecommendationsPage() {
 
           {!result && !isSearching && !notVerified && !error && (
             <div className="tutor-empty">
-              <h3>Chọn môn và lớp rồi bấm “Tìm học viên phù hợp”</h3>
+              <h3>Chọn môn và lớp rồi bấm “Gợi ý thông minh”</h3>
             </div>
           )}
 
@@ -460,7 +607,7 @@ export function TutorStudentRecommendationsPage() {
                       <button
                         className="tutor-button secondary"
                         type="button"
-                        disabled={isSearching}
+                        disabled={busy}
                         onClick={() => applyRelaxation(relaxation)}
                       >
                         Áp dụng
@@ -488,7 +635,7 @@ export function TutorStudentRecommendationsPage() {
                       </span>
                     </div>
                     <button className="rec-title rec-title-button" type="button" onClick={() => open(item)}>
-                      {item.title || 'Tin tìm gia sư'}
+                      {item.title || 'Yêu cầu tìm gia sư'}
                     </button>
                     {item.learningGoals && <p className="rec-hint">{item.learningGoals}</p>}
                     <div className="rec-facts">
@@ -506,7 +653,7 @@ export function TutorStudentRecommendationsPage() {
                     {item.caution && <p className="rec-caution">{item.caution}</p>}
                     <div className="rec-card-actions">
                       <button className="rec-link" type="button" onClick={() => open(item)}>
-                        Xem chi tiết tin
+                        Xem chi tiết yêu cầu
                       </button>
                       <button className="rec-link" type="button" onClick={() => dismiss(item)}>
                         Không quan tâm
@@ -529,7 +676,7 @@ export function TutorStudentRecommendationsPage() {
 
               {!visible.length && (
                 <div className="tutor-empty">
-                  <h3>Chưa có học viên nào khớp các tiêu chí này</h3>
+                  <h3>Chưa có yêu cầu nào khớp các tiêu chí này</h3>
                 </div>
               )}
 
@@ -551,6 +698,11 @@ export function TutorStudentRecommendationsPage() {
       )}
     </section>
   );
+}
+
+function budgetFromPrice(price?: number | null) {
+  const value = price === null || price === undefined ? '' : String(price);
+  return { min: value, max: value };
 }
 
 function priceText(range: StudentRecommendationItem['priceRange']) {

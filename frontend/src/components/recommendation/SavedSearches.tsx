@@ -43,6 +43,7 @@ export function SavedSearchControls({
   variant
 }: SavedSearchControlsProps) {
   const button = variant === 'tutor' ? 'tutor-button' : 'student-button';
+  const notificationSubject = direction === 'STUDENT_TO_TUTOR' ? 'yêu cầu mới' : 'tin mới';
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   /** Bumped after every change, to load the list again. */
   const [revision, setRevision] = useState(0);
@@ -207,7 +208,7 @@ export function SavedSearchControls({
                     >
                       {search.name || 'Tìm kiếm không tên'}
                     </button>
-                    <label className="rec-saved-notify" title="Báo cho tôi khi có tin mới rất phù hợp">
+                    <label className="rec-saved-notify" title={`Báo cho tôi khi có ${notificationSubject} rất phù hợp`}>
                       <input
                         type="checkbox"
                         checked={search.notifyEnabled}
@@ -219,7 +220,7 @@ export function SavedSearchControls({
                           )
                         }
                       />
-                      Báo tin mới
+                      Báo {notificationSubject}
                     </label>
                     <span className="rec-saved-actions">
                       <button

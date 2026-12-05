@@ -45,8 +45,8 @@ export function FavoriteTutorResults() {
   return (
     <section className="tutor-marketplace" aria-label="Gia sư đã quan tâm">
       <div className="tutor-section-heading">
-        <h2>Tin dạy đã quan tâm</h2>
-        <span className="tutor-count">{visibleRequests.length} tin dạy</span>
+        <h2>Yêu cầu đã quan tâm</h2>
+        <span className="tutor-count">{visibleRequests.length} yêu cầu</span>
       </div>
       {error && (
         <div className="tutor-error" role="alert">
@@ -79,7 +79,7 @@ export function FavoriteTutorResults() {
         </div>
       ) : (
         <div className="tutor-empty">
-          <h3>{query.data?.savedCount ? 'Hiện không có tin dạy còn mở' : 'Chưa có tin dạy đã quan tâm'}</h3>
+          <h3>{query.data?.savedCount ? 'Hiện không có yêu cầu nào còn mở' : 'Chưa có yêu cầu đã quan tâm'}</h3>
           <p>
             {query.data?.savedCount
               ? 'Các lượt quan tâm vẫn được lưu để cải thiện gợi ý gia sư.'
