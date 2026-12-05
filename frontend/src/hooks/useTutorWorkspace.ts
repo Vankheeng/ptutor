@@ -1,15 +1,13 @@
 import { useCallback } from 'react';
 import { useResource } from './useResource';
-import type { PageResponse } from '../services/studentApi';
+import { getContracts, type PageResponse } from '../services/studentApi';
+import { collectDashboardPages, loadDashboardContracts } from '../pages/student/studentDashboardData';
 import {
   filterTutorCertificates,
-  getTutorContracts,
   getTutorContractLessons,
   getTutorProfile,
   getTutorProposals,
   type TutorCertificate,
-  type TutorContract,
-  type TutorLesson,
   type TutorProfile,
   type TutorTeachingProposal
 } from '../services/tutorApi';
@@ -40,30 +38,22 @@ export function useTutorProposalsPage(status: TutorTeachingProposal['status'] | 
   return useResource<PageResponse<TutorTeachingProposal>>(load, revision);
 }
 
-export interface TutorDashboardData {
-  contracts: TutorContract[];
-  upcomingLessons: TutorLesson[];
-}
-
 export function useTutorDashboard(revision = 0) {
-  const load = useCallback(async (signal: AbortSignal): Promise<TutorDashboardData> => {
-    const page = await getTutorContracts(signal);
-    const contracts = page.content;
-    const active = contracts.filter((contract) => contract.status === 'ACTIVE');
-    const lessonsByContract = await Promise.all(active.map((contract) => getTutorContractLessons(contract.id, signal)));
-    const start = localDateString(new Date());
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + 6);
-    const end = localDateString(endDate);
-    const upcomingLessons = lessonsByContract
-      .flatMap((lessonPage) => lessonPage.content)
-      .filter((lesson) => lesson.status === 'SCHEDULED' && lesson.date >= start && lesson.date <= end)
-      .sort((left, right) => `${left.date}T${left.startTime}`.localeCompare(`${right.date}T${right.startTime}`));
-    return { contracts, upcomingLessons };
-  }, []);
-  return useResource<TutorDashboardData>(load, revision);
-}
-
-function localDateString(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const loadContracts = useCallback(
+    (signal: AbortSignal) => collectDashboardPages((page) => getContracts(undefined, page, 100, signal), signal),
+    []
+  );
+  const contracts = useResource(loadContracts);
+  const loadLessons = useCallback(
+    (signal: AbortSignal) =>
+      contracts.data
+        ? loadDashboardContracts(
+            contracts.data.filter((contract) => contract.status !== 'PENDING'),
+            (id) => collectDashboardPages((page) => getTutorContractLessons(id, signal, page), signal),
+            signal
+          )
+        : Promise.resolve(null),
+    [contracts.data]
+  );
+  return { contracts, lessons: useResource(loadLessons, revision) };
 }

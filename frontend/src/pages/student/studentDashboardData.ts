@@ -65,11 +65,13 @@ export function dashboardWindow(now: Date) {
   return { today: dashboardDateKey(now), endExclusive: dashboardDateKey(addDays(now, 7)) };
 }
 
-export function isStudied(lesson: ContractLesson) {
+type DashboardLesson = Pick<ContractLesson, 'status' | 'date'>;
+
+export function isStudied(lesson: DashboardLesson) {
   return lesson.status === 'CONFIRMED' || lesson.status === 'COMPLETED';
 }
 
-export function dashboardWeeks(lessons: ContractLesson[], now: Date, count: 4 | 8 | 12) {
+export function dashboardWeeks(lessons: DashboardLesson[], now: Date, count: 4 | 8 | 12) {
   const monday = addDays(now, -((now.getDay() + 6) % 7));
   return Array.from({ length: count }, (_, index) => {
     const first = dashboardDateKey(addDays(monday, (index - count + 1) * 7));
@@ -82,7 +84,11 @@ export function dashboardWeeks(lessons: ContractLesson[], now: Date, count: 4 | 
   });
 }
 
-export function isUpcoming(lesson: ContractLesson, now: Date, endExclusive: string) {
+export function isUpcoming(
+  lesson: DashboardLesson & Pick<ContractLesson, 'startTime'>,
+  now: Date,
+  endExclusive: string
+) {
   return (
     lesson.status !== 'CANCELLED' &&
     lesson.status !== 'COMPLETED' &&
@@ -104,7 +110,7 @@ export function isInstallmentDueSoon(installment: Installment, today: string, en
   return status === 'PENDING' && !!dueDate && dueDate >= today && dueDate < endExclusive;
 }
 
-export function dashboardProgress(lessons: ContractLesson[], planned: number | null | undefined) {
+export function dashboardProgress(lessons: DashboardLesson[], planned: number | null | undefined) {
   const studied = lessons.filter(isStudied).length;
   return {
     studied,

@@ -278,8 +278,8 @@ export function getTutorContracts(signal?: AbortSignal) {
   return get<PageResponse<TutorContract>>('/api/v1/users/me/contracts?page=0&size=100', { signal });
 }
 
-export function getTutorContractLessons(contractId: string, signal?: AbortSignal) {
-  return get<PageResponse<TutorLesson>>(`/api/v1/tutors/me/contracts/${contractId}/lessons?page=0&size=100`, {
+export function getTutorContractLessons(contractId: string, signal?: AbortSignal, page = 0) {
+  return get<PageResponse<TutorLesson>>(`/api/v1/tutors/me/contracts/${contractId}/lessons?page=${page}&size=100`, {
     signal
   });
 }

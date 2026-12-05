@@ -1,4 +1,4 @@
-.student-learning-dashboard {
+:is(.student-learning-dashboard, .tutor-teaching-dashboard) {
   --sld-ink: #232036;
   --sld-muted: #625973;
   --sld-border: #e9e6f0;
@@ -10,18 +10,19 @@
   color: var(--sld-ink);
 }
 
-.student-content:has(> .student-learning-dashboard) {
+.student-content:has(> .student-learning-dashboard),
+.tutor-content:has(> .tutor-teaching-dashboard) {
   background: #f6f5fa;
 }
 
-.student-learning-dashboard :is(h1, h2, p, ul) {
+:is(.student-learning-dashboard, .tutor-teaching-dashboard) :is(h1, h2, p, ul) {
   margin: 0;
 }
-.student-learning-dashboard h2 {
+:is(.student-learning-dashboard, .tutor-teaching-dashboard) h2 {
   font-size: 18px;
   line-height: 1.35;
 }
-.student-learning-dashboard a:hover {
+:is(.student-learning-dashboard, .tutor-teaching-dashboard) a:hover {
   text-decoration: underline;
 }
 
@@ -53,7 +54,7 @@
   font-size: 11px;
   font-weight: 750;
 }
-.student-learning-dashboard .sld-banner h1 {
+:is(.student-learning-dashboard, .tutor-teaching-dashboard) .sld-banner h1 {
   align-self: center;
   margin-top: 5px;
   font-size: clamp(24px, 3vw, 34px);
@@ -301,6 +302,16 @@
   font-size: 12px;
   font-weight: 750;
   text-decoration: none;
+}
+.tutor-teaching-dashboard button.sld-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.tutor-teaching-dashboard button.sld-link:hover {
+  text-decoration: underline;
 }
 .sld-date {
   display: grid;
