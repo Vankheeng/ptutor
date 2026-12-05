@@ -14,7 +14,10 @@ FROM eclipse-temurin:21-jre
 ENV TZ=Asia/Ho_Chi_Minh \
     JAVA_TOOL_OPTIONS="-Duser.timezone=Asia/Ho_Chi_Minh" \
     SPRING_PROFILES_ACTIVE=prod
-RUN useradd --system --uid 10001 ptutor
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 ptutor
 USER ptutor
 COPY --from=build /app.jar /app/app.jar
 EXPOSE 8080
