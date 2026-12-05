@@ -1,0 +1,36 @@
+.student-received-offers-table :is(.student-received-offers-date, .student-received-offers-actions) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.student-received-offers-table .tutor-proposal-row-actions,
+.student-received-offers-table .offer-action-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-received-offers-table .tutor-proposal-row-actions {
+  min-width: 0;
+}
+
+.student-received-offers-table .tutor-proposal-row-actions button {
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+
+.student-received-offers-table .offer-action-buttons .offer-reject-button {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.student-received-offers-table .offer-action-buttons .offer-reject-button:hover:not(:disabled) {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
