@@ -1,6 +1,5 @@
 .teaching-detail-top-actions { display:flex; justify-content:space-between; gap:10px; margin:0 0 14px; }
 .teaching-detail-actions-right { display:flex; align-items:center; gap:8px; }
-.teaching-detail-layout { align-items:start; }
 .teaching-detail-info h1 { margin:0 0 18px; color:#252a3d; font-size:20px; }
 .teaching-detail-info dl { display:grid; gap:0; margin:0; }
 .teaching-detail-info dl > div { display:grid; grid-template-columns:minmax(105px,.75fr) minmax(0,1.4fr); gap:14px; padding:12px 0; border-bottom:1px solid #f0f1f5; font-size:11px; }
