@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 export type IconName =
   | 'search'
+  | 'heart'
   | 'location'
   | 'arrow'
   | 'check'
@@ -35,6 +36,7 @@ interface IconProps {
 }
 
 const paths: Record<IconName, ReactNode> = {
+  heart: <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />,
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

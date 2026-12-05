@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/useAuth';
 import { AreaPicker } from '../../components/recommendation/AreaPicker';
 import { AvailabilityEditor } from '../../components/recommendation/AvailabilityEditor';
 import { SavedSearchControls } from '../../components/recommendation/SavedSearches';
@@ -42,7 +43,6 @@ import { formatCurrency, getInitials } from '../../utils/formatters';
 import { tutorScheduleLabel } from '../../utils/tutorDisplay';
 import { formatDate, learningModeLabel } from '../../components/student/studentApplicationUtils';
 import { StudentApplicationForm, type StudentApplicationFormValues } from '../../components/student/StudentApplicationForm';
-import { FavoriteTutorResults } from '../../components/student/FavoriteTutorResults';
 
 const PAGE_SIZE = 20;
 const MODES: { value: ModePreference; label: string }[] = [
@@ -52,9 +52,35 @@ const MODES: { value: ModePreference; label: string }[] = [
 ];
 const NEEDS_INPUT: Record<string, string> = { subjectId: 'môn học', gradeId: 'lớp' };
 
+interface SearchSnapshot {
+  filters: TutorSearchFilters;
+  showAdvanced: boolean;
+  useRequestId: string;
+  sentence: string;
+  parsedSentence: string | null;
+  fromSentence: string[];
+  notes: string[];
+  result: TutorRecommendationResponse | null;
+  items: TutorRecommendationItem[];
+  requestDetails: Record<string, TeachingRequest | null>;
+  pagesLoaded: number;
+  allLoaded: boolean;
+  viewed: string[];
+  hasNewSignal: boolean;
+}
+
+// Giữ kết quả trong tab khi chuyển sang trang tin đã quan tâm rồi quay lại.
+const searchSnapshots = new Map<string, SearchSnapshot>();
+
 /** "Gợi ý cho bạn": tutors ranked for this student. The filters are the input; the sentence only fills them. */
 export function StudentTutorRecommendations() {
+  const { user } = useAuth();
+  return <StudentTutorRecommendationsForUser key={user?.userId} userId={user?.userId ?? ''} />;
+}
+
+function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   const navigate = useNavigate();
+  const [snapshot] = useState(() => searchSnapshots.get(userId));
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [styleTags, setStyleTags] = useState<RecommendationTag[]>([]);
@@ -63,29 +89,28 @@ export function StudentTutorRecommendations() {
   const [myRequests, setMyRequests] = useState<StudyingRequest[]>([]);
   const [homeProvinceId, setHomeProvinceId] = useState<string | null>(null);
 
-  const [filters, setFilters] = useState<TutorSearchFilters>({});
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showFavorites, setShowFavorites] = useState(false);
+  const [filters, setFilters] = useState<TutorSearchFilters>(snapshot?.filters ?? {});
+  const [showAdvanced, setShowAdvanced] = useState(snapshot?.showAdvanced ?? false);
   const searchSequence = useRef(0);
-  const [useRequestId, setUseRequestId] = useState('');
-  const [sentence, setSentence] = useState('');
+  const [useRequestId, setUseRequestId] = useState(snapshot?.useRequestId ?? '');
+  const [sentence, setSentence] = useState(snapshot?.sentence ?? '');
   /** The sentence the current filters came from; sent along so the search also uses its meaning. */
-  const [parsedSentence, setParsedSentence] = useState<string | null>(null);
-  const [fromSentence, setFromSentence] = useState<Set<string>>(new Set());
-  const [notes, setNotes] = useState<string[]>([]);
+  const [parsedSentence, setParsedSentence] = useState<string | null>(snapshot?.parsedSentence ?? null);
+  const [fromSentence, setFromSentence] = useState<Set<string>>(() => new Set(snapshot?.fromSentence ?? []));
+  const [notes, setNotes] = useState<string[]>(snapshot?.notes ?? []);
   const [isParsing, setIsParsing] = useState(false);
 
-  const [result, setResult] = useState<TutorRecommendationResponse | null>(null);
-  const [items, setItems] = useState<TutorRecommendationItem[]>([]);
-  const [requestDetails, setRequestDetails] = useState<Record<string, TeachingRequest | null>>({});
-  const requestedDetails = useRef(new Set<string>());
-  const [pagesLoaded, setPagesLoaded] = useState(0);
-  const [allLoaded, setAllLoaded] = useState(false);
+  const [result, setResult] = useState<TutorRecommendationResponse | null>(snapshot?.result ?? null);
+  const [items, setItems] = useState<TutorRecommendationItem[]>(snapshot?.items ?? []);
+  const [requestDetails, setRequestDetails] = useState<Record<string, TeachingRequest | null>>(snapshot?.requestDetails ?? {});
+  const requestedDetails = useRef(new Set(Object.keys(snapshot?.requestDetails ?? {})));
+  const [pagesLoaded, setPagesLoaded] = useState(snapshot?.pagesLoaded ?? 0);
+  const [allLoaded, setAllLoaded] = useState(snapshot?.allLoaded ?? false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [pendingInterest, setPendingInterest] = useState<Set<string>>(new Set());
-  const [viewed, setViewed] = useState<Set<string>>(new Set());
+  const [viewed, setViewed] = useState<Set<string>>(() => new Set(snapshot?.viewed ?? []));
   /** Something was opened or liked since the list was last ordered: the rest can be ordered better. */
-  const [hasNewSignal, setHasNewSignal] = useState(false);
+  const [hasNewSignal, setHasNewSignal] = useState(snapshot?.hasNewSignal ?? false);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [active, setActive] = useState<TutorRecommendationItem | null>(null);
@@ -93,6 +118,15 @@ export function StudentTutorRecommendations() {
   const [savingApplication, setSavingApplication] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!userId) return;
+    searchSnapshots.set(userId, {
+      filters, showAdvanced, useRequestId, sentence, parsedSentence, fromSentence: [...fromSentence], notes,
+      result, items, requestDetails, pagesLoaded, allLoaded, viewed: [...viewed], hasNewSignal
+    });
+  }, [userId, filters, showAdvanced, useRequestId, sentence, parsedSentence, fromSentence, notes,
+    result, items, requestDetails, pagesLoaded, allLoaded, viewed, hasNewSignal]);
 
   useEffect(() => {
     for (const item of items) {
@@ -165,7 +199,6 @@ export function StudentTutorRecommendations() {
   const run = useCallback(
     async (searchFilters: TutorSearchFilters, savedSearchId?: string, savedSentence?: string | null) => {
       const currentSearch = ++searchSequence.current;
-      setShowFavorites(false);
       setResult(null);
       setItems([]);
       setIsSearching(false);
@@ -380,16 +413,9 @@ export function StudentTutorRecommendations() {
         <div>
           <h1>Tìm kiếm gia sư</h1>
         </div>
-        <button
-          className={
-            showFavorites ? 'student-button rec-favorites-toggle is-active' : 'student-button rec-favorites-toggle'
-          }
-          type="button"
-          aria-pressed={showFavorites}
-          onClick={() => setShowFavorites((visible) => !visible)}
-        >
+        <Link className="student-button rec-favorites-toggle" to="/student/favorite-teaching-requests">
           <span aria-hidden="true">♥</span> Tin dạy đã quan tâm
-        </button>
+        </Link>
       </header>
       <form
         className="student-panel rec-filters"
@@ -597,7 +623,6 @@ export function StudentTutorRecommendations() {
               setSentence('');
               setUseRequestId('');
               setShowAdvanced(false);
-              setShowFavorites(false);
               searchSequence.current += 1;
               setIsSearching(false);
               setError('');
@@ -634,18 +659,6 @@ export function StudentTutorRecommendations() {
         </div>
       )}
 
-      {showFavorites && (
-        <FavoriteTutorResults
-          savedTutorCount={favorites.size}
-          onFavoritesChanged={() => {
-            void getFavoriteTeachingRequestIds()
-              .then((ids) => setFavorites(new Set(ids)))
-              .catch(() => undefined);
-          }}
-        />
-      )}
-
-      {!showFavorites && (
         <section className="rec-results" aria-live="polite">
           <div className="rec-section-title">
             <h2>Gợi ý gia sư phù hợp</h2>
@@ -863,7 +876,6 @@ export function StudentTutorRecommendations() {
             </>
           )}
         </section>
-      )}
       {active && requestDetails[active.teachingRequestId] &&
         createPortal(
           <StudentApplicationForm

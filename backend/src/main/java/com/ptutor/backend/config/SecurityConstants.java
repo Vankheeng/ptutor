@@ -35,6 +35,7 @@ public final class SecurityConstants {
     };
 
     public static final String[] PAYMENT_SELF_SERVICE_API = {
+            "/api/v1/users/me/posting-fees",
             "/api/v1/users/me/payments",
             "/api/v1/users/me/payments/**",
             "/api/v1/users/me/transactions",

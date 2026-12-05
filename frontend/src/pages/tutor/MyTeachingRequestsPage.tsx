@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMyTeachingRequests } from '../../hooks/useMyTeachingRequests';
+import { useResource } from '../../hooks/useResource';
 import { useTutorProfile } from '../../hooks/useTutorWorkspace';
 import {
   cancelMyTeachingRequest,
@@ -10,7 +11,7 @@ import {
   teachingRequestWalletErrorMessage,
   updateMyTeachingRequest,
   updateMyTeachingRequestStatus,
-  TEACHING_REQUEST_FEE_PER_STUDENT,
+  getPostingFees,
   type TeachingRequestInput
 } from '../../services/myTeachingRequestApi';
 import { getGrades } from '../../services/gradeApi';
@@ -35,6 +36,8 @@ export function MyTeachingRequestsPage() {
   const initialEditRequestRef = useRef(initialEditRequest);
   const { data, error, isLoading, reload } = useMyTeachingRequests();
   const profileQuery = useTutorProfile();
+  const feeQuery = useResource(getPostingFees);
+  const feePerStudent = feeQuery.data?.teachingRequestFeePerStudent;
   const canPublish = profileQuery.data?.profileStatus === 'VERIFIED';
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
@@ -177,7 +180,7 @@ export function MyTeachingRequestsPage() {
   const lastPageButton = Math.min(pageCount, activePage + 2);
   const goToPage = (nextPage: number) => setPagination({ filterKey, page: nextPage });
   const learnerCount = Math.max(0, Number(quantity) || 0);
-  const amountDue = subjectIds.length ? learnerCount * TEACHING_REQUEST_FEE_PER_STUDENT : 0;
+  const amountDue = subjectIds.length && feePerStudent !== undefined ? learnerCount * feePerStudent : null;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -565,9 +568,9 @@ export function MyTeachingRequestsPage() {
           )}
           {(!editing || editing.status === 'DRAFT') && (
             <div className="student-field-full common-payment-summary">
-              <strong>Số tiền cần thanh toán: {amountDue.toLocaleString('vi-VN')} VNĐ</strong>
+              <strong>Số tiền cần thanh toán: {amountDue === null ? 'Đang tải mức phí…' : `${amountDue.toLocaleString('vi-VN')} VNĐ`}</strong>
               <span>
-                {TEACHING_REQUEST_FEE_PER_STUDENT.toLocaleString('vi-VN')} VNĐ / 1 học viên × {learnerCount} học viên.
+                {feePerStudent === undefined ? 'Chưa tải được mức phí hiện tại.' : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${learnerCount} học viên.`}
               </span>
               <span>
                 Phí đăng bài không được hoàn lại sau khi thanh toán. Yêu cầu có môn học chưa có trong danh mục sẽ chờ
@@ -616,7 +619,7 @@ export function MyTeachingRequestsPage() {
                     className="student-button draft"
                     name="submitAction"
                     value="pay"
-                    disabled={busy || !canPublish}
+                    disabled={busy || !canPublish || feePerStudent === undefined}
                   >
                     {busy ? 'Đang xử lý…' : 'Lưu và thanh toán'}
                   </button>
@@ -631,7 +634,7 @@ export function MyTeachingRequestsPage() {
                 <button className="student-button draft" name="submitAction" value="draft" disabled={busy}>
                   {busy ? 'Đang xử lý…' : 'Tạo bản nháp'}
                 </button>
-                <button className="student-button draft" name="submitAction" value="pay" disabled={busy || !canPublish}>
+                <button className="student-button draft" name="submitAction" value="pay" disabled={busy || !canPublish || feePerStudent === undefined}>
                   {busy ? 'Đang xử lý…' : 'Tạo và thanh toán'}
                 </button>
               </>

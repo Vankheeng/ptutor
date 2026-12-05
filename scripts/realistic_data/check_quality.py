@@ -10,6 +10,28 @@ import seed
 
 
 def main():
+    demo_rows, demo_users = seed.demo_fixture()
+    coverage_rows = seed.demo_studying_coverage()
+    assert len(demo_users) == 4
+    assert sum("INSERT INTO teaching_requests " in row for row in demo_rows) == 14 * 12
+    assert sum("INSERT INTO studying_requests " in row for row in coverage_rows) == 14 * 12
+    history_rows = seed.demo_learning_history()
+    assert sum("INSERT INTO contracts " in row for row in history_rows) == 4
+    assert sum("INSERT INTO lessons " in row for row in history_rows) == 18
+    assert sum("INSERT INTO payments " in row for row in history_rows) == 10
+    assert sum("INSERT INTO reviews " in row for row in history_rows) == 2
+    for subject in seed.DEMO_TOPICS:
+        for grade in range(6, 13):
+            for teaching in (True, False):
+                texts = [seed.demo_post_text(subject, grade, variant,
+                         "ONLINE" if variant % 2 == 0 else "OFFLINE", teaching)
+                         for variant in range(12)]
+                assert len({title for title, _ in texts}) == 12, (subject, grade, teaching, "title")
+                assert len({description for _, description in texts}) == 12, (subject, grade, teaching, "description")
+            owners = [seed.demo_teaching_owner(subject, grade, variant)[0] for variant in range(12)]
+            assert len(set(owners)) >= 8, (subject, grade, "teaching owners")
+            demo_owner = seed.uid("demo-profile", "math" if subject == "Toán" else "english")
+            assert owners.count(demo_owner) == 2, (subject, grade, "demo tutor concentration")
     data = json.loads(Path(__file__).with_name("narratives.json").read_text(encoding="utf-8"))
     records = corpus_spec.contexts()
     assert set(data) == {record["id"] for record in records}, "narrative coverage is incomplete"

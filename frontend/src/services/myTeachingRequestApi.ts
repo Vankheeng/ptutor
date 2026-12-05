@@ -2,7 +2,13 @@ import { ApiError, get, patch, post, put } from './httpClient';
 import type { TeachingRequest } from '../types/api';
 import type { ContractTerms, PaymentInitiation, ScheduleConflictCheckResponse } from './studentApi';
 
-export const TEACHING_REQUEST_FEE_PER_STUDENT = 50_000;
+export interface PostingFees {
+  studyingRequestFee: number;
+  teachingRequestFeePerStudent: number;
+}
+
+export const getPostingFees = (signal?: AbortSignal) =>
+  get<PostingFees>('/api/v1/users/me/posting-fees', { signal });
 
 export interface TeachingRequestInput {
   subjectId?: string;

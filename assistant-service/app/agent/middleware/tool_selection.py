@@ -46,6 +46,12 @@ def is_personal_question(text: str) -> bool:
     return any(re.search(pattern, target) for pattern in patterns)
 
 
+def is_posting_fee_question(text: str) -> bool:
+    normalized = strip_accents(unicodedata.normalize("NFC", text).lower())
+    return bool(re.search(r"\b(phi|gia|mat bao nhieu|ton bao nhieu)\b", normalized)
+                and re.search(r"\b(dang tin|dang bai|tin tim gia su|tin nhan day)\b", normalized))
+
+
 class ToolSelectionMiddleware(Middleware):
     name = "tool_selection"
 
@@ -57,6 +63,11 @@ class ToolSelectionMiddleware(Middleware):
         if state.budget.tool_calls >= state.budget.max_tool_calls:
             return request  # LoopGuard sẽ bỏ hết tool; không cần chọn
         question = state.query
+        if is_posting_fee_question(question):
+            fee_tool = self._registry.get("get_posting_fees")
+            request.tools = ([ToolSpec(fee_tool.name, fee_tool.description, fee_tool.parameters_schema())]
+                             if fee_tool and not any(call.call.name == fee_tool.name for call in state.tool_calls) else [])
+            return request
         if not is_personal_question(question) and not state.session_state.focus and not state.tool_calls:
             request.tools = []
             return request

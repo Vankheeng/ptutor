@@ -10,8 +10,11 @@ export function useResource<T>(load: ResourceLoader<T>, refreshKey?: unknown): A
     const controller = new AbortController();
 
     load(controller.signal)
-      .then((data) => setState({ data, error: null, isLoading: false }))
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ data, error: null, isLoading: false });
+      })
       .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
         if ((error instanceof DOMException || error instanceof Error) && error.name === 'AbortError') return;
         setState({
           data: null,

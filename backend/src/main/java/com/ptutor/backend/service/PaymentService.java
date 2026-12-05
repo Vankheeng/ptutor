@@ -103,6 +103,10 @@ public class PaymentService {
         return requirePositiveFee(studyingRequestFee, "studying request");
     }
 
+    public BigDecimal getTeachingRequestFeePerStudent() {
+        return requirePositiveFee(teachingRequestFee, "teaching request");
+    }
+
     @Transactional
     public PaymentInitiationResponse createWalletTopUp(
             UUID userId, WalletTopUpRequest request, String clientIp) {

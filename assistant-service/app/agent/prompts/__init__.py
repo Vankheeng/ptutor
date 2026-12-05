@@ -10,7 +10,7 @@ from functools import cache
 from pathlib import Path
 
 PROMPT_DIR = Path(__file__).resolve().parent
-PROMPT_VERSIONS = {"actor": "actor_v1", "verifier": "verifier_v1", "rewrite": "rewrite_v1"}
+PROMPT_VERSIONS = {"actor": "actor_v3", "verifier": "verifier_v1", "rewrite": "rewrite_v1"}
 
 
 @cache

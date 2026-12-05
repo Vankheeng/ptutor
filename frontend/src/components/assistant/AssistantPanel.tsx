@@ -10,6 +10,13 @@ import { SuggestionChips } from './SuggestionChips';
 import { supportSourceFor, type SupportSource } from './supportSource';
 
 const MAX_CHARS = 1000;
+const WAITING_MESSAGES = [
+  'Mình nhận được câu hỏi của bạn rồi nè ✨',
+  'Để mình tìm thông tin giúp bạn nhé 🔎',
+  'Mình đang sắp xếp câu trả lời cho dễ hiểu đây 💡',
+  'Chờ mình thêm một chút xíu nha, sắp xong rồi 🌷'
+];
+const WAITING_INTERVAL_MS = 5000;
 
 interface Props {
   roleLabel: string;
@@ -28,12 +35,24 @@ export function AssistantPanel(props: Props) {
   const { items, pending, suggestions, suggestNew, onSend } = props;
   const [draft, setDraft] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [waitingStep, setWaitingStep] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(() => {
+      setWaitingStep((step) => Math.min(step + 1, WAITING_MESSAGES.length - 1));
+    }, WAITING_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+      setWaitingStep(0);
+    };
+  }, [pending]);
+
+  useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [items, pending]);
+  }, [items, pending, waitingStep]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -108,7 +127,7 @@ export function AssistantPanel(props: Props) {
               {item.notice && <small className="assistant-notice">{item.notice}</small>}
               <MessageBubble text={item.text} citations={item.citations} />
               {item.grounded === 'PARTIAL' && (
-                <small className="assistant-notice">Một phần câu hỏi chưa có thông tin chính thức</small>
+                <small className="assistant-notice">Một phần câu trả lời chưa được xác minh từ tài liệu chính thức.</small>
               )}
               {item.actions && <ActionButtons actions={item.actions} />}
               {item.intent === 'OUT_OF_SCOPE' && <SuggestionChips suggestions={suggestions} onPick={onSend} />}
@@ -133,8 +152,9 @@ export function AssistantPanel(props: Props) {
           );
         })}
         {pending && (
-          <div className="assistant-message assistant pending" aria-live="polite">
-            đang soạn…
+          <div key={waitingStep} className="assistant-message assistant pending" aria-live="polite">
+            <span className="assistant-pending-text">{WAITING_MESSAGES[waitingStep]}</span>
+            <span className="assistant-pending-dots" aria-hidden="true"><i /><i /><i /></span>
           </div>
         )}
         {suggestNew && (

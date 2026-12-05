@@ -102,6 +102,8 @@ def test_number_citations_orders_by_first_appearance_and_dedupes():
     text, citations = number_citations("A [D3]. B [D1] [D1]. C [D3].", sections, ["D3", "D2"])
     assert text == "A [1]. B [2]. C [1]."
     assert [citation.docKey for citation in citations] == ["k3", "k1", "k2"]
+    deduped, _ = number_citations("Bước một [D1]. [D1]", sections, ["D1"])
+    assert deduped == "Bước một [1]."
 
 
 def test_parse_accepts_code_fence_and_rejects_bad_intent():

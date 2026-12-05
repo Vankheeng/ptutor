@@ -30,6 +30,7 @@ import { OfferDetailPage } from './pages/student/OfferDetailPage';
 import { StudentStudyingRequestCreatePage } from './pages/student/StudentStudyingRequestCreatePage';
 import { StudentStudyingRequestEditPage } from './pages/student/StudentStudyingRequestEditPage';
 import { StudentTeachingRequestsPage } from './pages/student/StudentTeachingRequestsPage';
+import { StudentFavoriteTeachingRequestsPage } from './pages/student/StudentFavoriteTeachingRequestsPage';
 import { StudentTeachingRequestDetailPage } from './pages/student/StudentTeachingRequestDetailPage';
 import { StudentApplicationsPage } from './pages/student/StudentApplicationsPage';
 import { StudentApplicationDetailPage } from './pages/student/StudentApplicationDetailPage';
@@ -365,6 +366,7 @@ export default function App() {
                   <Route path="studying-requests/:requestId" element={<StudentStudyingRequestDetailPage />} />
                   <Route path="studying-requests/:requestId/edit" element={<StudentStudyingRequestEditPage />} />
                   <Route path="teaching-requests" element={<StudentTeachingRequestsPage />} />
+                  <Route path="favorite-teaching-requests" element={<StudentFavoriteTeachingRequestsPage />} />
                   <Route path="tutor-recommendations" element={<Navigate to="/student/teaching-requests" replace />} />
                   <Route path="teaching-requests/:requestId" element={<StudentTeachingRequestDetailPage />} />
                   <Route path="applications" element={<StudentApplicationsPage />} />
