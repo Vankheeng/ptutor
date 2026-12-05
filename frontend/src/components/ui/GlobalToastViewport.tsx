@@ -34,7 +34,7 @@ export function GlobalToastViewport() {
       frame = 0;
       document.querySelectorAll<HTMLElement>('[role="alert"], [role="status"]').forEach((element) => {
         if (
-          element.closest('.global-toast-viewport') ||
+          element.closest('.global-toast-viewport, .assistant-panel') ||
           element.matches('.tutor-review-pending, .tutor-lesson-edit-error')
         )
           return;

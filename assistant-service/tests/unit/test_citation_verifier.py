@@ -6,10 +6,13 @@ import uuid
 import pytest
 
 from app.agent.harness import build_runner
-from app.agent.middleware.route_guard import route_allowed
+from app.agent.middleware.route_guard import RouteGuardMiddleware, route_allowed
+from app.agent.output_schema import parse_actor_output
 from app.agent.state import Caller, FocusItem, SessionState, TurnState
 from app.agent.verification import Verdict, claim_matches_tool_data, normalize_for_evidence, normalize_verdict
 from app.kb.routes import RouteCatalog, load_routes_file
+from app.retrieval.expand import Section
+from app.retrieval.retriever import RetrievalResult
 from app.providers.llm import LlmError, LlmResponse, ScriptedLlm
 from tests.fakes import FIXED_NOW, ROUTES_FILE, make_services
 from tests.unit.test_answer_with_citations import actor_json
@@ -171,6 +174,79 @@ def test_actions_filtered_in_full_turn(settings):
                {"label": "Lạ", "route": "/student/contracts/99999999-9999-9999-9999-999999999999"}]
     result, _, _ = run(settings, ScriptedLlm([actor_json(actions=actions)]))
     assert [action["route"] for action in result.actions] == ["/student/wallet"]
+
+
+def test_howto_adds_link_from_cited_guide_when_model_omits_it():
+    routes = RouteCatalog(load_routes_file(ROUTES_FILE))
+    state = TurnState(caller=Caller(USER, "TUTOR"), question="Làm sao nộp chứng chỉ?", page_path="",
+                      now=FIXED_NOW)
+    state.output = parse_actor_output(actor_json(
+        intent="HOWTO", claims=[{"text": "Vào trang Chứng chỉ.", "source": "D1"}],
+        answer="Vào trang Chứng chỉ [D1].", actions=[]))
+    state.verification["grounded"] = "FULL"
+    state.retrieval = RetrievalResult(sections=[Section(
+        label="D1", doc_key="chung-chi-nop", title="Cách nộp chứng chỉ", heading_path="Cách nộp chứng chỉ",
+        anchor="", content="Vào trang Chứng chỉ.", token_count=5, routes=["/tutor/certificates"], type="guide")],
+        no_context=False)
+
+    RouteGuardMiddleware(routes).after_model(state, LlmResponse(content=""))
+
+    assert [(action.label, action.route) for action in state.output.actions] == [
+        ("Mở trang: Cách nộp chứng chỉ", "/tutor/certificates")]
+
+
+def test_certificate_answer_returns_navigation_action(settings):
+    settings.verifier_enabled = False
+    llm = ScriptedLlm([actor_json(
+        intent="HOWTO", claims=[{"text": "Gia sư vào trang Chứng chỉ.", "source": "D1"}],
+        answer="Vào trang Chứng chỉ [D1].", actions=[])])
+    services = make_services(settings, llm)
+    state = TurnState(caller=Caller(USER, "TUTOR"), question="Làm sao nộp chứng chỉ?", page_path="",
+                      now=FIXED_NOW)
+
+    result = build_runner(services).run(state)
+
+    assert result.grounded == "FULL"
+    assert result.actions == [{"label": "Mở trang: Nộp chứng chỉ", "route": "/tutor/certificates"}]
+
+
+def test_howto_uses_cited_guide_route_even_with_related_faq():
+    routes = RouteCatalog(load_routes_file(ROUTES_FILE))
+    state = TurnState(caller=Caller(USER, "TUTOR"), question="Tôi xem thu nhập gia sư ở đâu?", page_path="",
+                      now=FIXED_NOW)
+    state.output = parse_actor_output(actor_json(
+        intent="HOWTO", claims=[{"text": "Mở lịch sử giao dịch.", "source": "D1"},
+                                {"text": "Tiền dạy vào ví gia sư.", "source": "D2"}], actions=[]))
+    state.verification["grounded"] = "FULL"
+    state.retrieval = RetrievalResult(sections=[
+        Section(label="D1", doc_key="xem-thu-nhap-gia-su", title="Xem thu nhập gia sư ở đâu",
+                heading_path="Xem thu nhập gia sư ở đâu", anchor="", content="", token_count=5,
+                routes=["/tutor/wallet/transactions"], type="guide"),
+        Section(label="D2", doc_key="thu-nhap-gia-su", title="Gia sư nhận tiền dạy như thế nào",
+                heading_path="Gia sư nhận tiền dạy như thế nào", anchor="", content="", token_count=5,
+                routes=["/tutor/wallet"], type="faq")], no_context=False)
+
+    RouteGuardMiddleware(routes).after_model(state, LlmResponse(content=""))
+
+    assert [action.route for action in state.output.actions] == ["/tutor/wallet/transactions"]
+
+
+def test_howto_fallback_does_not_link_uncited_or_ambiguous_routes():
+    routes = RouteCatalog(load_routes_file(ROUTES_FILE))
+    state = TurnState(caller=Caller(USER, "TUTOR"), question="Làm sao nộp chứng chỉ?", page_path="",
+                      now=FIXED_NOW)
+    state.output = parse_actor_output(actor_json(
+        intent="HOWTO", claims=[{"text": "Vào trang Chứng chỉ.", "source": "D1"}], actions=[]))
+    state.verification["grounded"] = "FULL"
+    state.retrieval = RetrievalResult(sections=[Section(
+        label="D1", doc_key="chung-chi-nop", title="Cách nộp chứng chỉ", heading_path="Cách nộp chứng chỉ",
+        anchor="", content="", token_count=5, routes=["/tutor/certificates", "/tutor/profile"], type="guide"),
+        Section(label="D2", doc_key="other", title="Khác", heading_path="Khác", anchor="", content="",
+                token_count=1, routes=["/tutor/wallet"])], no_context=False)
+
+    RouteGuardMiddleware(routes).after_model(state, LlmResponse(content=""))
+
+    assert state.output.actions == []
 
 
 def test_focus_ids_allow_parameter_routes(settings):

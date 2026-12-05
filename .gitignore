@@ -50,6 +50,11 @@ l1-observations/
 /knowledge-base/_bao-cao-sinh-tai-lieu.md
 /knowledge-base/pdf/
 
+# Local translated learning materials and their Word2Vec document builders
+/*_vi.md
+/*_vi.docx
+/build_word2vec.*
+
 # Local Python environments and generated caches
 **/.venv/
 **/.pytest_cache/

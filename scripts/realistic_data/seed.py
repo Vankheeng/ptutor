@@ -392,6 +392,351 @@ def bank_holder(name):
     return "".join(c for c in unicodedata.normalize("NFD",name.replace("Đ","D")) if unicodedata.category(c)!="Mn").upper()
 
 
+DEMO_ACCOUNTS = (
+    ("tutor", "math", "Nguyễn Thị", "Minh Anh", "nguyenthiminhanh1996@gmail.com", 1996, "Cầu Giấy", "Toán", None),
+    ("tutor", "english", "Trần Quốc", "Bảo", "tranquocbao1994@gmail.com", 1994, "Yên Hoà", "Tiếng Anh", None),
+    ("student", "grade9", "Lê Gia", "Hân", "legiahan2011@gmail.com", 2011, "Cầu Giấy", None, 9),
+    ("student", "grade12", "Phạm Minh", "Khang", "phamminhkhang2008@gmail.com", 2008, "Yên Hoà", None, 12),
+)
+DEMO_PHONES = ("0986374251", "0917628435", "0869257143", "0935642817")
+DEMO_ADDRESSES = (
+    "Số 28, phố Trần Thái Tông, Cầu Giấy, Hà Nội",
+    "Số 34, phố Nguyễn Khang, Yên Hoà, Hà Nội",
+    "Số 16, phố Dịch Vọng Hậu, Cầu Giấy, Hà Nội",
+    "Số 53, phố Trung Hòa, Yên Hoà, Hà Nội",
+)
+DEMO_TOPICS = {
+    "Toán": {
+        6: "phân số và số nguyên", 7: "số hữu tỉ và tam giác", 8: "đa thức và phương trình bậc nhất",
+        9: "hàm số bậc nhất và ôn thi vào 10", 10: "mệnh đề và hàm số bậc hai",
+        11: "lượng giác và dãy số", 12: "khảo sát hàm số và xác suất",
+    },
+    "Tiếng Anh": {
+        6: "từ vựng và phát âm", 7: "thì cơ bản và nghe hiểu", 8: "ngữ pháp và đọc hiểu",
+        9: "đọc hiểu và ôn thi vào 10", 10: "viết đoạn văn và giao tiếp",
+        11: "viết luận và nghe hiểu", 12: "đọc hiểu và ôn thi tốt nghiệp THPT",
+    },
+}
+DEMO_ANGLES = (
+    ("kiểm tra kiến thức nền", "xác định lỗ hổng trước khi vào bài"),
+    ("bài tập từ dễ đến khó", "chia bài thành các mức vừa sức"),
+    ("sửa lỗi từng bước", "cho học sinh giải thích lại cách làm"),
+    ("luyện tốc độ làm bài", "theo dõi thời gian ở từng dạng câu hỏi"),
+    ("hệ thống công thức và quy tắc", "tóm tắt kiến thức bằng sơ đồ ngắn"),
+    ("thực hành theo chủ đề", "đổi ví dụ theo phần học sinh đang vướng"),
+    ("ôn tập cuối tuần", "ghi lại lỗi thường gặp để ôn lại"),
+    ("đọc và phân tích đề", "hướng dẫn tìm dữ kiện quan trọng"),
+    ("tự kiểm tra bài làm", "dạy cách đối chiếu đáp án và sửa sai"),
+    ("bài tập vận dụng", "liên hệ kiến thức với tình huống quen thuộc"),
+    ("luyện đề có phản hồi", "nhận xét cụ thể sau mỗi đề"),
+    ("chuẩn bị kiểm tra trên lớp", "lập kế hoạch ôn theo từng tuần"),
+)
+DEMO_TITLE_STYLES = (
+    "Nhận kèm {subject} lớp {grade}: {angle}",
+    "Cùng học {focus} lớp {grade} – {angle}",
+    "Gia sư {subject} lớp {grade}, tập trung {angle}",
+    "Luyện {angle} cho {subject} lớp {grade}",
+    "Dạy {subject} lớp {grade} theo hướng {angle}",
+    "Củng cố {focus} với {angle} – lớp {grade}",
+    "Học chắc {subject} lớp {grade} qua {angle}",
+    "Nhận dạy phần {focus}: {angle}, lớp {grade}",
+    "Ôn {subject} lớp {grade} bằng {angle}",
+    "Kèm riêng lớp {grade} môn {subject}: {angle}",
+    "Từ nền tảng đến vận dụng {subject} lớp {grade}: {angle}",
+    "Đồng hành môn {subject} lớp {grade} với {angle}",
+)
+
+
+def demo_post_text(subject, level, variant, mode, teaching):
+    focus = DEMO_TOPICS[subject][level]
+    angle, action = DEMO_ANGLES[variant]
+    style = DEMO_TITLE_STYLES[(variant + level + (0 if subject == "Toán" else 5)) % 12]
+    if teaching:
+        title = style.format(subject=subject, grade=level, focus=focus, angle=angle)
+        openings = (
+            f"Tôi bắt đầu từ {focus} và {action}.",
+            f"Với lớp {level}, mình ưu tiên {angle}; {action}.",
+            f"Buổi học {subject} sẽ đi từ {angle} đến {focus}; tôi {action}.",
+            f"Học sinh được thực hành {focus} ngay trong buổi; mình {action}.",
+        )
+        description = openings[variant % len(openings)] + (" Lịch học trực tuyến linh hoạt theo tuần."
+                                                          if mode == "ONLINE" else " Có thể học trực tiếp tại khu vực đã chọn.")
+    else:
+        title = f"Lớp {level} cần gia sư {subject}: {angle} ({'trực tuyến' if mode == 'ONLINE' else 'trực tiếp'})"
+        openings = (
+            f"Em đang vướng {focus}; mong thầy cô giúp {angle} và {action}.",
+            f"Gia đình muốn con học {subject} lớp {level} theo hướng {angle}, sau đó {action}.",
+            f"Phần {focus} con chưa tự tin. Em muốn {angle}; gia sư có thể {action}.",
+            f"Mục tiêu kỳ này là {angle} ở môn {subject}. Mong gia sư {action}.",
+        )
+        description = openings[variant % len(openings)]
+    return title, description
+
+
+def demo_teaching_owner(subject, level, variant):
+    """Keep two posts per grade on the demo tutor; spread the rest across relevant verified tutors."""
+    demo_key = "math" if subject == "Toán" else "english"
+    demo_home = "Cầu Giấy" if demo_key == "math" else "Yên Hoà"
+    if variant < 2:
+        return uid("demo-profile", demo_key), uid("demo-user", demo_key), demo_home, "Hà Nội"
+    candidates = []
+    for index in range(82):
+        if index % 17 == 0 or LEGACY_SUBJECTS[index % len(LEGACY_SUBJECTS)] != subject:
+            continue
+        focus_level = LEGACY_TOPICS[subject][
+            (index // len(LEGACY_SUBJECTS)) % len(LEGACY_TOPICS[subject])][0]
+        distance = abs(level - focus_level)
+        if distance <= 1:
+            candidates.append((distance, uid("tutor", index), uid("user", f"tutor-{index:03d}"),
+                               DISTRICTS[(index * 7) % len(DISTRICTS)], "Hà Nội"))
+    for _, ordinal, candidate_subject, base_level, (province, home) in expanded_personas("tutor"):
+        if candidate_subject != subject:
+            continue
+        taught = {post_level for _, post_level, _, _ in expanded_postings(
+            "tutor", ordinal, candidate_subject, base_level)}
+        distance = min(abs(level - taught_level) for taught_level in taught)
+        if distance <= 1:
+            candidates.append((distance, uid("expanded-tutor", ordinal),
+                               uid("user", f"expanded-tutor-{ordinal}"), home, province))
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    if not candidates:
+        raise ValueError(f"No verified tutor for {subject} grade {level}")
+    _, profile, user, home, province = candidates[(variant - 2 + level) % len(candidates)]
+    return profile, user, home, province
+
+
+def demo_fixture():
+    """Four repeatable demo identities and searchable Math/English postings."""
+    rows, user_ids = [], []
+    for index, (role, key, first, last, email, birth_year, home, specialty, level) in enumerate(DEMO_ACCOUNTS):
+        user = uid("demo-user", key)
+        profile = uid("demo-profile", key)
+        user_ids.append(user)
+        phone = DEMO_PHONES[index]
+        address = DEMO_ADDRESSES[index]
+        rows.append(insert("users", ["id", "district_id", "citizen_id", "email", "password",
+                                     "first_name", "last_name", "phone", "detail_address", "gender", "status", "date_of_birth", "created_at"],
+                           [q(user), district(home), q(f"079800000{index:03d}"), q(email), q(HASH),
+                            q(first), q(last), q(phone), q(address), q("FEMALE" if index in (0, 2) else "MALE"),
+                            q("ACTIVE"), q(f"{birth_year}-08-15"), "CURRENT_TIMESTAMP - INTERVAL '45 days'"]))
+        rows.append(refresh("users", user, email=email, first_name=first, last_name=last, phone=phone,
+                            detail_address=address, date_of_birth=f"{birth_year}-08-15"))
+        if role == "tutor":
+            method = ("Đánh giá kiến thức đầu vào, giải thích từng bước và gửi nhận xét sau mỗi buổi."
+                      if specialty == "Toán" else
+                      "Luyện nghe nói theo tình huống, chữa lỗi ngữ pháp và theo dõi tiến độ hằng tuần.")
+            introduction = (f"Tôi nhận dạy {specialty} từ lớp 6 đến lớp 12, có kinh nghiệm kèm cả học sinh "
+                            "cần củng cố nền tảng và học sinh chuẩn bị thi chuyển cấp, tốt nghiệp.")
+            style_tags = "kiên nhẫn, giải thích từng bước" if specialty == "Toán" else "giao tiếp, luyện tập theo chủ đề"
+            rows.append(insert("tutors", ["id", "user_id", "introduction", "experience_years", "education",
+                                          "teaching_style_tags", "teaching_methodology", "strength_subjects", "target_student_type",
+                                          "profile_status", "profile_reviewed_by", "profile_reviewed_at"],
+                               [q(profile), q(user), q(introduction), 6 if specialty == "Toán" else 8,
+                                q("Đại học Sư phạm Hà Nội" if specialty == "Toán" else "Đại học Ngoại ngữ"),
+                                q(style_tags), q(method), q(specialty), q("Học sinh lớp 6–12"), q("VERIFIED"),
+                                "(SELECT id FROM employees WHERE role=1 ORDER BY id LIMIT 1)",
+                                "CURRENT_TIMESTAMP - INTERVAL '30 days'"]))
+            rows.append(refresh("tutors", profile, introduction=introduction, teaching_methodology=method,
+                                teaching_style_tags=style_tags, education="Đại học Sư phạm Hà Nội" if specialty == "Toán" else "Đại học Ngoại ngữ"))
+            for post_level in range(6, 13):
+                for variant in range(12):
+                    mode = "ONLINE" if variant % 2 == 0 else "OFFLINE"
+                    posting = uid("demo-teaching", key, post_level, variant)
+                    owner, owner_user, owner_home, owner_province = demo_teaching_owner(
+                        specialty, post_level, variant)
+                    title, description = demo_post_text(specialty, post_level, variant, mode, True)
+                    schedule = "Thứ 3 và thứ 6, 18:00–19:30" if mode == "ONLINE" else "Thứ 4 và thứ 7, 17:30–19:00"
+                    rows.append(insert("teaching_requests", ["id", "tutor_id", "subject_id", "title", "description",
+                                                             "quantity", "expected_price", "teaching_mode",
+                                                             "preferred_schedule", "status", "reviewed_at", "created_at"],
+                                       [q(posting), q(owner), catalog("subjects", specialty), q(title), q(description),
+                                        1 + variant % 3, 170000 + (post_level - 6) * 15000 + (variant % 4) * 10000,
+                                        q(mode), q(schedule), q("OPEN"),
+                                        "CURRENT_TIMESTAMP - INTERVAL '20 days'", "CURRENT_TIMESTAMP - INTERVAL '24 days'"]))
+                    rows.append(refresh("teaching_requests", posting, tutor_id=owner,
+                                        title=title, description=description))
+                    rows.append(f"UPDATE payments SET user_id={q(owner_user)} WHERE reference_id={q(posting)}::uuid "
+                                "AND payment_type='TEACHING_REQUEST_FEE';")
+                    rows.append(insert("grade_teaching_requests", ["id", "grade_id", "teaching_request_id"],
+                                       [sql_id("demo-teaching-grade", key, post_level, variant), grade(post_level), q(posting)]))
+                    if mode == "OFFLINE":
+                        rows.append(insert("teaching_request_districts", ["id", "teaching_request_id", "district_id"],
+                                           [sql_id("demo-teaching-area", key, post_level, variant), q(posting),
+                                            district(owner_home, owner_province)]))
+                        rows.append(f"UPDATE teaching_request_districts SET district_id={district(owner_home, owner_province)} "
+                                    f"WHERE id={sql_id('demo-teaching-area', key, post_level, variant)}::uuid;")
+                    for slot, day in enumerate((3, 6) if mode == "ONLINE" else (4, 7)):
+                        rows.append(insert("teaching_request_availabilities", ["id", "teaching_request_id", "day_of_week", "start_time", "end_time"],
+                                           [sql_id("demo-teaching-slot", key, post_level, variant, slot), q(posting), day,
+                                            q("18:00" if mode == "ONLINE" else "17:30"), q("19:30" if mode == "ONLINE" else "19:00")]))
+        else:
+            introduction = (f"Em học lớp {level}, muốn học đều Toán và Tiếng Anh mỗi tuần. "
+                            "Gia đình ưu tiên gia sư có nhận xét tiến độ sau từng buổi.")
+            learning_style = "Học qua ví dụ và tự làm bài" if level == 9 else "Ôn theo chuyên đề và đề thi"
+            personality = "chủ động, cần phản hồi rõ ràng" if level == 9 else "tập trung, có kế hoạch"
+            rows.append(insert("students", ["id", "user_id", "introduction", "current_level", "weak_points", "goals_description",
+                                            "learning_style", "personality_tags"],
+                               [q(profile), q(user), q(introduction), q(f"Lớp {level}"),
+                                q("Toán: giải bài vận dụng còn chậm; Tiếng Anh: đọc hiểu và viết câu cần luyện thêm."),
+                                q("Củng cố nền tảng, tự giải bài và chuẩn bị tốt cho kỳ thi cuối cấp."),
+                                q(learning_style), q(personality)]))
+            rows.append(refresh("students", profile, introduction=introduction, current_level=f"Lớp {level}",
+                                learning_style=learning_style, personality_tags=personality))
+            for subject in ("Toán", "Tiếng Anh"):
+                focus = DEMO_TOPICS[subject][level]
+                for mode in ("ONLINE", "OFFLINE"):
+                    posting = uid("demo-studying", key, subject, mode)
+                    title = f"Tìm gia sư {subject} lớp {level} – {focus} ({'trực tuyến' if mode == 'ONLINE' else 'trực tiếp'})"
+                    description = (f"Em cần luyện {focus} môn {subject} lớp {level}; mong gia sư giải thích rõ "
+                                   f"và theo dõi bài tập mỗi tuần qua buổi học {'trực tuyến' if mode == 'ONLINE' else 'trực tiếp'}.")
+                    schedule = "Thứ 3 và thứ 6, 18:00–19:30" if mode == "ONLINE" else "Thứ 4 và thứ 7, 17:30–19:00"
+                    rows.append(insert("studying_requests", ["id", "district_id", "student_id", "subject_id", "grade_id",
+                                                             "title", "description", "learning_goals", "max_price",
+                                                             "learning_mode", "preferred_schedule", "status", "created_at"],
+                                       [q(posting), district(home) if mode == "OFFLINE" else "NULL", q(profile),
+                                        catalog("subjects", subject), grade(level), q(title), q(description),
+                                        q("Nắm chắc kiến thức và tự làm bài kiểm tra."), 280000 if level == 12 else 230000,
+                                        q(mode), q(schedule), q("OPEN"), "CURRENT_TIMESTAMP - INTERVAL '15 days'"]))
+                    rows.append(refresh("studying_requests", posting, title=title, description=description))
+                    for slot, day in enumerate((3, 6) if mode == "ONLINE" else (4, 7)):
+                        rows.append(insert("studying_request_availabilities", ["id", "studying_request_id", "day_of_week", "start_time", "end_time"],
+                                           [sql_id("demo-studying-slot", key, subject, mode, slot), q(posting), day,
+                                            q("18:00" if mode == "ONLINE" else "17:30"), q("19:30" if mode == "ONLINE" else "19:00")]))
+    return rows, user_ids
+
+
+def demo_studying_coverage():
+    """Spread 12 distinct requests per subject/grade across existing active students of that grade."""
+    rows = []
+    for subject in DEMO_TOPICS:
+        for level in range(6, 13):
+            students_at_level = [i for i in range(62) if 6 + (i * 5) % 7 == level]
+            for variant in range(12):
+                student_index = students_at_level[variant % len(students_at_level)]
+                student = uid("student", student_index)
+                home = DISTRICTS[(student_index * 7) % len(DISTRICTS)]
+                mode = "ONLINE" if variant % 2 == 0 else "OFFLINE"
+                posting = uid("demo-coverage-studying", subject, level, variant)
+                title, description = demo_post_text(subject, level, variant, mode, False)
+                first_day = 2 + variant % 5
+                second_day = 6 if first_day != 6 else 7
+                start = ("17:00", "18:00", "19:00")[variant % 3]
+                end = ("18:30", "19:30", "20:30")[variant % 3]
+                schedule = schedule_text((first_day, second_day), start, end)
+                rows.append(insert("studying_requests", ["id", "district_id", "student_id", "subject_id", "grade_id",
+                                                         "title", "description", "learning_goals", "max_price",
+                                                         "learning_mode", "preferred_schedule", "status", "created_at"],
+                                   [q(posting), district(home) if mode == "OFFLINE" else "NULL", q(student),
+                                    catalog("subjects", subject), grade(level), q(title), q(description),
+                                    q(f"Cải thiện {DEMO_TOPICS[subject][level]} qua {DEMO_ANGLES[variant][0]}."),
+                                    180000 + (level - 6) * 12000 + (variant % 4) * 10000,
+                                    q(mode), q(schedule), q("OPEN"),
+                                    f"CURRENT_TIMESTAMP - INTERVAL '{8 + variant} days'"]))
+                rows.append(refresh("studying_requests", posting, title=title, description=description))
+                for slot, day in enumerate((first_day, second_day)):
+                    rows.append(insert("studying_request_availabilities", ["id", "studying_request_id", "day_of_week", "start_time", "end_time"],
+                                       [sql_id("demo-coverage-slot", subject, level, variant, slot), q(posting), day,
+                                        q(start), q(end)]))
+    return rows
+
+
+def demo_learning_history():
+    """Four coherent student/tutor relationships with paid lessons and completed reviews."""
+    rows = []
+    scenarios = (
+        ("grade9", "math", 9, True),
+        ("grade9", "english", 9, False),
+        ("grade12", "math", 12, False),
+        ("grade12", "english", 12, True),
+    )
+    for student_key, tutor_key, level, completed in scenarios:
+        subject = "Toán" if tutor_key == "math" else "Tiếng Anh"
+        student = uid("demo-profile", student_key)
+        tutor = uid("demo-profile", tutor_key)
+        student_user = uid("demo-user", student_key)
+        tutor_user = uid("demo-user", tutor_key)
+        posting = uid("demo-teaching", tutor_key, level, 0)
+        application = uid("demo-application", student_key, tutor_key)
+        contract = uid("demo-contract", student_key, tutor_key)
+        price = 170000 + (level - 6) * 15000
+        rows.append(insert("student_tutor_requests", ["id", "student_id", "grade_id", "teaching_request_id",
+                                                     "proposed_price", "learning_mode", "preferred_schedule",
+                                                     "message", "status", "created_at", "responded_at"],
+                           [q(application), q(student), grade(level), q(posting), price, q("ONLINE"),
+                            q("Thứ 3 và thứ 6, 18:00–19:30"),
+                            q(f"Em muốn học {subject} lớp {level} với lịch trực tuyến hai buổi mỗi tuần."),
+                            q("ACCEPTED"),
+                            "CURRENT_TIMESTAMP - INTERVAL '23 days'" if completed else "CURRENT_TIMESTAMP - INTERVAL '18 days'",
+                            "CURRENT_TIMESTAMP - INTERVAL '22 days'" if completed else "CURRENT_TIMESTAMP - INTERVAL '17 days'"]))
+        rows.append(insert("contracts", ["id", "student_id", "tutor_id", "subject_id", "grade_id",
+                                        "teaching_mode", "price", "payment_period", "total_lession",
+                                        "start_date", "end_date", "status", "created_by_user_id",
+                                        "signed_by_user_id", "student_tutor_request_id", "preferred_schedule",
+                                        "signed_at", "created_at"],
+                           [q(contract), q(student), q(tutor), catalog("subjects", subject), grade(level),
+                            q("ONLINE"), price, q("PER_LESSON"), 3 if completed else 6,
+                            "CURRENT_DATE - 18" if completed else "CURRENT_DATE - 12",
+                            "CURRENT_DATE - 1" if completed else "CURRENT_DATE + 45",
+                            q("COMPLETED" if completed else "ACTIVE"), q(tutor_user), q(student_user),
+                            q(application), q("Thứ 3 và thứ 6, 18:00–19:30"),
+                            "CURRENT_TIMESTAMP - INTERVAL '20 days'" if completed else "CURRENT_TIMESTAMP - INTERVAL '15 days'",
+                            "CURRENT_TIMESTAMP - INTERVAL '21 days'" if completed else "CURRENT_TIMESTAMP - INTERVAL '16 days'"]))
+        for slot, day in enumerate((3, 6)):
+            rows.append(insert("contract_schedules", ["id", "contract_id", "day_of_week", "start_time", "end_time"],
+                               [sql_id("demo-contract-schedule", student_key, tutor_key, slot), q(contract),
+                                day, q("18:00"), q("19:30")]))
+        for lesson_index in range(3 if completed else 6):
+            lesson = uid("demo-lesson", student_key, tutor_key, lesson_index)
+            installment = uid("demo-installment", student_key, tutor_key, lesson_index)
+            days_from_today = (-17 + 7 * lesson_index) if completed else (-10 + 7 * lesson_index)
+            date_sql = f"CURRENT_DATE {'+' if days_from_today >= 0 else '-'} {abs(days_from_today)}"
+            is_taught = completed or lesson_index < 2
+            focus = DEMO_TOPICS[subject][level]
+            note = (f"Đã luyện {focus}; học viên hoàn thành bài trên lớp và nhận bài ôn tiếp theo."
+                    if is_taught else f"Dự kiến học {focus}, kiểm tra bài tuần trước và thực hành thêm.")
+            rows.append(insert("lessons", ["id", "contract_id", "title", "date", "start_time", "end_time",
+                                           "teaching_mode", "status", "note"],
+                               [q(lesson), q(contract), q(f"Buổi {lesson_index + 1}: {focus}"), date_sql,
+                                q("18:00"), q("19:30"), q("ONLINE"),
+                                q("COMPLETED" if is_taught else "SCHEDULED"), q(note)]))
+            rows.append(insert("contract_payment_installments", ["id", "contract_id", "lesson_id",
+                                                               "sequence_number", "payment_period", "amount",
+                                                               "due_date", "status"],
+                               [q(installment), q(contract), q(lesson), lesson_index + 1, q("PER_LESSON"),
+                                price, f"{date_sql} - 1", q("PAID" if is_taught else "PENDING")]))
+            if is_taught:
+                payment = uid("demo-tuition-payment", student_key, tutor_key, lesson_index)
+                paid_at = f"{date_sql} - INTERVAL '1 day'"
+                rows.append(insert("payments", ["id", "user_id", "amount", "payment_method", "payment_type",
+                                               "status", "transaction_code", "payment_installment_id",
+                                               "reference_type", "reference_id", "paid_at", "created_at"],
+                                   [q(payment), q(student_user), price, q("VNPAY"), q("TUITION_PAYMENT"), q("PAID"),
+                                    q(f"LOCAL-DEMO-TUITION-{student_key.upper()}-{tutor_key.upper()}-{lesson_index + 1}"),
+                                    q(installment), q("CONTRACT"), q(contract), paid_at,
+                                    f"{paid_at} - INTERVAL '1 hour'"]))
+                rows.append(wallet_credit(tutor_user, price,
+                                          uid("demo-lesson-payout", student_key, tutor_key, lesson_index),
+                                          "TUTOR_EARNING", "LESSON", lesson,
+                                          "Thu nhập từ buổi học đã hoàn tất", f"{date_sql} + INTERVAL '1 day'"))
+                rows.append(refresh("wallet_transactions", uid("demo-lesson-payout", student_key, tutor_key, lesson_index),
+                                    description="Thu nhập từ buổi học đã hoàn tất"))
+        if completed:
+            comment = (f"Thầy cô hướng dẫn {DEMO_TOPICS[subject][level]} rõ ràng, giao bài vừa sức và "
+                       "phản hồi tiến độ sau từng buổi.")
+            rows.append(insert("reviews", ["id", "student_id", "tutor_id", "contract_id", "rating", "comment"],
+                               [sql_id("demo-review", student_key, tutor_key), q(student), q(tutor), q(contract), 5,
+                                q(comment)]))
+    for tutor_key in ("math", "english"):
+        rows.append(f"UPDATE tutors SET average_rating=5, total_reviews=1, completed_contracts_count=1, "
+                    f"total_students_taught=2, acceptance_rate=100, recommendation_score=53.25, "
+                    f"score_formula_version='v2', score_updated_at=CURRENT_TIMESTAMP, "
+                    f"score_breakdown='{{\"rating\":26.25,\"completion\":1,\"acceptance\":15,"
+                    f"\"response\":5,\"experience\":1,\"verification\":5,\"violationPenalty\":0,"
+                    f"\"verifiedCertificates\":0,\"complaintPenalty\":0,\"faultComplaints\":0,"
+                    f"\"complaintWeight\":0}}'::jsonb WHERE id={sql_id('demo-profile', tutor_key)};")
+    return rows
+
+
 def generate(include_ai=False, include_chatbot=False, finance_key=None):
     rng = random.Random(27011)
     out = ["BEGIN;", "SET LOCAL client_encoding = 'UTF8';"]
@@ -625,6 +970,10 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
                 out.append(insert(slot_table, ["id", post_column, "day_of_week", "start_time", "end_time"],
                                   [sql_id(f"expanded-{kind}-slot", ordinal, j, k), q(posting), day,
                                    q(start), q(end)]))
+    demo_rows, demo_users = demo_fixture()
+    out.extend(demo_rows)
+    out.extend(demo_studying_coverage())
+    seeded_users.extend(demo_users)
     # Unsigned contracts remain editable/signable; a rejected or creator-cancelled draft has
     # CANCELLED status and no signature, lessons, installments or tuition payment.
     for ordinal in range(100, 112):
@@ -1018,6 +1367,8 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
     for user in seeded_users:
         out.append(insert("wallets", ["id", "user_id", "balance", "pending_balance"],
                           [sql_id("wallet-default", user), q(user), 0, 0]))
+    if finance_key is not None:
+        out.extend(demo_learning_history())
     # Old refund fixtures disputed already-completed lessons. Keep only the four active-contract
     # cases above and restore their actual awaiting-confirmation state on repeat loads.
     for old_index in (0, 40, 60):
@@ -1222,6 +1573,23 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
                                q(payment_id), paid_at, f"{paid_at} - INTERVAL '1 hour'"]))
             out.append(wallet_credit(student_user, amount, uid("finance-topup-credit", index),
                                      "TOP_UP", "PAYMENT", payment_id, "Nạp tiền vào ví học viên", paid_at))
+
+        # Fixed, repeatable opening balances for the four named demo accounts.
+        for role, key, *_ in DEMO_ACCOUNTS:
+            demo_user = uid("demo-user", key)
+            amount = 2_000_000 if role == "student" else 1_000_000
+            payment_id = uid("demo-topup-payment", key)
+            paid_at = "CURRENT_TIMESTAMP - INTERVAL '3 days'"
+            out.append(insert("payments", ["id", "user_id", "amount", "payment_method", "payment_type",
+                                           "status", "transaction_code", "reference_type", "reference_id",
+                                           "paid_at", "created_at"],
+                              [q(payment_id), q(demo_user), amount, q("VNPAY"), q("WALLET_TOP_UP"),
+                               q("PAID"), q(f"LOCAL-DEMO-TOPUP-{key.upper()}"), q("PAYMENT"),
+                               q(payment_id), paid_at, f"{paid_at} - INTERVAL '1 hour'"]))
+            out.append(wallet_credit(demo_user, amount, uid("demo-topup-credit", key), "TOP_UP", "PAYMENT",
+                                     payment_id, "Nạp tiền qua VNPay", paid_at))
+            out.append(refresh("wallet_transactions", uid("demo-topup-credit", key),
+                               description="Nạp tiền qua VNPay"))
 
         # Refund outcomes: pending, under review, partial and full refund, and rejected.
         # The approved case (i=35) missed 30 of 90 minutes, so refund=floor(price/3);
@@ -1541,6 +1909,26 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
             END $$;
         """)
     if include_ai:
+        # Direct SQL inserts bypass backend entity listeners. Queue embeddings so the
+        # recommendation service can use semantic similarity for the new demo posts.
+        out.append("""
+            INSERT INTO ai_enrichment_jobs
+                (id, job_type, entity_type, entity_id, status, attempts,
+                 next_attempt_at, created_at, updated_at)
+            SELECT gen_random_uuid(), 'EMBED', missing.entity_type, missing.entity_id,
+                   'PENDING', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM (
+                SELECT 'TUTOR' AS entity_type, id AS entity_id FROM tutors WHERE profile_embedding IS NULL
+                UNION ALL SELECT 'STUDENT', id FROM students WHERE profile_embedding IS NULL
+                UNION ALL SELECT 'TEACHING_REQUEST', id FROM teaching_requests WHERE embedding IS NULL
+                UNION ALL SELECT 'STUDYING_REQUEST', id FROM studying_requests WHERE embedding IS NULL
+            ) missing
+            WHERE NOT EXISTS (
+                SELECT 1 FROM ai_enrichment_jobs job
+                WHERE job.job_type='EMBED' AND job.entity_type=missing.entity_type
+                  AND job.entity_id=missing.entity_id AND job.status IN ('PENDING','PROCESSING')
+            );
+        """)
         for posting in changed_embedding_posts:
             out.append("""INSERT INTO ai_enrichment_jobs
                 (id, job_type, entity_type, entity_id, status, attempts, next_attempt_at, created_at, updated_at)

@@ -11,7 +11,7 @@ import pytest
 from app.agent.harness import build_runner
 from app.agent.middleware.loop_guard import LoopGuardMiddleware
 from app.agent.middleware.tool_gate import ToolGateMiddleware
-from app.agent.middleware.tool_selection import ToolSelectionMiddleware, is_personal_question
+from app.agent.middleware.tool_selection import ToolSelectionMiddleware, is_personal_question, is_posting_fee_question
 from app.agent.state import Caller, FocusItem, SessionState, ToolCallRecord, TurnState
 from app.providers.llm import LlmRequest, LlmResponse, LlmToolCall, ScriptedLlm
 from app.tools.backend_client import ForbiddenRequest, MockBackendClient
@@ -42,7 +42,7 @@ def must_not_be_called(call):
 
 def test_registry_loads_only_ready_get_tools_from_catalog():
     # 36 công cụ có sẵn trên dev + 2 công cụ yêu cầu hỗ trợ của M17 (thiết kế 14 mục 14.7).
-    assert len(REGISTRY.all()) == 38
+    assert len(REGISTRY.all()) == 39
     assert all(tool.method == "GET" and tool.reversibility == "READ_ONLY" for tool in REGISTRY.all())
     support = REGISTRY.get("list_my_support_requests")
     assert support is not None and support.path == "/api/v1/users/me/support-requests"
@@ -158,6 +158,15 @@ def test_policy_only_question_gets_no_tools():
     request = ToolSelectionMiddleware(REGISTRY).before_model(state("Nạp ví tối thiểu bao nhiêu?"),
                                                              LlmRequest(messages=[]))
     assert request.tools == []
+
+
+def test_posting_fee_question_gets_current_fee_tool():
+    assert is_posting_fee_question("Phí đăng tin là bao nhiêu?")
+    assert is_posting_fee_question("phi dang tin tim gia su bao nhieu")
+    assert not is_posting_fee_question("Học phí tháng này bao nhiêu?")
+    request = ToolSelectionMiddleware(REGISTRY).before_model(state("Phí đăng tin là bao nhiêu?"),
+                                                             LlmRequest(messages=[]))
+    assert [tool.name for tool in request.tools] == ["get_posting_fees"]
 
 
 def test_personal_question_gets_at_most_six_tools_including_list_tool():

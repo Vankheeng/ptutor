@@ -690,6 +690,32 @@ x-shared:
 
 tools:
   # ===================== Dùng chung STUDENT, TUTOR =====================
+  - func_code: get_posting_fees
+    name: Tra mức phí đăng tin hiện tại
+    status: ready
+    roles: [STUDENT, TUTOR]
+    features: [studying-request, teaching-request, payment]
+    reversibility: READ_ONLY
+    description: >
+      Trả về mức phí đăng một tin tìm gia sư và mức phí cho mỗi học viên cần tuyển trong tin nhận dạy,
+      theo cấu hình đang chạy. Dùng khi người dùng hỏi phí đăng tin bao nhiêu, kể cả câu hỏi quy định chung.
+      Tin nhận dạy có phí bằng mức theo một học viên nhân với số học viên cần tuyển.
+    example_questions:
+      - Phí đăng tin là bao nhiêu?
+      - Đăng tin tìm gia sư mất bao nhiêu tiền?
+      - Gia sư đăng tin nhận dạy tốn bao nhiêu phí?
+    request: {method: GET, path: /api/v1/users/me/posting-fees}
+    required_params: []
+    optional_params: []
+    response:
+      wrapper: ApiResponse.data (một đối tượng)
+      item_class: PostingFees
+      schema:
+        studyingRequestFee: {type: BigDecimal, description: Phí cho một tin tìm gia sư, keep: true}
+        teachingRequestFeePerStudent: {type: BigDecimal, description: Phí cho mỗi học viên cần tuyển trong tin nhận dạy, keep: true}
+    max_items: null
+    errors: []
+
   - func_code: list_my_contracts
     name: Liệt kê hợp đồng của tôi
     status: ready

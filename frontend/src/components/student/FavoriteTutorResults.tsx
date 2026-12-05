@@ -1,26 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useResource } from '../../hooks/useResource';
-import { getFavoriteTutorRequests, removeFavoriteTeachingRequest } from '../../services/recommendationApi';
+import { getFavoriteTeachingRequestIds, getFavoriteTutorRequests, removeFavoriteTeachingRequest } from '../../services/recommendationApi';
 import { getStudentApplications, type StudentApplication } from '../../services/studentApi';
 import { errorMessage } from '../../services/errorMessages';
 import { StudentTeachingRequestCard } from './StudentTeachingRequestCard';
 
-interface Props {
-  onFavoritesChanged: () => void;
-  savedTutorCount: number;
-}
-
-export function FavoriteTutorResults({ onFavoritesChanged, savedTutorCount }: Props) {
+export function FavoriteTutorResults() {
   const [revision, setRevision] = useState(0);
   const [removingId, setRemovingId] = useState('');
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
   const load = useCallback(async (signal: AbortSignal) => {
-    const [requests, applications] = await Promise.all([
+    const [requests, applications, savedIds] = await Promise.all([
       getFavoriteTutorRequests(signal),
-      getStudentApplications(undefined, 0, 100, signal)
+      getStudentApplications(undefined, 0, 100, signal),
+      getFavoriteTeachingRequestIds(signal)
     ]);
-    return { requests, applications: applications.content };
+    return { requests, applications: applications.content, savedCount: savedIds.length };
   }, []);
   const query = useResource(load, revision);
   const applicationsByRequest = useMemo(() => {
@@ -39,7 +35,6 @@ export function FavoriteTutorResults({ onFavoritesChanged, savedTutorCount }: Pr
       await removeFavoriteTeachingRequest(requestId);
       setRemovedIds((previous) => new Set(previous).add(requestId));
       setRevision((value) => value + 1);
-      onFavoritesChanged();
     } catch (caught) {
       setError(errorMessage(caught, 'Chưa bỏ quan tâm được gia sư. Vui lòng thử lại.'));
     } finally {
@@ -84,9 +79,9 @@ export function FavoriteTutorResults({ onFavoritesChanged, savedTutorCount }: Pr
         </div>
       ) : (
         <div className="tutor-empty">
-          <h3>{savedTutorCount ? 'Hiện không có tin dạy còn mở' : 'Chưa có tin dạy đã quan tâm'}</h3>
+          <h3>{query.data?.savedCount ? 'Hiện không có tin dạy còn mở' : 'Chưa có tin dạy đã quan tâm'}</h3>
           <p>
-            {savedTutorCount
+            {query.data?.savedCount
               ? 'Các lượt quan tâm vẫn được lưu để cải thiện gợi ý gia sư.'
               : 'Bấm biểu tượng trái tim trên thẻ gia sư để lưu tại đây.'}
           </p>

@@ -1,5 +1,24 @@
 # Dữ liệu kiểm thử PTutor
 
+## Kịch bản demo Toán và Tiếng Anh
+
+Chạy `seed.py` trên **database kiểm thử riêng** như hướng dẫn bên dưới. Bốn tài khoản sau có cùng mật khẩu `Demo@2026`; email dùng miền `example.com` dành cho dữ liệu giả lập. Tài khoản được tạo bởi seed, không tự đăng ký qua giao diện.
+
+| Vai trò | Email | Nội dung demo |
+|---|---|---|
+| Gia sư Toán | `nguyenthiminhanh1996@gmail.com` | Hồ sơ đã duyệt, 14 tin nhận dạy lớp 6–12 (mỗi lớp 2 tin, gồm trực tuyến và trực tiếp) |
+| Gia sư Tiếng Anh | `tranquocbao1994@gmail.com` | Hồ sơ đã duyệt, 14 tin nhận dạy lớp 6–12 (mỗi lớp 2 tin, gồm trực tuyến và trực tiếp) |
+| Học viên lớp 9 | `legiahan2011@gmail.com` | Hồ sơ và 4 tin tìm gia sư Toán/Tiếng Anh, hai hình thức học |
+| Học viên lớp 12 | `phamminhkhang2008@gmail.com` | Hồ sơ và 4 tin tìm gia sư Toán/Tiếng Anh, hai hình thức học |
+
+Seed còn thêm 168 tin tìm gia sư, phân bổ cho các học viên đang hoạt động thuộc đúng lớp 6–12. Như vậy **mỗi cặp Toán/Tiếng Anh × lớp 6–12 có ít nhất 12 tin nhận dạy và 12 tin tìm gia sư mới**. Tin dạy của mỗi cặp trải trên ít nhất 8 gia sư đã duyệt, đúng môn và gần khối lớp; gia sư demo giữ 2 tin/lớp và các hợp đồng đã có. Nội dung 12 tin trong từng cặp khác mục tiêu, cách dạy/học và cách đặt tiêu đề; hai hình thức học đều có mặt. Tin đăng có mức học phí, khung giờ và địa bàn phù hợp để thử tìm kiếm và gợi ý. Chạy lại seed không tạo bản ghi trùng.
+
+Với `--finance`, mỗi học viên demo có số dư mở đầu 2.000.000đ và mỗi gia sư demo có 1.000.000đ. Khoản nạp và giao dịch ví dùng ID cố định nên nạp lại không cộng tiền lần hai. Gia sư còn nhận thu nhập từ các buổi học đã hoàn tất nên số dư hiện tại cao hơn mức mở đầu.
+
+Để phí hiển thị trên giao diện và chatbot khớp dữ liệu này, đặt `PAYMENT_STUDYING_REQUEST_FEE=100000` và `PAYMENT_TEACHING_REQUEST_FEE=100000` trong `.env` cục bộ rồi khởi động lại backend. Tin nhận dạy có phí bằng mức thứ hai nhân với số học viên cần tuyển.
+
+Bốn tài khoản có đủ tên, ngày sinh, giới tính, số điện thoại và địa chỉ giả lập; hồ sơ học viên ghi phong cách học, điểm yếu và mục tiêu, còn hồ sơ gia sư ghi học vấn, kinh nghiệm, chuyên môn và cách dạy. Lịch sử học liên kết trực tiếp bốn người: học viên lớp 9 đã hoàn thành Toán và đang học Tiếng Anh; học viên lớp 12 đang học Toán và đã hoàn thành Tiếng Anh. Có 4 hợp đồng, 18 buổi (10 hoàn tất, 8 sắp tới), 10 khoản học phí, thu nhập gia sư tương ứng và 2 đánh giá sau hợp đồng hoàn thành. Dữ liệu này chỉ được tạo khi chạy `--finance`.
+
 Nhánh này tách từ `dev`. `seed.py` sinh dữ liệu cục bộ có ID cố định, chạy lại không nhân bản ghi. Tên, số định danh và giao dịch đều là dữ liệu giả lập. Email học viên và gia sư có cú pháp Gmail, nhưng chỉ dùng trong database kiểm thử; cấu hình Docker cục bộ chặn gửi thư ra ngoài để tránh gửi nhầm đến người thật. Nội dung hồ sơ và tin đăng nằm trong `narratives.json`: các đoạn văn được viết sẵn theo bối cảnh từng người, không gọi LLM mỗi lần nạp dữ liệu.
 
 ## Nạp dữ liệu

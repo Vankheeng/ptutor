@@ -15,7 +15,7 @@ import {
   teachingRequestWalletErrorMessage,
   updateMyTeachingRequestStatus,
   updateTeachingRequestApplication,
-  TEACHING_REQUEST_FEE_PER_STUDENT,
+  getPostingFees,
   type StudentTeachingApplication
 } from '../../services/myTeachingRequestApi';
 import type { TeachingRequest } from '../../types/api';
@@ -63,6 +63,8 @@ export function TeachingRequestDetailPage() {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [openApplicationId, setSelectedApplication]);
   const profileQuery = useTutorProfile();
+  const feeQuery = useResource(getPostingFees);
+  const feePerStudent = feeQuery.data?.teachingRequestFeePerStudent;
   const canPublish = profileQuery.data?.profileStatus === 'VERIFIED';
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -514,11 +516,10 @@ export function TeachingRequestDetailPage() {
               <div className="teaching-payment-summary">
                 <strong>
                   Số tiền cần thanh toán:{' '}
-                  {((request.quantity ?? 0) * TEACHING_REQUEST_FEE_PER_STUDENT).toLocaleString('vi-VN')} VNĐ
+                  {feePerStudent === undefined ? 'Đang tải mức phí…' : `${((request.quantity ?? 0) * feePerStudent).toLocaleString('vi-VN')} VNĐ`}
                 </strong>
                 <span>
-                  {TEACHING_REQUEST_FEE_PER_STUDENT.toLocaleString('vi-VN')} VNĐ / 1 học viên × {request.quantity ?? 0}{' '}
-                  học viên.
+                  {feePerStudent === undefined ? 'Chưa tải được mức phí hiện tại.' : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${request.quantity ?? 0} học viên.`}
                 </span>
                 <span>
                   Phí đăng bài không được hoàn lại sau khi thanh toán, trừ yêu cầu môn học ngoài danh mục bị quản trị
@@ -537,7 +538,7 @@ export function TeachingRequestDetailPage() {
               </label>
               <button
                 className="student-button draft"
-                disabled={busy === 'payment' || !canPublish}
+                disabled={busy === 'payment' || !canPublish || feePerStudent === undefined}
                 onClick={() => void payDraft()}
               >
                 {busy === 'payment' ? 'Đang xử lý…' : 'Thanh toán và đăng yêu cầu'}

@@ -55,6 +55,14 @@ public class PaymentController {
         return ResponseEntity.ok(responseFactory.success(paymentService.getStudyingRequestFee(), path));
     }
 
+    @GetMapping("/users/me/posting-fees")
+    public ResponseEntity<ApiResponse<Map<String, BigDecimal>>> postingFees() {
+        String path = "/api/v1/users/me/posting-fees";
+        return ResponseEntity.ok(responseFactory.success(Map.of(
+                "studyingRequestFee", paymentService.getStudyingRequestFee(),
+                "teachingRequestFeePerStudent", paymentService.getTeachingRequestFeePerStudent()), path));
+    }
+
     @PostMapping("/users/me/wallet/top-ups/vnpay")
     public ResponseEntity<ApiResponse<PaymentInitiationResponse>> createWalletTopUp(
             @Valid @RequestBody WalletTopUpRequest request,

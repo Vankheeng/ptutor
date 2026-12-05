@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 
 from app.agent.middleware.base import Middleware
+from app.agent.output_schema import ActorAction
 from app.agent.state import Decision, TurnState
 from app.kb.routes import RouteCatalog
 from app.providers.llm import LlmResponse
@@ -60,6 +61,20 @@ class RouteGuardMiddleware(Middleware):
         kept = [action for action in state.output.actions
                 if route_allowed(action.route, state.caller.role, self._routes, known)]
         dropped = len(state.output.actions) - len(kept)
+        if (not kept and state.output.intent == "HOWTO" and state.output.coverage == "FULL"
+                and state.verification.get("grounded") == "FULL" and state.retrieval):
+            # A guide's published route is a reliable fallback when the model omits actions.
+            # Use only cited documents and only when they agree on one static, allowed destination.
+            cited = {claim.source for claim in state.output.claims}
+            destinations = {
+                route: section.title
+                for section in state.retrieval.sections if section.label in cited and section.type == "guide"
+                for route in section.routes
+                if ":" not in route and route_allowed(route, state.caller.role, self._routes, known)
+            }
+            if len(destinations) == 1:
+                route, title = next(iter(destinations.items()))
+                kept = [ActorAction(label=f"Mở trang: {title}", route=route)]
         state.output.actions = kept
         masked = mask_unseen_ids(state.output.answer, known)
         if masked != state.output.answer:

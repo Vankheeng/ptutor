@@ -45,6 +45,7 @@ def number_citations(answer: str, sections: list[Section], claim_sources: list[s
         return f"[{numbers[label]}]" if label in numbers else ""
 
     text = _DOC_MARK.sub(replace, answer)
+    text = re.sub(r"(\[\d+\])\.\s+\1", r"\1.", text)  # "[1]. [1]" → "[1]."
     text = re.sub(r"(\[\d+\])(\s*\1)+", r"\1", text)  # "[1] [1]" → "[1]"
     citations = [CitationOut(numbers[label], by_label[label].title, by_label[label].section_name,
                              by_label[label].doc_key, by_label[label].anchor) for label in order]
