@@ -624,8 +624,8 @@ export async function getFinancialTransaction(source: string, transactionId: str
   }
 }
 export const getPayment = (id: string) => get<Payment>(`/api/v1/users/me/payments/${id}`);
-export const getInstallments = (contractId: string) =>
-  get<Installment[]>(`/api/v1/students/me/contracts/${contractId}/payment-installments`);
+export const getInstallments = (contractId: string, signal?: AbortSignal) =>
+  get<Installment[]>(`/api/v1/students/me/contracts/${contractId}/payment-installments`, { signal });
 export const createWalletTopUp = (amount: number) =>
   post<PaymentInitiation>('/api/v1/users/me/wallet/top-ups/vnpay', { amount, locale: 'vn' });
 export const getMyBankAccount = (signal?: AbortSignal) =>
