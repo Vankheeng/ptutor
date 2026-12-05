@@ -808,6 +808,8 @@ Kiểm tra restore trên DB riêng trước khi cập nhật lớn.
 
 ### 10.3. Cập nhật ứng dụng
 
+Khi đã bật CD, cập nhật bằng cách push hoặc merge vào `main` theo mục 11. Các lệnh dưới đây dành cho lần cập nhật thủ công từ `feat/deploy`.
+
 Dưới tài khoản sở hữu checkout:
 
 ```bash
@@ -845,4 +847,80 @@ trước khi sử dụng lại image cũ.
 - [ ] Đã sao lưu image và database.
 - [ ] Đã xác minh khả năng phục hồi dữ liệu.
 
-Chỉ triển khai CI/CD sau khi deploy thủ công thành công.
+## 11. Bật CI/CD khi push lên main
+
+### 11.1. Kiểm tra EC2
+
+1. Hoàn tất deploy thủ công ở mục 8–9.
+2. Vào **Systems Manager → Fleet Manager**. EC2 phải hiện **Online** và dùng IAM role có `AmazonSSMManagedInstanceCore`.
+3. Trên EC2, dùng tài khoản vận hành tại thư mục PTutor:
+
+```bash
+GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads/main
+git status --porcelain
+```
+
+Lệnh đầu phải đọc được nhánh `main` mà không hỏi mật khẩu. Lệnh sau phải trả về rỗng.
+
+### 11.2. Tạo IAM role cho GitHub
+
+1. **IAM → Identity providers**. Thêm provider OIDC `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com` nếu chưa có.
+2. Tạo role `ptutor-github-deploy` với **trust policy**:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Federated": "arn:aws:iam::<AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"},
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {"StringEquals": {
+      "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+      "token.actions.githubusercontent.com:sub": "repo:Vankheeng/ptutor:environment:production"
+    }}
+  }]
+}
+```
+
+3. Thêm **inline policy** cho role `ptutor-github-deploy`. Thay `<AWS_ACCOUNT_ID>` và `<EC2_INSTANCE_ID>`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "ssm:SendCommand",
+    "Resource": [
+      "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript",
+      "arn:aws:ec2:ap-southeast-1:<AWS_ACCOUNT_ID>:instance/<EC2_INSTANCE_ID>"
+    ]
+  }, {"Effect": "Allow", "Action": "ssm:GetCommandInvocation", "Resource": "*"}]
+}
+```
+
+### 11.3. Cấu hình GitHub
+
+1. **Settings → Environments**. Tạo `production` và chỉ cho phép deploy từ `main`.
+2. Thêm các **Environment variables**:
+
+| Biến | Giá trị |
+|---|---|
+| `PTUTOR_AWS_DEPLOY_ROLE_ARN` | `arn:aws:iam::<AWS_ACCOUNT_ID>:role/ptutor-github-deploy` |
+| `PTUTOR_EC2_INSTANCE_ID` | ID EC2 `i-...` |
+| `PTUTOR_CHECKOUT_DIR` | Đường dẫn tuyệt đối tới thư mục PTutor trên EC2 |
+
+3. Khi sẵn sàng bật CD, vào **Settings → Secrets and variables → Actions → Variables**. Thêm **repository variable** `PTUTOR_AUTO_DEPLOY=true`.
+
+### 11.4. Kiểm tra lần chạy đầu
+
+1. Đưa [workflow CI/CD](../.github/workflows/ci-cd.yml) lên `main`.
+2. Vào **GitHub → Actions → PTutor CI/CD**. Kiểm tra các job Frontend, Backend, Assistant và AI.
+3. Nếu CI đạt và CD đã bật, kiểm tra job `deploy` và mở `https://ptittutor.com/api/v1/grades`.
+
+### 11.5. Xử lý khi deploy lỗi
+
+1. Lấy Command ID trong GitHub Actions rồi xem lỗi tại **Systems Manager → Run Command**.
+2. Đặt `PTUTOR_AUTO_DEPLOY=false` và đợi lệnh SSM kết thúc trước khi quay lui.
+3. Xem `images.txt` và bản sao DB trong `/var/backups/ptutor/`. Kiểm tra schema rồi thực hiện mục 10.4.
+
+- [ ] CI đạt, deploy SSM thành công và HTTPS hoạt động.
