@@ -24,6 +24,7 @@ import {
 import { studyingRequestStatusText } from '../../components/student/studyingRequestUtils';
 import { tutorScheduleLabel } from '../../utils/tutorDisplay';
 import '../tutor/tutor.css';
+import './student-application-detail.css';
 
 const weekdays = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
@@ -130,10 +131,19 @@ export function StudentApplicationDetailPage() {
           {error}
         </div>
       )}
-      <div className="student-application-detail-cards">
-        <section className="student-panel student-application-detail-card">
-          <h3>{request.title || `Tìm học viên cho môn ${subject}`}</h3>
+      <div className="student-application-detail-cards student-application-detail-cards--e5">
+        <section className="student-panel student-application-detail-card student-application-detail-request">
+          <header className="student-application-detail-request-heading">
+            <h2>Yêu cầu dạy học</h2>
+            <span className={`student-status ${(request.status ?? 'OPEN').toLowerCase()}`}>
+              {studyingRequestStatusText(request.status ?? 'OPEN')}
+            </span>
+          </header>
           <dl>
+            <div>
+              <dt>Tiêu đề</dt>
+              <dd>{request.title || `Tìm học viên cho môn ${subject}`}</dd>
+            </div>
             <div>
               <dt>Gia sư đăng yêu cầu</dt>
               <dd>
@@ -143,17 +153,11 @@ export function StudentApplicationDetailPage() {
               </dd>
             </div>
             <div>
-              <dt>Trạng thái</dt>
-              <dd>
-                <span className={`student-status ${(request.status ?? 'OPEN').toLowerCase()}`}>
-                  {studyingRequestStatusText(request.status ?? 'OPEN')}
-                </span>
-              </dd>
-            </div>
-            <div>
               <dt>Mô tả</dt>
               <dd>{request.description || 'Gia sư chưa bổ sung mô tả.'}</dd>
             </div>
+          </dl>
+          <dl className="student-application-detail-facts">
             <div>
               <dt>Môn học</dt>
               <dd>{subject}</dd>
@@ -178,39 +182,31 @@ export function StudentApplicationDetailPage() {
               <dt>Khu vực</dt>
               <dd>{request.districts.map((district) => district.name).join(', ') || 'Chưa cung cấp'}</dd>
             </div>
+          </dl>
+          <dl>
             <div>
               <dt>Địa chỉ chi tiết</dt>
               <dd>{request.detailAddress || 'Chưa cung cấp'}</dd>
             </div>
-            {request.availabilities.length > 0 && (
-              <div>
-                <dt>Thời gian có thể học</dt>
-                <dd className="student-application-availability">
-                  {request.availabilities.map((slot, index) => (
-                    <span key={`${slot.dayOfWeek}-${slot.startTime}-${index}`}>
-                      {weekdays[slot.dayOfWeek % 7]} – {slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            )}
-            {request.note?.trim() && (
-              <div>
-                <dt>Ghi chú</dt>
-                <dd>{request.note}</dd>
-              </div>
-            )}
             <div>
-              <dt>Thời gian thanh toán</dt>
-              <dd>{request.paidAt ? formatDate(request.paidAt) : 'Chưa thanh toán'}</dd>
+              <dt>Thời gian có thể học</dt>
+              <dd className="student-application-availability">
+                {request.availabilities.length
+                  ? request.availabilities.map((slot, index) => (
+                      <span key={`${slot.dayOfWeek}-${slot.startTime}-${index}`}>
+                        {weekdays[slot.dayOfWeek % 7]} – {slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}
+                      </span>
+                    ))
+                  : 'Chưa cung cấp'}
+              </dd>
+            </div>
+            <div>
+              <dt>Ghi chú</dt>
+              <dd>{request.note?.trim() ? request.note : 'Chưa cung cấp'}</dd>
             </div>
             <div>
               <dt>Thời gian tạo</dt>
               <dd>{formatDate(request.createdAt)}</dd>
-            </div>
-            <div>
-              <dt>Cập nhật lần cuối</dt>
-              <dd>{formatDate(request.updatedAt)}</dd>
             </div>
           </dl>
         </section>
