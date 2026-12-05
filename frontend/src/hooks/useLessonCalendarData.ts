@@ -22,11 +22,13 @@ export type CalendarEvent = {
   endTime: string;
   status: LessonStatus;
   paidAt: string | null;
+  tuitionPaid: boolean;
   meetingLink: string | null;
   note: string | null;
   markedTaughtAt: string | null;
   disputed: boolean;
   refundRequestId: string | null;
+  complaint: ContractLesson['complaint'];
 };
 
 export function useLessonCalendarData(role: CalendarRole, refreshKey: number) {
@@ -60,11 +62,13 @@ export function useLessonCalendarData(role: CalendarRole, refreshKey: number) {
               endTime: lesson.endTime,
               status: lesson.status,
               paidAt: lesson.paidAt,
+              tuitionPaid: 'tuitionPaid' in lesson ? lesson.tuitionPaid === true : Boolean(lesson.paidAt),
               meetingLink: lesson.meetingLink,
               note: lesson.note,
               markedTaughtAt: 'markedTaughtAt' in lesson ? lesson.markedTaughtAt : null,
               disputed: disputeByLesson.has(lesson.id),
-              refundRequestId: disputeByLesson.get(lesson.id) ?? null
+              refundRequestId: disputeByLesson.get(lesson.id) ?? null,
+              complaint: lesson.complaint ?? null
             }));
           } catch {
             return [];

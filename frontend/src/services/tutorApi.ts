@@ -144,12 +144,23 @@ export interface TutorLesson {
   status: 'SCHEDULED' | 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
   note: string | null;
   paidAt: string | null;
+  tutorPaidAt: string | null;
+  tuitionPaid: boolean;
+  refundedAmount: number | null;
+  refundedAt: string | null;
   refund: {
     id: string;
     status: 'PENDING' | 'IN_REVIEW' | 'REFUNDED' | 'REJECTED' | 'CANCELLED';
     refundAmount: number | null;
     description: string;
     createdAt: string;
+    refundedAt: string | null;
+  } | null;
+  complaint: {
+    id: string;
+    title: string;
+    status: string;
+    complainantUserId: string | null;
   } | null;
 }
 

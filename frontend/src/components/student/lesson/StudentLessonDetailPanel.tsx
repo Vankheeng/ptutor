@@ -142,7 +142,7 @@ export function StudentLessonDetailPanel({
             {heldByRefund
               ? 'Đang yêu cầu hoàn tiền'
               : waitingForPayment
-                ? 'Chờ thanh toán'
+                ? 'Chờ học viên thanh toán'
                 : statusLabels[lesson.status]}
           </strong>
         </div>

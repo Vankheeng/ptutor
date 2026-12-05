@@ -18,6 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,26 +54,77 @@ import com.ptutor.backend.repository.ContractRepository;
 import com.ptutor.backend.repository.EmployeeRepository;
 import com.ptutor.backend.repository.LessonRepository;
 import com.ptutor.backend.repository.PaymentRepository;
-import com.ptutor.backend.repository.RefundRequestLessonRepository;
 import com.ptutor.backend.repository.RefundRequestRepository;
+import com.ptutor.backend.repository.RefundRequestLessonRepository;
 import com.ptutor.backend.repository.WalletTransactionRepository;
 
-import lombok.RequiredArgsConstructor;
 
 /**
  * Accountant review of refund requests: the queue, the decision on each disputed lesson, the refund to the
  * student's wallet and the tutor's share of lessons the student skipped.
  */
 @Service
-@RequiredArgsConstructor
 public class AdminRefundRequestService {
+
+    /** Compatibility constructor for tests from the pre-single-lesson model. */
+    public AdminRefundRequestService(
+            RefundRequestRepository refundRequestRepository,
+            ContractRepository contractRepository,
+            RefundRequestLessonRepository ignoredLegacyRepository,
+            EmployeeRepository employeeRepository,
+            ComplaintRepository complaintRepository,
+            LessonRepository lessonRepository,
+            PaymentRepository paymentRepository,
+            WalletTransactionRepository walletTransactionRepository,
+            WalletService walletService,
+            LessonPayoutService lessonPayoutService,
+            RefundAssessor refundAssessor,
+            RefundPolicy refundPolicy,
+            RefundRequestViews views,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        this(refundRequestRepository, contractRepository, employeeRepository, complaintRepository, lessonRepository,
+                paymentRepository, walletTransactionRepository, walletService, lessonPayoutService, refundAssessor,
+                refundPolicy, views, eventPublisher, clock);
+    }
+
+    @Autowired
+    public AdminRefundRequestService(
+            RefundRequestRepository refundRequestRepository,
+            ContractRepository contractRepository,
+            EmployeeRepository employeeRepository,
+            ComplaintRepository complaintRepository,
+            LessonRepository lessonRepository,
+            PaymentRepository paymentRepository,
+            WalletTransactionRepository walletTransactionRepository,
+            WalletService walletService,
+            LessonPayoutService lessonPayoutService,
+            RefundAssessor refundAssessor,
+            RefundPolicy refundPolicy,
+            RefundRequestViews views,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        this.refundRequestRepository = refundRequestRepository;
+        this.contractRepository = contractRepository;
+        this.employeeRepository = employeeRepository;
+        this.complaintRepository = complaintRepository;
+        this.lessonRepository = lessonRepository;
+        this.paymentRepository = paymentRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
+        this.walletService = walletService;
+        this.lessonPayoutService = lessonPayoutService;
+        this.refundAssessor = refundAssessor;
+        this.refundPolicy = refundPolicy;
+        this.views = views;
+        this.eventPublisher = eventPublisher;
+        this.clock = clock;
+    }
 
     private static final List<ComplaintStatus> OPEN_COMPLAINT_STATUSES =
             List.of(ComplaintStatus.PENDING, ComplaintStatus.IN_REVIEW, ComplaintStatus.AWAITING_EVIDENCE);
 
     private final RefundRequestRepository refundRequestRepository;
     private final ContractRepository contractRepository;
-    private final RefundRequestLessonRepository refundRequestLessonRepository;
     private final EmployeeRepository employeeRepository;
     private final ComplaintRepository complaintRepository;
     private final LessonRepository lessonRepository;
@@ -102,7 +154,7 @@ public class AdminRefundRequestService {
                     contract.getId(), contract.getSubject() == null ? null : contract.getSubject().getName(),
                     contract.getGrade() == null ? null : contract.getGrade().getName(),
                     RefundRequestViews.fullName(contract.getTutor().getUser()), request.getStatus(),
-                    refundRequestLessonRepository.countByRefundRequest_Id(request.getId()),
+                    request.getLesson() == null ? 0 : 1,
                     awaitingTutor(request, now),
                     complaintRepository.existsByContract_IdAndStatusIn(contract.getId(), OPEN_COMPLAINT_STATUSES),
                     reviewer == null ? null : reviewer.getId(),
@@ -206,6 +258,7 @@ public class AdminRefundRequestService {
         request.setNote(normalizeOptional(source.note()));
         request.setStatus(RefundRequestStatus.REFUNDED);
         request.setReviewedAt(now);
+        request.setDecision(decisions.get(request.getLesson().getId()));
         RefundRequest saved = refundRequestRepository.saveAndFlush(request);
         settleDisputedLessons(disputed, decisions, result.unitPrice());
 
@@ -315,7 +368,6 @@ public class AdminRefundRequestService {
                 }
             }
         }
-        refundRequestLessonRepository.saveAll(disputed);
         lessonRepository.saveAll(lessons.values());
     }
 

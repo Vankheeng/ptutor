@@ -2,6 +2,12 @@
 .student-lesson-calendar-layout{display:block}
 .student-lesson-calendar-card .lc-week-column>i{height:52px}
 
+.student-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.student-calendar-heading-view{display:flex;align-items:center;gap:10px;color:#736b81;font-size:11px;font-weight:700}
+.student-calendar-heading-view .lc-toggle{display:flex;gap:3px;padding:3px;border:1px solid #e8ddf7;border-radius:10px;background:#faf7ff}
+.student-calendar-heading-view .lc-toggle button{min-width:72px;padding:8px 12px;border:0;border-radius:7px;background:transparent;color:#7540cc;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.student-calendar-heading-view .lc-toggle button.active{background:#7138d8;color:#fff}
+
 /* Student calendar filter layout: keep navigation compact and put every filter label above its control. */
 .student-calendar-toolbar{display:grid;grid-template-columns:minmax(130px,1fr) minmax(155px,1fr) minmax(210px,1.35fr) minmax(155px,1fr) minmax(155px,1fr);align-items:end;gap:12px 14px;padding:16px 18px}
 .student-calendar-toolbar h1{grid-column:1/-1;order:initial;width:auto;margin:0 0 2px;color:#352b4d;font-size:20px;white-space:nowrap}
@@ -13,3 +19,4 @@
 .student-calendar-toolbar:before,.student-calendar-toolbar:after{display:none}
 @media(max-width:1000px){.student-calendar-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.student-calendar-toolbar h1{grid-column:1/-1}.student-calendar-toolbar .lc-view-mode{grid-column:auto}}
 @media(max-width:560px){.student-calendar-toolbar{grid-template-columns:1fr;gap:10px 12px}.student-calendar-toolbar h1{grid-column:auto}.student-calendar-toolbar .lc-view-mode{grid-column:auto}}
+@media(max-width:560px){.student-calendar-heading{align-items:flex-start;flex-direction:column;gap:10px}.student-calendar-heading-view{width:100%;justify-content:space-between}}

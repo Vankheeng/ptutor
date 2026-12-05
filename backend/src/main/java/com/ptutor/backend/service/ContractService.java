@@ -64,6 +64,9 @@ public class ContractService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ContractLessonProvisioningService lessonProvisioningService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private LessonService lessonService;
+
     private final ContractRepository contractRepository;
     private final CancelContractRequestRepository cancelContractRequestRepository;
     private final StudentRepository studentRepository;
@@ -453,6 +456,17 @@ public class ContractService {
     @Transactional
     public ContractResponse cancel(UUID userId, UUID contractId) {
         Contract contract = findContractForParticipant(contractId, userId);
+        if (contract.getStatus() == ContractStatus.ACTIVE) {
+            if (lessonService != null) lessonService.cancelUnstartedLessons(contract);
+            contract.setStatus(ContractStatus.CANCELLED);
+            Contract cancelled = contractRepository.saveAndFlush(contract);
+            eventPublisher.publishEvent(NotificationDomainEvent.of(
+                    otherParticipantUser(cancelled, userId).getId(),
+                    NotificationEventType.CONTRACT_CANCELLED,
+                    NotificationReferenceType.CONTRACT,
+                    cancelled.getId(), java.util.Map.of()));
+            return contractMapper.toResponse(cancelled);
+        }
         ensurePending(contract);
         if (!contract.getCreatedBy().getId().equals(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "CONTRACT_CREATOR_REQUIRED",

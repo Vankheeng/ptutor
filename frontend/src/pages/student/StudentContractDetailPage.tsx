@@ -332,6 +332,33 @@ export function StudentContractDetailPage() {
         </div>
       )}
       {contract.status === 'ACTIVE' && (
+        <section className="student-contract-stop-panel">
+          <div>
+            <h2>Dừng hợp đồng</h2>
+            <p>Bạn có thể dừng hợp đồng ngay. Học phí các buổi chưa học sẽ được hoàn lại cho bạn.</p>
+          </div>
+          <button
+            className="student-button danger"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Bạn có chắc muốn dừng hợp đồng ngay không? Học phí các buổi chưa học sẽ được hoàn lại cho bạn.'
+                )
+              ) {
+                void action(
+                  () => cancelContract(contract.id),
+                  'Đã dừng hợp đồng và hoàn lại học phí các buổi chưa học.'
+                );
+              }
+            }}
+          >
+            Dừng hợp đồng
+          </button>
+        </section>
+      )}
+      {contract.status === 'ACTIVE' && (
         <StudentPaymentInstallments
           installments={installments}
           loading={busy}

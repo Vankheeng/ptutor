@@ -130,7 +130,8 @@ class AdminRefundRequestServiceTest {
 
         tutorMissed = lesson();
         studentSkipped = lesson();
-        request = RefundRequest.builder().contract(contract).student(student).employee(reviewer)
+        request = RefundRequest.builder().contract(contract).student(student).lesson(tutorMissed)
+                .claimedOutcome(LessonOutcome.TUTOR_ABSENT).employee(reviewer)
                 .description("Two lessons did not happen").status(RefundRequestStatus.IN_REVIEW)
                 .tutorResponseDeadline(LocalDateTime.of(2026, 10, 26, 10, 20))
                 .tutorRespondedAt(LocalDateTime.of(2026, 10, 24, 22, 47)).build();

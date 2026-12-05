@@ -146,7 +146,6 @@ export function StudentRefundRequestCreatePage() {
         <h2>
           Buổi học cần hoàn tiền <span className="rf-required">*</span>
         </h2>
-        <p className="rf-kicker">Mỗi yêu cầu chỉ áp dụng cho một buổi học.</p>
         {activeContractId && isLoading && !pending && <div className="rf-state">Đang tải…</div>}
         {activeContractId && pending && pending.length === 0 && (
           <div className="rf-state">Không có buổi nào đang chờ xác nhận.</div>

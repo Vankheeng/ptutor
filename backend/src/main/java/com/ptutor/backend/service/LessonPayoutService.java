@@ -3,6 +3,7 @@ package com.ptutor.backend.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -20,19 +21,48 @@ import com.ptutor.backend.entity.enums.WalletTransactionPurpose;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
 import com.ptutor.backend.repository.ContractRepository;
-import com.ptutor.backend.repository.RefundRequestLessonRepository;
+import com.ptutor.backend.repository.RefundRequestRepository;
 import com.ptutor.backend.repository.WalletTransactionRepository;
+import com.ptutor.backend.repository.RefundRequestLessonRepository;
 
-import lombok.RequiredArgsConstructor;
 
 /** Releases a paid lesson's share of tuition to the tutor when it becomes final. */
 @Service
-@RequiredArgsConstructor
 public class LessonPayoutService {
+    /** Compatibility constructor for tests from the pre-single-lesson refund model. */
+    public LessonPayoutService(
+            ContractRepository contracts,
+            ContractPaymentInstallmentRepository installments,
+            WalletTransactionRepository transactions,
+            RefundRequestLessonRepository ignoredLegacyRepository,
+            ContractPaymentInstallmentService installmentService,
+            WalletService wallets,
+            JdbcTemplate jdbc) {
+        this(contracts, installments, transactions, (RefundRequestRepository) null, installmentService, wallets, jdbc);
+    }
+
+    @Autowired
+    public LessonPayoutService(
+            ContractRepository contracts,
+            ContractPaymentInstallmentRepository installments,
+            WalletTransactionRepository transactions,
+            RefundRequestRepository refundRequests,
+            ContractPaymentInstallmentService installmentService,
+            WalletService wallets,
+            JdbcTemplate jdbc) {
+        this.contracts = contracts;
+        this.installments = installments;
+        this.transactions = transactions;
+        this.refundRequests = refundRequests;
+        this.installmentService = installmentService;
+        this.wallets = wallets;
+        this.jdbc = jdbc;
+    }
+
     private final ContractRepository contracts;
     private final ContractPaymentInstallmentRepository installments;
     private final WalletTransactionRepository transactions;
-    private final RefundRequestLessonRepository disputedLessons;
+    private final RefundRequestRepository refundRequests;
     private final ContractPaymentInstallmentService installmentService;
     private final WalletService wallets;
     private final JdbcTemplate jdbc;
@@ -49,7 +79,7 @@ public class LessonPayoutService {
         }
         Contract contract = contracts.findByIdForSettlement(lesson.getContract().getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "Contract not found"));
-        if (disputedLessons.existsByLesson_IdAndRefundRequest_StatusIn(lesson.getId(),
+        if (refundRequests.existsByLesson_IdAndStatusIn(lesson.getId(),
                 java.util.List.of(RefundRequestStatus.PENDING, RefundRequestStatus.IN_REVIEW))) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_COMPLETION_ON_HOLD",
                     "Lesson payout is on hold while its refund request is reviewed");

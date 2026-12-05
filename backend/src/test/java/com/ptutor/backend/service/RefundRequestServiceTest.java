@@ -27,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
 import com.ptutor.backend.dto.request.RefundRequestCreateRequest;
@@ -58,6 +59,7 @@ import com.ptutor.backend.repository.PaymentRepository;
 import com.ptutor.backend.repository.RefundRequestLessonRepository;
 import com.ptutor.backend.repository.RefundRequestRepository;
 import com.ptutor.backend.repository.StudentRepository;
+import com.ptutor.backend.repository.WalletTransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RefundRequestServiceTest {
@@ -71,6 +73,9 @@ class RefundRequestServiceTest {
     @Mock EmployeeRepository employeeRepository;
     @Mock ContractPaymentInstallmentRepository installmentRepository;
     @Mock PaymentRepository paymentRepository;
+    @Mock WalletTransactionRepository walletTransactionRepository;
+    @Mock WalletService walletService;
+    @Mock LessonPayoutService lessonPayoutService;
     @Mock ApplicationEventPublisher eventPublisher;
 
     private RefundRequestService service;
@@ -88,7 +93,8 @@ class RefundRequestServiceTest {
                 installmentRepository, paymentRepository, refundRequestRepository, policy);
         service = new RefundRequestService(
                 refundRequestRepository, refundRequestLessonRepository, contractRepository, studentRepository,
-                lessonRepository, evidenceRepository, employeeRepository, assessor, policy,
+                lessonRepository, evidenceRepository, employeeRepository, paymentRepository,
+                walletTransactionRepository, walletService, lessonPayoutService, assessor, policy,
                 new RefundRequestViews(refundRequestLessonRepository, evidenceRepository), eventPublisher, clock);
 
         studentUser = user("Ha");
@@ -130,13 +136,10 @@ class RefundRequestServiceTest {
 
         assertThat(response.status()).isEqualTo(RefundRequestStatus.PENDING);
         assertThat(response.tutorResponseDeadline()).isEqualTo(LocalDateTime.of(2026, 10, 26, 3, 20));
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<RefundRequestLesson>> rows = ArgumentCaptor.forClass(List.class);
-        verify(refundRequestLessonRepository).saveAll(rows.capture());
-        assertThat(rows.getValue()).singleElement().satisfies(row -> {
-            assertThat(row.getLesson()).isEqualTo(pendingLesson);
-            assertThat(row.getClaimedOutcome()).isEqualTo(LessonOutcome.STUDENT_ABSENT);
-        });
+        ArgumentCaptor<RefundRequest> requestCaptor = ArgumentCaptor.forClass(RefundRequest.class);
+        verify(refundRequestRepository).saveAndFlush(requestCaptor.capture());
+        assertThat(requestCaptor.getValue().getLesson()).isEqualTo(pendingLesson);
+        assertThat(requestCaptor.getValue().getClaimedOutcome()).isEqualTo(LessonOutcome.STUDENT_ABSENT);
         ArgumentCaptor<NotificationDomainEvent> events = ArgumentCaptor.forClass(NotificationDomainEvent.class);
         verify(eventPublisher, times(2)).publishEvent(events.capture());
         assertThat(events.getAllValues())
@@ -167,13 +170,10 @@ class RefundRequestServiceTest {
 
         service.create(studentUser.getId(), claim);
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<RefundRequestLesson>> rows = ArgumentCaptor.forClass(List.class);
-        verify(refundRequestLessonRepository).saveAll(rows.capture());
-        assertThat(rows.getValue()).singleElement().satisfies(row -> {
-            assertThat(row.getClaimedOutcome()).isEqualTo(LessonOutcome.TUTOR_LATE_OR_SHORT);
-            assertThat(row.getMissedMinutes()).isEqualTo(30);
-        });
+        ArgumentCaptor<RefundRequest> requestCaptor = ArgumentCaptor.forClass(RefundRequest.class);
+        verify(refundRequestRepository).saveAndFlush(requestCaptor.capture());
+        assertThat(requestCaptor.getValue().getClaimedOutcome()).isEqualTo(LessonOutcome.TUTOR_LATE_OR_SHORT);
+        assertThat(requestCaptor.getValue().getMissedMinutes()).isEqualTo(30);
     }
 
     @Test
@@ -200,7 +200,9 @@ class RefundRequestServiceTest {
 
     @Test
     void contractCanHaveOnlyOneOpenRequest() {
-        when(refundRequestRepository.existsByContract_IdAndStatusIn(eq(contract.getId()), any())).thenReturn(true);
+        when(lessonRepository.findAllByIdForUpdate(anyCollection())).thenReturn(List.of(pendingLesson));
+        when(refundRequestRepository.saveAndFlush(any(RefundRequest.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate lesson refund request"));
 
         assertError(() -> service.create(studentUser.getId(), createRequest(LessonOutcome.TUTOR_ABSENT)),
                 HttpStatus.CONFLICT, "REFUND_REQUEST_ALREADY_OPEN");
@@ -281,6 +283,7 @@ class RefundRequestServiceTest {
 
     private RefundRequest openRequest() {
         RefundRequest request = RefundRequest.builder().contract(contract).student(student)
+                .lesson(pendingLesson).claimedOutcome(LessonOutcome.TUTOR_ABSENT)
                 .description("The tutor did not come").status(RefundRequestStatus.PENDING)
                 .tutorResponseDeadline(LocalDateTime.of(2026, 10, 26, 3, 20)).build();
         request.setId(UUID.randomUUID());

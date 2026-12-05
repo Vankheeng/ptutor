@@ -16,6 +16,17 @@
 .tutor-lesson-card-wide .tutor-lesson-date strong,.tutor-contract-card h3{font-weight:600}.tutor-lesson-tags span,.tutor-contract-footer>span{font-weight:500}.tutor-lesson-meta,.tutor-contract-card>p{font-weight:400}
 @media(max-width:1100px){.tutor-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tutor-request-detail-layout{grid-template-columns:1fr}}
 @media(max-width:700px){.tutor-nav{align-items:center}.tutor-nav-group{display:flex;align-items:center;gap:4px}.tutor-nav-group+.tutor-nav-group{margin:0;padding-left:8px;border-left:1px solid #eceef4}.tutor-nav-group .tutor-nav-label{display:none}.tutor-nav-link{width:auto;flex:none}.tutor-dashboard-stats{gap:8px;margin:12px 0 23px}.tutor-stat-card{min-height:70px;padding:10px;gap:8px}.tutor-stat-card small{font-size:8px}.tutor-stat-card strong{font-size:17px}.tutor-stat-icon{width:30px;height:30px}.tutor-lesson-grid{grid-template-columns:1fr}.tutor-proposal-footer{align-items:flex-start;flex-direction:column}.tutor-proposal-footer>div{width:100%;justify-content:space-between}.tutor-coming-soon{margin:25px 0;padding:25px}}
+.tutor-stat-card div{min-width:0}
+.tutor-stat-card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){
+  .tutor-stat-card small{
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    line-height:1.25;
+  }
+}
+.tutor-stat-card small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 .tutor-certificate-filter{display:grid;gap:6px;margin:0 0 14px;color:#74798b;font-size:10px;font-weight:700}.tutor-certificate-filter select{padding:9px 10px;border:1px solid #e3e5ed;border-radius:8px;background:white;color:#303448;font:inherit}.tutor-cert-actions{display:flex;gap:13px;margin-top:8px}.tutor-cert-actions button.tutor-detail-link{padding:0;border:0;background:transparent;font:inherit;font-size:10px;cursor:pointer}.tutor-cert-actions button:disabled{opacity:.6;cursor:wait}
 
 .tutor-profile-equal-columns{align-items:stretch}.tutor-profile-equal-columns>.tutor-form-panel{height:100%}.tutor-photo-upload input{width:100%;padding:8px 10px;border:1px solid #e7e8ef;border-radius:7px;background:#fff;font-size:10px}
@@ -235,6 +246,10 @@
 .tutor-proposal-contract-waiting { color:#a9791a; font-size:9px; font-weight:700; }
 .tutor-notice { display: none !important; }
 .tutor-contract-status.status-waiting-payment{background:#f1eff4;color:#756d80}
+.tutor-contract-status.status-waiting-payment {
+  background: #f5f3f7 !important;
+  color: #70687c !important;
+}
 .tutor-lesson-edit-form select{width:100%;padding:7px 9px;border:1px solid #e3e5ed;border-radius:8px;background:#fff;color:#303448;font:inherit;font-size:10px;font-weight:400;outline:none}.tutor-lesson-edit-form select:focus{border-color:#7049c8;box-shadow:0 0 0 2px #7049c833}
 
 /* Detail view reached from Tutor "Ứng tuyển của tôi" matches the Student two-card layout. */
@@ -398,4 +413,26 @@
   .tutor-my-application-detail-actions .tutor-button {
     flex: 1 1 auto;
   }
+}
+/* Lesson table: tutor payout, refund time, status and actions. */
+.tutor-contract-lessons-panel .tutor-contract-lesson-list-header,
+.tutor-contract-lessons-panel .tutor-contract-lesson-row {
+  display: grid !important;
+  grid-template-columns: 220px 135px 135px 110px 140px 220px !important;
+  min-width: 1060px !important;
+  box-sizing: border-box;
+}
+.tutor-contract-lessons-panel .tutor-contract-lesson-list {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tutor-contract-lessons-panel .tutor-lesson-row-actions {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+.tutor-contract-lessons-panel .tutor-lesson-row-main {
+  min-width: 0;
+  white-space: nowrap;
 }

@@ -41,9 +41,9 @@
 }
 
 .global-toast-error {
-  border-color: #f0bbb9;
+  border-color: #f0aaa6;
   background: #fff0ef;
-  color: #a9312d;
+  color: #b42318;
 }
 
 .global-toast button {

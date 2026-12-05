@@ -17,9 +17,9 @@ import {
   refundStatusMeta
 } from './refundFormat';
 
-export function RefundStatusBadge({ status }: { status: RefundRequest['status'] }) {
+export function RefundStatusBadge({ status, label }: { status: RefundRequest['status']; label?: string }) {
   const meta = refundStatusMeta[status];
-  return <span className={`rf-badge rf-badge-${meta.tone}`}>{meta.label}</span>;
+  return <span className={`rf-badge rf-badge-${meta.tone}`}>{label ?? meta.label}</span>;
 }
 
 function OutcomeBadge({ label, outcome }: { label: string; outcome: LessonOutcome }) {
@@ -157,7 +157,9 @@ export function RefundRequestOverview({ request }: { request: RefundRequest }) {
           <span className="rf-kicker">
             {request.tutorRespondedAt
               ? `Phản hồi lúc ${formatClockTime(request.tutorRespondedAt)}`
-              : `Hạn phản hồi ${formatClockTime(request.tutorResponseDeadline)}`}
+              : request.status !== 'CANCELLED'
+                ? `Hạn phản hồi ${formatClockTime(request.tutorResponseDeadline)}`
+                : null}
           </span>
         </div>
         {request.tutorResponse ? (

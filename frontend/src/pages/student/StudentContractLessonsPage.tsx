@@ -74,7 +74,7 @@ export function StudentContractLessonsPage() {
         getStudentContractLessons(contractId, signal),
         getMyRefundRequests(0, signal)
       ]);
-      const open = requests.content.find(
+      const open = requests.content.filter(
         (request: RefundRequest) =>
           request.contractId === contractId && (request.status === 'PENDING' || request.status === 'IN_REVIEW')
       );
@@ -83,11 +83,17 @@ export function StudentContractLessonsPage() {
     [contractId]
   );
   const { data, error, isLoading } = useResource(load, revision);
-  const openRefund = data?.open ?? null;
-  const heldIds = useMemo(
-    () => new Set(openRefund?.disputedLessons.map((lesson) => lesson.lessonId) ?? []),
-    [openRefund]
+  const openRefunds = data?.open ?? [];
+  const refundByLessonId = useMemo(
+    () =>
+      new Map(
+        openRefunds.flatMap((request) =>
+          request.disputedLessons.map((lesson) => [lesson.lessonId, request.id] as const)
+        )
+      ),
+    [openRefunds]
   );
+  const heldIds = useMemo(() => new Set(refundByLessonId.keys()), [refundByLessonId]);
 
   const filteredLessons = useMemo(() => {
     const lessons = data?.lessons ?? [];
@@ -404,7 +410,7 @@ export function StudentContractLessonsPage() {
           lesson={{
             ...selectedLesson,
             disputed: heldIds.has(selectedLesson.id),
-            refundRequestId: heldIds.has(selectedLesson.id) ? openRefund?.id : null
+            refundRequestId: refundByLessonId.get(selectedLesson.id) ?? null
           }}
           contract={contract}
           busy={busyId === selectedLesson.id}
