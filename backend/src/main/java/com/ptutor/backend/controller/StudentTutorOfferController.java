@@ -92,6 +92,16 @@ public class StudentTutorOfferController {
                         + "/tutor-requests/" + tutorRequestId + "/reject"));
     }
 
+    @PatchMapping("/{tutorRequestId}/student-contact-request/{decision:approve|reject}")
+    public ResponseEntity<ApiResponse<StudentTutorOfferResponse>> respondToStudentContact(
+            @PathVariable UUID studyingRequestId, @PathVariable UUID tutorRequestId, @PathVariable String decision) {
+        return ResponseEntity.ok(responseFactory.success(
+                tutorStudentRequestService.respondToStudentContact(currentUserProvider.getCurrentUserId(),
+                        studyingRequestId, tutorRequestId, "approve".equals(decision)),
+                "/api/v1/students/me/studying-requests/" + studyingRequestId + "/tutor-requests/"
+                        + tutorRequestId + "/student-contact-request/" + decision));
+    }
+
     @PostMapping("/{tutorRequestId}/contact-request")
     public ResponseEntity<ApiResponse<StudentTutorOfferResponse>> requestContact(
             @PathVariable UUID studyingRequestId,

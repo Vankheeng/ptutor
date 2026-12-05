@@ -459,6 +459,40 @@ class TutorStudentRequestServiceTest {
                         + "Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void tutorCanRequestStudentContactWithoutChangingTheOppositeDirection(boolean approve) {
+        TutorStudentRequest proposal = tutorStudentRequest(studyingRequest(RequestStatus.OPEN), ApplicationStatus.PENDING);
+        proposal.getStudyingRequest().getStudent().getUser().setPhone("0905 123 401");
+        when(studentRepository.findByUser_Id(studentUserId)).thenReturn(Optional.of(proposal.getStudyingRequest().getStudent()));
+        proposal.setContactShareStatus(ContactShareStatus.PENDING);
+        when(tutorStudentRequestRepository.findLockedByIdAndTutor_Id(requestId, tutorId))
+                .thenReturn(Optional.of(proposal));
+        when(tutorStudentRequestRepository.findLockedByIdAndStudyingRequest_Id(requestId, studyingRequestId))
+                .thenReturn(Optional.of(proposal));
+
+        var pending = service.requestStudentContact(tutorUserId, requestId);
+        assertThat(pending.studentContactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(pending.studentContactUrl()).isNull();
+        assertThatThrownBy(() -> service.requestStudentContact(tutorUserId, requestId)).isInstanceOf(ApiException.class);
+        service.respondToStudentContact(studentUserId, studyingRequestId, requestId, approve);
+        assertThatThrownBy(() -> service.respondToStudentContact(studentUserId, studyingRequestId, requestId, !approve))
+                .isInstanceOf(ApiException.class);
+
+        assertThat(proposal.getContactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(proposal.getStatus()).isEqualTo(ApplicationStatus.PENDING);
+        assertThat(Mappers.getMapper(TutorStudentRequestMapper.class).toResponse(proposal).studentContactUrl())
+                .isEqualTo(approve ? "https://zalo.me/0905123401" : null);
+        ArgumentCaptor<NotificationDomainEvent> events = ArgumentCaptor.forClass(NotificationDomainEvent.class);
+        verify(eventPublisher, org.mockito.Mockito.times(2)).publishEvent(events.capture());
+        assertThat(events.getAllValues().getFirst().recipientUserId()).isEqualTo(studentUserId);
+        assertThat(events.getAllValues().getLast().recipientUserId()).isEqualTo(tutorUserId);
+        assertThat(events.getAllValues()).allSatisfy(event -> {
+            assertThat(event.referenceType()).isEqualTo(NotificationReferenceType.TUTOR_STUDENT_REQUEST);
+            assertThat(event.referenceId()).isEqualTo(studyingRequestId + ":" + requestId);
+        });
+    }
+
     @Test
     void duplicatePendingContactRequestIsRejected() {
         TutorStudentRequest request = tutorStudentRequest(ApplicationStatus.PENDING);

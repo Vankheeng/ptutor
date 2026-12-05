@@ -274,6 +274,8 @@ export function StudentStudyingRequestDetailPage() {
       <div className="student-detail-layout">
         <StudentStudyingRequestDetails request={request} />
         <Offers
+          key={request.id}
+          studyingRequestId={request.id}
           requestStatus={request.status}
           offers={offers}
           statusFilter={offerStatus}
@@ -295,6 +297,7 @@ export function StudentStudyingRequestDetailPage() {
           onPageChange={setOfferPage}
           onAction={act}
           onRequestContact={requestContact}
+          onContactResponse={() => setRevision((value) => value + 1)}
           onCreateContract={(offer) =>
             navigate(`/student/studying-requests/${request.id}/tutor-requests/${offer.id}/contracts/new`)
           }

@@ -14,11 +14,13 @@ class NotificationTemplateFactory {
 
     NotificationContent create(NotificationDomainEvent event) {
         Map<String, String> data = event.data();
-        if (event.referenceType() == NotificationReferenceType.STUDENT_TUTOR_REQUEST
+        if ((event.referenceType() == NotificationReferenceType.STUDENT_TUTOR_REQUEST
+                || event.referenceType() == NotificationReferenceType.TUTOR_STUDENT_REQUEST)
                 && (event.eventType() == NotificationEventType.CONTACT_SHARE_REQUESTED
                     || event.eventType() == NotificationEventType.CONTACT_SHARE_APPROVED
                     || event.eventType() == NotificationEventType.CONTACT_SHARE_REJECTED)) {
-            return studentContactContent(event.eventType(), data);
+            return studentContactContent(event.eventType(), data,
+                    event.referenceType() == NotificationReferenceType.TUTOR_STUDENT_REQUEST);
         }
         String name = data.getOrDefault("name", "");
         String reason = data.getOrDefault("reason", "");
@@ -203,15 +205,17 @@ class NotificationTemplateFactory {
         return value.isEmpty() || value.matches(".*[.!?]$") ? value : value + ".";
     }
 
-    private NotificationContent studentContactContent(NotificationEventType eventType, Map<String, String> data) {
+    private NotificationContent studentContactContent(
+            NotificationEventType eventType, Map<String, String> data, boolean studyingRequest) {
         String requestTitle = data.getOrDefault("requestTitle", "Yêu cầu dạy");
+        String requestLabel = studyingRequest ? "yêu cầu tìm gia sư" : "yêu cầu dạy";
         boolean studentInitiated = "true".equals(data.get("studentInitiated"));
         if (eventType == NotificationEventType.CONTACT_SHARE_REQUESTED) {
             String requester = studentInitiated
                     ? "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển")
                     : "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy");
             return content(NotificationType.REQUEST, requester + " yêu cầu liên hệ",
-                    requester + " muốn liên hệ với bạn về yêu cầu dạy “" + requestTitle
+                    requester + " muốn liên hệ với bạn về " + requestLabel + " “" + requestTitle
                             + "”. Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
         }
         String responder = studentInitiated
@@ -219,7 +223,7 @@ class NotificationTemplateFactory {
                 : "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển");
         String decision = eventType == NotificationEventType.CONTACT_SHARE_APPROVED ? "chấp nhận" : "từ chối";
         return content(NotificationType.REQUEST, responder + " " + decision + " chia sẻ liên hệ",
-                responder + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về yêu cầu dạy “"
+                responder + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về " + requestLabel + " “"
                         + requestTitle + "”.");
     }
 

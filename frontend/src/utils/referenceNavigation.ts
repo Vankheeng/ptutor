@@ -18,6 +18,16 @@ export function referenceNavigation(
     eventType === 'CONTACT_SHARE_REQUESTED' ||
     eventType === 'CONTACT_SHARE_APPROVED' ||
     eventType === 'CONTACT_SHARE_REJECTED';
+  if (referenceType === 'TUTOR_STUDENT_REQUEST' && isContactShareEvent) {
+    const [requestId, proposalId] = referenceId.split(':');
+    if (requestId && proposalId) {
+      const key = tutor ? 'proposalId' : 'offerId';
+      return {
+        to: `${basePath}/studying-requests/${encodeURIComponent(requestId)}?${key}=${encodeURIComponent(proposalId)}`,
+        label: tutor ? 'Xem chi tiết ứng tuyển' : 'Xem chi tiết đề nghị'
+      };
+    }
+  }
   if (referenceType === 'STUDENT_TUTOR_REQUEST' && isContactShareEvent) {
     if (!tutor && !referenceId.includes(':')) {
       return { to: `/student/applications/${id}`, label: 'Xem chi tiết ứng tuyển' };

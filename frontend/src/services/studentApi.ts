@@ -106,6 +106,7 @@ export type StudentStudyingRequestDetail = Omit<StudyingRequest, 'preferredSched
 };
 
 export interface TutorOffer {
+  studentContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   id: string;
   tutorId: string;
   tutorFirstName: string | null;
@@ -439,8 +440,12 @@ export function getTutorOffers(
     { signal }
   );
 }
-export const getTutorOffer = (requestId: string, offerId: string) =>
-  get<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}`);
+export const getTutorOffer = (requestId: string, offerId: string, signal?: AbortSignal) =>
+  get<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}`, { signal });
+export const respondToProposalStudentContact = (requestId: string, offerId: string, approve: boolean) =>
+  patch<TutorOffer>(
+    `/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/student-contact-request/${approve ? 'approve' : 'reject'}`
+  );
 export const acceptTutorOffer = (requestId: string, offerId: string) =>
   patch<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/accept`);
 export const rejectTutorOffer = (requestId: string, offerId: string) =>

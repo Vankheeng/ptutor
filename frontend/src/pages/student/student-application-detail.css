@@ -1,9 +1,11 @@
-.student-content:has(> .student-application-detail-cards--e5) {
+.student-content:has(> .student-application-detail-cards--e5),
+.tutor-content:has(> .tutor-market-detail-my-application.student-application-detail-cards--e5) {
   background: #f4f6f9;
 }
 
-.student-application-detail-cards.student-application-detail-cards--e5 {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+.student-application-detail-cards.student-application-detail-cards--e5,
+.tutor-request-detail-layout.tutor-market-detail-my-application.student-application-detail-cards--e5 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 20px;
 }
@@ -112,7 +114,8 @@
 }
 
 @media (max-width: 900px) {
-  .student-application-detail-cards.student-application-detail-cards--e5 {
+  .student-application-detail-cards.student-application-detail-cards--e5,
+  .tutor-request-detail-layout.tutor-market-detail-my-application.student-application-detail-cards--e5 {
     grid-template-columns: minmax(0, 1fr);
   }
 }

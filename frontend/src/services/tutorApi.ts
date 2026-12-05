@@ -112,6 +112,8 @@ export interface TutorTeachingProposal {
   updatedAt: string;
   acceptedAt: string | null;
   contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  studentContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  studentContactUrl: string | null;
 }
 
 export interface TutorContract {
@@ -233,6 +235,19 @@ export function getTutorProposals(status?: TutorTeachingProposal['status'], sign
   if (status) params.set('status', status);
   return get<PageResponse<TutorTeachingProposal>>(`/api/v1/tutors/me/tutor-student-requests?${params}`, { signal });
 }
+
+export const getTutorProposal = (id: string, signal?: AbortSignal) =>
+  get<TutorTeachingProposal>(`/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}`, { signal });
+
+export const getTutorProposalsForStudyingRequest = (id: string, signal?: AbortSignal) =>
+  get<TutorTeachingProposal[]>(`/api/v1/tutors/me/studying-requests/${encodeURIComponent(id)}/tutor-student-requests`, {
+    signal
+  });
+
+export const requestProposalStudentContact = (id: string) =>
+  post<TutorTeachingProposal>(
+    `/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}/student-contact-request`
+  );
 
 export function respondToTutorContactRequest(id: string, approve: boolean) {
   return patch<TutorTeachingProposal>(

@@ -62,29 +62,29 @@ export function StudentApplicationDetailPage() {
   const application = query.data?.application;
   const request = query.data?.request;
   const applicationTutorId = application?.tutorId;
-  const loadSignedContract = useCallback(
+  const canViewContract = application?.status === 'ACCEPTED' || application?.status === 'CONNECTED';
+  const loadLinkedContract = useCallback(
     async (signal: AbortSignal) => {
-      if (!applicationId || !applicationTutorId) return null;
+      if (!canViewContract || !applicationId || !applicationTutorId) return null;
 
       let pageIndex = 0;
       let totalPages: number;
       do {
         const page = await getSharedContracts(applicationTutorId, undefined, pageIndex, 100, signal);
-        const contract = page.content.find(
-          (item) =>
-            item.studentTutorRequestId === applicationId && (item.status === 'ACTIVE' || item.status === 'COMPLETED')
-        );
+        const contract = page.content.find((item) => item.studentTutorRequestId === applicationId);
         if (contract) return contract;
         totalPages = page.totalPages;
         pageIndex += 1;
       } while (pageIndex < totalPages);
       return null;
     },
-    [applicationId, applicationTutorId]
+    [applicationId, applicationTutorId, canViewContract]
   );
-  const signedContractQuery = useResource(loadSignedContract, revision);
-  const signedContract =
-    signedContractQuery.data?.studentTutorRequestId === applicationId ? signedContractQuery.data : null;
+  const linkedContractQuery = useResource(loadLinkedContract, revision);
+  const linkedContract =
+    canViewContract && linkedContractQuery.data?.studentTutorRequestId === applicationId
+      ? linkedContractQuery.data
+      : null;
   const tutorContact =
     tutorContactRequest && tutorContactRequest.previous === application ? tutorContactRequest.updated : application;
 
@@ -183,11 +183,16 @@ export function StudentApplicationDetailPage() {
         <section className="student-panel student-application-detail-card student-application-detail-request">
           <header className="student-application-detail-request-heading">
             <h2>Yêu cầu dạy học</h2>
-            <span className={`student-status ${(request.status ?? 'OPEN').toLowerCase()}`}>
-              {studyingRequestStatusText(request.status ?? 'OPEN')}
-            </span>
           </header>
           <dl>
+            <div>
+              <dt>Trạng thái</dt>
+              <dd>
+                <span className={`student-status ${(request.status ?? 'OPEN').toLowerCase()}`}>
+                  {studyingRequestStatusText(request.status ?? 'OPEN')}
+                </span>
+              </dd>
+            </div>
             <div>
               <dt>Tiêu đề</dt>
               <dd>{request.title || `Tìm học viên cho môn ${subject}`}</dd>
@@ -346,12 +351,12 @@ export function StudentApplicationDetailPage() {
               <dd>{formatDate(application.updatedAt)}</dd>
             </div>
           </dl>
-          {(signedContract || application.status === 'PENDING' || contactStatus === 'PENDING') && (
+          {(linkedContract || application.status === 'PENDING' || contactStatus === 'PENDING') && (
             <div className="student-application-detail-card-actions">
-              {signedContract && (
+              {linkedContract && (
                 <Link
                   className="tutor-button student-application-contract-link"
-                  to={`/student/contracts/${signedContract.id}`}
+                  to={`/student/contracts/${linkedContract.id}`}
                 >
                   Xem hợp đồng
                 </Link>

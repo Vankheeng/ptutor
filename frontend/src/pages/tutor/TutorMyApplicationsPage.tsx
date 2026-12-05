@@ -165,7 +165,9 @@ export function TutorMyApplicationsPage() {
               contractId={contractIds[item.id]}
               cancelling={busy}
               onCancel={() => void cancel(item)}
-              onOpenRequest={() => navigate(`/tutor/studying-requests/${item.studyingRequestId}`)}
+              onOpenRequest={() =>
+                navigate(`/tutor/studying-requests/${item.studyingRequestId}?proposalId=${encodeURIComponent(item.id)}`)
+              }
               onEdit={() => setSelected(item)}
             />
           ))}

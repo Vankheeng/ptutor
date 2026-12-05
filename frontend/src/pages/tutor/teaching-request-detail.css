@@ -20,7 +20,7 @@
 .teaching-application-modal { width:min(760px,100%); }
 .teaching-application-modal-footer .teaching-application-actions { flex:1 1 auto; }
 .teaching-application-modal-footer .teaching-application-closed-note { margin-right:auto; }
-.teaching-application-modal-footer > .teaching-application-contact-response {
+.student-offer-modal-actions > .teaching-application-contact-response {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
