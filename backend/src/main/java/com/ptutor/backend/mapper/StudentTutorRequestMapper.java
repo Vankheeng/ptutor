@@ -54,7 +54,13 @@ public interface StudentTutorRequestMapper {
     @Mapping(
             target = "nextStep",
             expression = "java(request.getStatus() == com.ptutor.backend.entity.enums.ApplicationStatus.ACCEPTED ? \"CONTRACT_SIGNING\" : null)")
+    @Mapping(target = "tutorContactUrl", expression = "java(tutorContactUrl(request))")
     StudentTutorRequestMineResponse toMineResponse(StudentTutorRequest request);
+
+    default String tutorContactUrl(StudentTutorRequest request) {
+        if (request.getTutorContactShareStatus() != ContactShareStatus.APPROVED) return null;
+        return zaloUrl(request.getTeachingRequest().getTutor().getUser().getPhone());
+    }
 
     default String contactUrl(StudentTutorRequest request) {
         if (request.getContactShareStatus() != ContactShareStatus.APPROVED) return null;

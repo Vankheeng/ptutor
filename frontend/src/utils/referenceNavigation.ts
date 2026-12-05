@@ -14,11 +14,15 @@ export function referenceNavigation(
   const id = encodeURIComponent(referenceId);
   const tutor = basePath === '/tutor';
 
-  if (referenceType === 'STUDENT_TUTOR_REQUEST') {
-    if (!tutor && eventType === 'CONTACT_SHARE_REQUESTED') {
+  const isContactShareEvent =
+    eventType === 'CONTACT_SHARE_REQUESTED' ||
+    eventType === 'CONTACT_SHARE_APPROVED' ||
+    eventType === 'CONTACT_SHARE_REJECTED';
+  if (referenceType === 'STUDENT_TUTOR_REQUEST' && isContactShareEvent) {
+    if (!tutor && !referenceId.includes(':')) {
       return { to: `/student/applications/${id}`, label: 'Xem chi tiết ứng tuyển' };
     }
-    if (tutor && (eventType === 'CONTACT_SHARE_APPROVED' || eventType === 'CONTACT_SHARE_REJECTED')) {
+    if (tutor) {
       const [teachingRequestId, applicationId] = referenceId.split(':');
       if (teachingRequestId && applicationId) {
         return {

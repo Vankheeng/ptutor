@@ -83,6 +83,21 @@
   font-weight: 700;
 }
 
+.student-application-detail-card-actions .tutor-button.student-application-contract-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 39px;
+  border-color: #6a00e8;
+  background: #6a00e8;
+  color: #fff;
+  text-decoration: none;
+}
+
+.student-application-detail-card-actions .tutor-button.student-application-contract-link:hover {
+  border-color: #5700c5;
+  background: #5700c5;
+}
+
 @container (max-width: 420px) {
   .student-application-detail-cards--e5 .student-application-detail-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

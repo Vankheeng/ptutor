@@ -27,6 +27,7 @@ export interface StudentTeachingApplication {
   studentLastName: string;
   studentEmail: string;
   contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  tutorContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   studentContactUrl: string | null;
   gradeId: string;
   gradeName: string;
@@ -52,6 +53,10 @@ export const getTeachingRequestApplications = (id: string, signal?: AbortSignal)
   get<StudentTeachingApplication[]>(`${base}/${id}/student-requests`, { signal });
 export const requestStudentContact = (teachingRequestId: string, applicationId: string) =>
   post<StudentTeachingApplication>(`${base}/${teachingRequestId}/student-requests/${applicationId}/contact-request`);
+export const respondToApplicationTutorContact = (teachingRequestId: string, applicationId: string, approve: boolean) =>
+  patch<StudentTeachingApplication>(
+    `${base}/${teachingRequestId}/student-requests/${applicationId}/tutor-contact-request/${approve ? 'approve' : 'reject'}`
+  );
 export const updateTeachingRequestApplication = (
   teachingRequestId: string,
   requestId: string,

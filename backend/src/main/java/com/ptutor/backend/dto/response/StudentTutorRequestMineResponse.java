@@ -34,6 +34,8 @@ public record StudentTutorRequestMineResponse(
         String message,
         ApplicationStatus status,
         ContactShareStatus contactShareStatus,
+        ContactShareStatus tutorContactShareStatus,
+        String tutorContactUrl,
         String nextStep,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {

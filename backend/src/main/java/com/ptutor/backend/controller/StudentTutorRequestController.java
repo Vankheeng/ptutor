@@ -63,6 +63,27 @@ public class StudentTutorRequestController {
                 "/api/v1/tutors/me/teaching-requests/" + teachingRequestId + "/student-requests/" + requestId + "/contact-request"));
     }
 
+    @PatchMapping("/{requestId}/tutor-contact-request/approve")
+    public ResponseEntity<ApiResponse<StudentTutorRequestResponse>> approveTutorContact(
+            @PathVariable UUID teachingRequestId, @PathVariable UUID requestId) {
+        return respondToTutorContact(teachingRequestId, requestId, true);
+    }
+
+    @PatchMapping("/{requestId}/tutor-contact-request/reject")
+    public ResponseEntity<ApiResponse<StudentTutorRequestResponse>> rejectTutorContact(
+            @PathVariable UUID teachingRequestId, @PathVariable UUID requestId) {
+        return respondToTutorContact(teachingRequestId, requestId, false);
+    }
+
+    private ResponseEntity<ApiResponse<StudentTutorRequestResponse>> respondToTutorContact(
+            UUID teachingRequestId, UUID requestId, boolean approve) {
+        return ResponseEntity.ok(responseFactory.success(
+                studentTutorRequestService.respondToTutorContact(
+                        currentUserProvider.getCurrentUserId(), teachingRequestId, requestId, approve),
+                "/api/v1/tutors/me/teaching-requests/" + teachingRequestId + "/student-requests/"
+                        + requestId + "/tutor-contact-request/" + (approve ? "approve" : "reject")));
+    }
+
     @PatchMapping("/{requestId}/status")
     public ResponseEntity<ApiResponse<StudentTutorRequestResponse>> updateStatus(
             @PathVariable UUID teachingRequestId,

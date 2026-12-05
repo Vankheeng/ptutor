@@ -254,8 +254,44 @@ class StudentTutorRequestServiceTest {
         verify(eventPublisher, never()).publishEvent(any(NotificationDomainEvent.class));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void studentCanRequestTutorContactIndependentlyOfTheOppositeDirection(boolean approve) {
+        TeachingRequest teachingRequest = teachingRequest(RequestStatus.OPEN);
+        StudentTutorRequest application = application(teachingRequest, ApplicationStatus.PENDING);
+        application.setContactShareStatus(ContactShareStatus.PENDING);
+        UUID studentUserId = application.getStudent().getUser().getId();
+        when(studentRepository.findByUser_Id(studentUserId)).thenReturn(Optional.of(application.getStudent()));
+        when(studentTutorRequestRepository.findLockedById(applicationId)).thenReturn(Optional.of(application));
+        when(teachingRequestRepository.findByIdAndTutor_Id(teachingRequestId, tutorId))
+                .thenReturn(Optional.of(teachingRequest));
+
+        var pending = service.requestTutorContact(studentUserId, applicationId);
+        assertThat(pending.tutorContactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(pending.tutorContactUrl()).isNull();
+        assertThatThrownBy(() -> service.requestTutorContact(studentUserId, applicationId))
+                .isInstanceOf(ApiException.class);
+
+        service.respondToTutorContact(userId, teachingRequestId, applicationId, approve);
+        assertThatThrownBy(() -> service.respondToTutorContact(userId, teachingRequestId, applicationId, !approve))
+                .isInstanceOf(ApiException.class);
+        assertThat(application.getContactShareStatus()).isEqualTo(ContactShareStatus.PENDING);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.PENDING);
+        var visible = Mappers.getMapper(StudentTutorRequestMapper.class).toMineResponse(application);
+        assertThat(visible.tutorContactUrl()).isEqualTo(approve ? "https://zalo.me/0909876543" : null);
+
+        ArgumentCaptor<NotificationDomainEvent> events = ArgumentCaptor.forClass(NotificationDomainEvent.class);
+        verify(eventPublisher, org.mockito.Mockito.times(2)).publishEvent(events.capture());
+        assertThat(events.getAllValues().getFirst().recipientUserId()).isEqualTo(userId);
+        assertThat(events.getAllValues().getFirst().referenceId()).isEqualTo(teachingRequestId + ":" + applicationId);
+        assertThat(events.getAllValues().getLast().recipientUserId()).isEqualTo(studentUserId);
+        assertThat(events.getAllValues().getLast().referenceId()).isEqualTo(applicationId.toString());
+        assertThat(events.getAllValues().getLast().eventType()).isEqualTo(
+                approve ? NotificationEventType.CONTACT_SHARE_APPROVED : NotificationEventType.CONTACT_SHARE_REJECTED);
+    }
+
     private Tutor tutor() {
-        User user = User.builder().firstName("Khánh Vân").build();
+        User user = User.builder().firstName("Khánh Vân").phone("0909876543").build();
         user.setId(userId);
         Tutor tutor = Tutor.builder().user(user).build();
         tutor.setId(tutorId);

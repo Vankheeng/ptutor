@@ -16,6 +16,7 @@ public record StudentTutorRequestResponse(
         String studentLastName,
         String studentEmail,
         ContactShareStatus contactShareStatus,
+        ContactShareStatus tutorContactShareStatus,
         String studentContactUrl,
         UUID gradeId,
         String gradeName,
@@ -39,7 +40,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withContractId(UUID value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, studentContactUrl, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, value, previousContractId, previousContractStatus, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);
@@ -47,7 +48,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withPreviousContractId(UUID value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, studentContactUrl, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, contractId, value, previousContractStatus, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);
@@ -55,7 +56,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withPreviousContractStatus(ContractStatus value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, studentContactUrl, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, contractId, previousContractId, value, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);

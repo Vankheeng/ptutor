@@ -370,6 +370,7 @@
 }
 
 .tutor-my-application-detail-actions .tutor-contact-reject,
+.teaching-application-contact-response .tutor-contact-reject,
 .student-application-detail-card-actions .student-contact-response-button.tutor-contact-reject {
   border-color: #dc2626;
   background: #dc2626;
@@ -377,6 +378,7 @@
 }
 
 .tutor-my-application-detail-actions .tutor-contact-reject:hover:not(:disabled),
+.teaching-application-contact-response .tutor-contact-reject:hover:not(:disabled),
 .student-application-detail-card-actions .student-contact-response-button.tutor-contact-reject:hover:not(:disabled) {
   border-color: #b91c1c;
   background: #b91c1c;
@@ -384,6 +386,7 @@
 }
 
 .tutor-my-application-detail-actions .tutor-contact-approve,
+.teaching-application-contact-response .tutor-contact-approve,
 .student-application-detail-card-actions .student-contact-response-button.tutor-contact-approve {
   border-color: #059669;
   background: #059669;
@@ -391,6 +394,7 @@
 }
 
 .tutor-my-application-detail-actions .tutor-contact-approve:hover:not(:disabled),
+.teaching-application-contact-response .tutor-contact-approve:hover:not(:disabled),
 .student-application-detail-card-actions .student-contact-response-button.tutor-contact-approve:hover:not(:disabled) {
   border-color: #047857;
   background: #047857;

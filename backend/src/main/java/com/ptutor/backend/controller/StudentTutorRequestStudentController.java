@@ -87,6 +87,13 @@ public class StudentTutorRequestStudentController {
                 BASE_PATH + "/" + requestId));
     }
 
+    @PostMapping("/student-tutor-requests/{requestId}/tutor-contact-request")
+    public ResponseEntity<ApiResponse<StudentTutorRequestMineResponse>> requestTutorContact(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                studentTutorRequestService.requestTutorContact(currentUserProvider.getCurrentUserId(), requestId),
+                BASE_PATH + "/" + requestId + "/tutor-contact-request"));
+    }
+
     @PatchMapping("/student-tutor-requests/{requestId}/contact-request/approve")
     public ResponseEntity<ApiResponse<StudentTutorRequestMineResponse>> approveContactRequest(@PathVariable UUID requestId) {
         return respondToContactRequest(requestId, true);

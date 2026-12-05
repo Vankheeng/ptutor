@@ -20,6 +20,16 @@
 .teaching-application-modal { width:min(760px,100%); }
 .teaching-application-modal-footer .teaching-application-actions { flex:1 1 auto; }
 .teaching-application-modal-footer .teaching-application-closed-note { margin-right:auto; }
+.teaching-application-modal-footer > .teaching-application-contact-response {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  margin-right: auto;
+  min-width: 0;
+  max-width: 100%;
+}
 .teaching-contract-backdrop { position:fixed; z-index:100; inset:0; display:grid; place-items:center; padding:18px; background:#15152a66; }
 .teaching-contract-form { width:min(560px,100%); display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .teaching-contract-form h2,.teaching-contract-form p,.teaching-contract-form .student-form-actions { grid-column:1/-1; }

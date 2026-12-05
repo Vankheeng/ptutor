@@ -205,16 +205,21 @@ class NotificationTemplateFactory {
 
     private NotificationContent studentContactContent(NotificationEventType eventType, Map<String, String> data) {
         String requestTitle = data.getOrDefault("requestTitle", "Yêu cầu dạy");
+        boolean studentInitiated = "true".equals(data.get("studentInitiated"));
         if (eventType == NotificationEventType.CONTACT_SHARE_REQUESTED) {
-            String tutor = "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy");
-            return content(NotificationType.REQUEST, tutor + " yêu cầu liên hệ",
-                    tutor + " muốn liên hệ với bạn về yêu cầu dạy “" + requestTitle
+            String requester = studentInitiated
+                    ? "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển")
+                    : "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy");
+            return content(NotificationType.REQUEST, requester + " yêu cầu liên hệ",
+                    requester + " muốn liên hệ với bạn về yêu cầu dạy “" + requestTitle
                             + "”. Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
         }
-        String student = "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển");
+        String responder = studentInitiated
+                ? "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy")
+                : "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển");
         String decision = eventType == NotificationEventType.CONTACT_SHARE_APPROVED ? "chấp nhận" : "từ chối";
-        return content(NotificationType.REQUEST, student + " " + decision + " chia sẻ liên hệ",
-                student + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về yêu cầu dạy “"
+        return content(NotificationType.REQUEST, responder + " " + decision + " chia sẻ liên hệ",
+                responder + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về yêu cầu dạy “"
                         + requestTitle + "”.");
     }
 

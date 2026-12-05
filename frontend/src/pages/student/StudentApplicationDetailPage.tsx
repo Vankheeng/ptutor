@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
 import { notifyGlobalToast } from '../../components/ui/globalToast';
 import { ApiError } from '../../services/httpClient';
 import { useResource } from '../../hooks/useResource';
 import {
   cancelStudentApplication,
+  getSharedContracts,
   getStudentApplication,
   getTeachingRequest,
+  requestApplicationTutorContact,
   respondToStudentContactRequest,
   updateStudentApplication,
   type StudentApplication
@@ -38,6 +40,11 @@ export function StudentApplicationDetailPage() {
   const [showEdit, setShowEdit] = useState(false);
   const [editError, setEditError] = useState('');
   const [respondingToContact, setRespondingToContact] = useState(false);
+  const [requestingTutorContact, setRequestingTutorContact] = useState(false);
+  const [tutorContactRequest, setTutorContactRequest] = useState<{
+    previous: StudentApplication;
+    updated: StudentApplication;
+  } | null>(null);
   const [contactResponse, setContactResponse] = useState<{
     previous: StudentApplication;
     status: StudentApplication['contactShareStatus'];
@@ -54,6 +61,47 @@ export function StudentApplicationDetailPage() {
   const query = useResource(load, revision);
   const application = query.data?.application;
   const request = query.data?.request;
+  const applicationTutorId = application?.tutorId;
+  const loadSignedContract = useCallback(
+    async (signal: AbortSignal) => {
+      if (!applicationId || !applicationTutorId) return null;
+
+      let pageIndex = 0;
+      let totalPages: number;
+      do {
+        const page = await getSharedContracts(applicationTutorId, undefined, pageIndex, 100, signal);
+        const contract = page.content.find(
+          (item) =>
+            item.studentTutorRequestId === applicationId && (item.status === 'ACTIVE' || item.status === 'COMPLETED')
+        );
+        if (contract) return contract;
+        totalPages = page.totalPages;
+        pageIndex += 1;
+      } while (pageIndex < totalPages);
+      return null;
+    },
+    [applicationId, applicationTutorId]
+  );
+  const signedContractQuery = useResource(loadSignedContract, revision);
+  const signedContract =
+    signedContractQuery.data?.studentTutorRequestId === applicationId ? signedContractQuery.data : null;
+  const tutorContact =
+    tutorContactRequest && tutorContactRequest.previous === application ? tutorContactRequest.updated : application;
+
+  const requestTutorContact = async () => {
+    if (!application || requestingTutorContact) return;
+    setRequestingTutorContact(true);
+    try {
+      const updated = await requestApplicationTutorContact(application.id);
+      setTutorContactRequest({ previous: application, updated });
+      notifyGlobalToast('Đã gửi yêu cầu liên hệ. Đang chờ gia sư đồng ý chia sẻ.', 'success', true);
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể gửi yêu cầu liên hệ.', 'error');
+    } finally {
+      setRevision((value) => value + 1);
+      setRequestingTutorContact(false);
+    }
+  };
   const contactStatus =
     contactResponse && contactResponse.previous === application
       ? contactResponse.status
@@ -209,6 +257,31 @@ export function StudentApplicationDetailPage() {
               <dd>{formatDate(request.createdAt)}</dd>
             </div>
           </dl>
+          <div className="student-offer-modal-actions student-application-tutor-contact">
+            {tutorContact?.tutorContactShareStatus === 'APPROVED' ? (
+              tutorContact.tutorContactUrl ? (
+                <a
+                  className="student-button student-contact-action"
+                  href={tutorContact.tutorContactUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Liên hệ Zalo
+                </a>
+              ) : (
+                <span>Chưa có liên kết Zalo</span>
+              )
+            ) : (
+              <button
+                className="student-button student-contact-action"
+                type="button"
+                disabled={requestingTutorContact || tutorContact?.tutorContactShareStatus === 'PENDING'}
+                onClick={() => void requestTutorContact()}
+              >
+                {tutorContact?.tutorContactShareStatus === 'PENDING' ? 'Đang chờ chia sẻ' : 'Yêu cầu liên hệ gia sư'}
+              </button>
+            )}
+          </div>
         </section>
 
         <section
@@ -273,8 +346,16 @@ export function StudentApplicationDetailPage() {
               <dd>{formatDate(application.updatedAt)}</dd>
             </div>
           </dl>
-          {(application.status === 'PENDING' || contactStatus === 'PENDING') && (
+          {(signedContract || application.status === 'PENDING' || contactStatus === 'PENDING') && (
             <div className="student-application-detail-card-actions">
+              {signedContract && (
+                <Link
+                  className="tutor-button student-application-contract-link"
+                  to={`/student/contracts/${signedContract.id}`}
+                >
+                  Xem hợp đồng
+                </Link>
+              )}
               {application.status === 'PENDING' && (
                 <>
                   <button className="tutor-button tutor-apply-button" type="button" onClick={() => setShowEdit(true)}>

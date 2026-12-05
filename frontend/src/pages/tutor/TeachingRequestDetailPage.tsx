@@ -8,6 +8,7 @@ import {
   getMyTeachingRequest,
   getTeachingRequestApplications,
   requestStudentContact,
+  respondToApplicationTutorContact,
   cancelMyTeachingRequest,
   payTeachingRequestByWallet,
   startTeachingRequestVnPay,
@@ -28,6 +29,10 @@ export function TeachingRequestDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tutorContactResponse, setTutorContactResponse] = useState<{
+    previous: StudentTeachingApplication;
+    updated: StudentTeachingApplication;
+  } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [confirmingApplication, setConfirmingApplication] = useState<StudentTeachingApplication | null>(null);
@@ -73,7 +78,11 @@ export function TeachingRequestDetailPage() {
   const query = useResource(load, revision);
   const request: TeachingRequest | null = query.data?.request ?? null;
   const applications = query.data?.applications ?? [];
-  const selectedApplication = applications.find((application) => application.id === openApplicationId);
+  const loadedApplication = applications.find((application) => application.id === openApplicationId);
+  const selectedApplication =
+    tutorContactResponse && tutorContactResponse.previous === loadedApplication
+      ? tutorContactResponse.updated
+      : loadedApplication;
   const visibleApplications = applications
     .filter((application) => !applicationStatusFilter || application.status === applicationStatusFilter)
     .slice()
@@ -91,6 +100,21 @@ export function TeachingRequestDetailPage() {
       .filter((contract) => contract.studentTutorRequestId)
       .map((contract) => [contract.studentTutorRequestId as string, contract.id])
   );
+
+  const respondToTutorContact = async (approve: boolean) => {
+    if (!loadedApplication || selectedApplication?.tutorContactShareStatus !== 'PENDING' || busy !== null) return;
+    setBusy(loadedApplication.id);
+    try {
+      const updated = await respondToApplicationTutorContact(requestId, loadedApplication.id, approve);
+      setTutorContactResponse({ previous: loadedApplication, updated });
+      notifyGlobalToast(approve ? 'Đã đồng ý chia sẻ thông tin liên hệ.' : 'Đã từ chối chia sẻ thông tin liên hệ.');
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể phản hồi yêu cầu liên hệ.', 'error');
+    } finally {
+      setRevision((value) => value + 1);
+      setBusy(null);
+    }
+  };
 
   const requestContact = async (application: StudentTeachingApplication) => {
     setBusy(application.id);
@@ -673,7 +697,26 @@ export function TeachingRequestDetailPage() {
               <p>{selectedApplication.message?.trim() || 'Học viên không gửi kèm lời nhắn.'}</p>
             </div>
             <footer className="student-offer-modal-actions teaching-application-modal-footer">
-              {selectedApplication.contactShareStatus === 'APPROVED' ? (
+              {selectedApplication.tutorContactShareStatus === 'PENDING' ? (
+                <div className="teaching-application-contact-response">
+                  <button
+                    className="tutor-button tutor-contact-reject"
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => void respondToTutorContact(false)}
+                  >
+                    Từ chối chia sẻ liên hệ
+                  </button>
+                  <button
+                    className="tutor-button tutor-contact-approve"
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => void respondToTutorContact(true)}
+                  >
+                    Chấp nhận chia sẻ liên hệ
+                  </button>
+                </div>
+              ) : selectedApplication.contactShareStatus === 'APPROVED' ? (
                 selectedApplication.studentContactUrl ? (
                   <a
                     className="student-button student-contact-action"
@@ -697,9 +740,6 @@ export function TeachingRequestDetailPage() {
                 </button>
               )}
               {renderApplicationActions(selectedApplication)}
-              <button className="student-button secondary" type="button" onClick={() => setSelectedApplication(null)}>
-                Đóng
-              </button>
             </footer>
           </section>
         </div>

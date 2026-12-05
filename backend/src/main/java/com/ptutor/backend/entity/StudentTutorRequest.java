@@ -109,4 +109,13 @@ public class StudentTutorRequest extends BaseEntity {
     @Column(name = "contact_share_responded_at")
     @NonFinal
     private LocalDateTime contactShareRespondedAt;
+
+    @Column(name = "tutor_contact_share_status", length = 30)
+    @Enumerated(EnumType.STRING)
+    @NonFinal
+    private ContactShareStatus tutorContactShareStatus;
+
+    @Column(name = "tutor_contact_share_requested_at")
+    @NonFinal
+    private LocalDateTime tutorContactShareRequestedAt;
 }
