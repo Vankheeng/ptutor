@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import './MultiSelectDropdown.css';
 
 export interface MultiSelectOption {
   value: string;

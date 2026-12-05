@@ -8,7 +8,8 @@ export type TagGroup = 'TOPIC' | 'STYLE' | 'GOAL' | 'SEGMENT';
 export type RecommendationAction = 'VIEWED' | 'CLICKED' | 'FAVORITED' | 'CONTACTED' | 'DISMISSED';
 
 export interface AreaFilter {
-  scope: AreaScope;
+  /** Null requests the server's default area resolution. */
+  scope: AreaScope | null;
   districtIds?: string[];
   provinceId?: string | null;
 }

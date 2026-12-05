@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
@@ -31,7 +31,6 @@ import {
   createStudentApplication,
   getStudentApplications,
   getMyStudyingRequests,
-  getStudentProfile,
   getTeachingRequest,
   updateStudentApplication,
   type StudentApplication,
@@ -42,7 +41,10 @@ import type { Grade, Subject, TeachingRequest } from '../../types/api';
 import { formatCurrency, getInitials } from '../../utils/formatters';
 import { tutorScheduleLabel } from '../../utils/tutorDisplay';
 import { formatDate, learningModeLabel } from '../../components/student/studentApplicationUtils';
-import { StudentApplicationForm, type StudentApplicationFormValues } from '../../components/student/StudentApplicationForm';
+import {
+  StudentApplicationForm,
+  type StudentApplicationFormValues
+} from '../../components/student/StudentApplicationForm';
 
 const PAGE_SIZE = 20;
 const MODES: { value: ModePreference; label: string }[] = [
@@ -51,10 +53,16 @@ const MODES: { value: ModePreference; label: string }[] = [
   { value: 'OFFLINE', label: 'Trực tiếp' }
 ];
 const NEEDS_INPUT: Record<string, string> = { subjectId: 'môn học', gradeId: 'lớp' };
+const FILTER_TABS = [
+  { id: 'criteria', label: 'Lọc theo tiêu chí' },
+  { id: 'description', label: 'Lọc theo mô tả' }
+] as const;
+type FilterTab = (typeof FILTER_TABS)[number]['id'];
 
 interface SearchSnapshot {
   filters: TutorSearchFilters;
   showAdvanced: boolean;
+  filterTab: FilterTab;
   useRequestId: string;
   sentence: string;
   parsedSentence: string | null;
@@ -85,12 +93,14 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   const [grades, setGrades] = useState<Grade[]>([]);
   const [styleTags, setStyleTags] = useState<RecommendationTag[]>([]);
   const [goalTags, setGoalTags] = useState<RecommendationTag[]>([]);
-  const [topicTags, setTopicTags] = useState<RecommendationTag[]>([]);
+  const [topics, setTopics] = useState<{ subjectId: string; tags: RecommendationTag[] } | null>(null);
   const [myRequests, setMyRequests] = useState<StudyingRequest[]>([]);
-  const [homeProvinceId, setHomeProvinceId] = useState<string | null>(null);
 
   const [filters, setFilters] = useState<TutorSearchFilters>(snapshot?.filters ?? {});
   const [showAdvanced, setShowAdvanced] = useState(snapshot?.showAdvanced ?? false);
+  const [filterTab, setFilterTab] = useState<FilterTab>(snapshot?.filterTab ?? 'criteria');
+  const filterTabsId = useId();
+  const filterTabButtons = useRef<Partial<Record<FilterTab, HTMLButtonElement | null>>>({});
   const searchSequence = useRef(0);
   const [useRequestId, setUseRequestId] = useState(snapshot?.useRequestId ?? '');
   const [sentence, setSentence] = useState(snapshot?.sentence ?? '');
@@ -122,10 +132,10 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   useEffect(() => {
     if (!userId) return;
     searchSnapshots.set(userId, {
-      filters, showAdvanced, useRequestId, sentence, parsedSentence, fromSentence: [...fromSentence], notes,
+      filters, showAdvanced, filterTab, useRequestId, sentence, parsedSentence, fromSentence: [...fromSentence], notes,
       result, items, requestDetails, pagesLoaded, allLoaded, viewed: [...viewed], hasNewSignal
     });
-  }, [userId, filters, showAdvanced, useRequestId, sentence, parsedSentence, fromSentence, notes,
+  }, [userId, filters, showAdvanced, filterTab, useRequestId, sentence, parsedSentence, fromSentence, notes,
     result, items, requestDetails, pagesLoaded, allLoaded, viewed, hasNewSignal]);
 
   useEffect(() => {
@@ -156,30 +166,28 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
     getMyStudyingRequests('OPEN', 0, 50, controller.signal)
       .then((page) => setMyRequests(page.content))
       .catch(() => undefined);
-    getStudentProfile(controller.signal)
-      .then((profile) => setHomeProvinceId(profile.address?.provinceId ?? null))
-      .catch(() => undefined);
     getFavoriteTeachingRequestIds(controller.signal)
       .then((ids) => setFavorites(new Set(ids)))
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
+  const { subjectId } = filters;
   // Topics belong to a subject: another subject means another list, and the old choices no longer apply.
   useEffect(() => {
+    if (!subjectId) return;
     let current = true;
-    if (!filters.subjectId) return;
-    getRecommendationTags('TOPIC', filters.subjectId)
+    getRecommendationTags('TOPIC', subjectId)
       .then((tags) => {
-        if (current) setTopicTags(tags);
+        if (current) setTopics({ subjectId, tags });
       })
       .catch(() => {
-        if (current) setTopicTags([]);
+        if (current) setTopics({ subjectId, tags: [] });
       });
     return () => {
       current = false;
     };
-  }, [filters.subjectId]);
+  }, [subjectId]);
 
   const change = useCallback((changes: Partial<TutorSearchFilters>) => {
     setFilters((previous) => {
@@ -197,7 +205,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
   /** @param savedSearchId run a saved search: the server uses its saved criteria */
   const run = useCallback(
-    async (searchFilters: TutorSearchFilters, savedSearchId?: string, savedSentence?: string | null) => {
+    async (searchFilters: TutorSearchFilters, savedSearchId?: string, semanticText = parsedSentence) => {
       const currentSearch = ++searchSequence.current;
       setResult(null);
       setItems([]);
@@ -217,8 +225,8 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
         const response = await searchTutors(
           {
             filters: searchFilters,
-            semanticText: (savedSearchId ? savedSentence : parsedSentence) ?? undefined,
-            queryText: (savedSearchId ? savedSentence : parsedSentence) ?? undefined,
+            semanticText: semanticText ?? undefined,
+            queryText: semanticText ?? undefined,
             useStudyingRequestId: savedSearchId ? undefined : useRequestId || undefined,
             savedSearchId
           },
@@ -242,17 +250,19 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
     [parsedSentence, useRequestId]
   );
 
-  const fillFromSentence = async () => {
-    const text = sentence.trim();
-    if (!text) return;
+  const searchFromDescription = async (text: string) => {
     setIsParsing(true);
     setError('');
     try {
       const parsed = await parseQuery(text, 'STUDENT_TO_TUTOR');
-      setFilters((previous) => ({ ...previous, ...parsed.filters }));
+      const next = { ...filters, ...parsed.filters };
+      if (next.learningMode === 'ONLINE') delete next.area;
+      const semanticText = parsed.semanticText ?? text;
+      setFilters(next);
       setFromSentence(new Set(Object.keys(parsed.filters)));
       setNotes(parsed.notes);
-      setParsedSentence(parsed.semanticText ?? text);
+      setParsedSentence(semanticText);
+      void run(next, undefined, semanticText);
     } catch (caught) {
       setError(errorMessage(caught, 'Chưa phân tích được câu. Bạn có thể chọn bộ lọc bằng tay.'));
     } finally {
@@ -357,6 +367,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
   const runSaved = (search: SavedSearch) => {
     setFilters(search.filters as TutorSearchFilters);
+    setFilterTab('criteria');
     setShowAdvanced(true);
     setFromSentence(new Set());
     setNotes([]);
@@ -396,8 +407,9 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   const visible = items;
   const mark = (key: string) => (fromSentence.has(key) ? <em className="rec-from-sentence">từ câu của bạn</em> : null);
   const slots = filters.availabilities ?? [];
+  const isOnline = filters.learningMode === 'ONLINE';
+  const isDescriptionSearch = showAdvanced && filterTab === 'description';
   const activeAdvancedCount = [
-    sentence.trim(),
     useRequestId,
     filters.price?.min,
     filters.price?.max,
@@ -414,17 +426,20 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
           <h1>Tìm kiếm gia sư</h1>
         </div>
         <Link className="student-button rec-favorites-toggle" to="/student/favorite-teaching-requests">
-          <span aria-hidden="true">♥</span> Tin dạy đã quan tâm
+          <span aria-hidden="true">♥</span> Yêu cầu đã quan tâm
         </Link>
       </header>
       <form
         className="student-panel rec-filters"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(filters);
+          if (isParsing || isSearching) return;
+          const description = sentence.trim();
+          if (isDescriptionSearch && description) void searchFromDescription(description);
+          else void run(filters, undefined, isDescriptionSearch ? null : parsedSentence);
         }}
       >
-        <div className="rec-row rec-core-selects">
+        <div className="rec-core-selects">
           <label className="rec-field">
             <span>Môn học {mark('subjectId')}</span>
             <select
@@ -453,168 +468,209 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
               ))}
             </select>
           </label>
-        </div>
-
-        <div className="rec-field rec-mode">
-          <span>Hình thức học {mark('learningMode')}</span>
-          <select
-            aria-label="Hình thức học"
-            value={filters.learningMode ?? 'ANY'}
-            onChange={(event) =>
-              change({
-                learningMode: event.target.value === 'ANY' ? undefined : (event.target.value as ModePreference)
-              })
-            }
-          >
-            {MODES.map((mode) => (
-              <option key={mode.value} value={mode.value}>
-                {mode.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          className="student-button rec-advanced-toggle"
-          type="button"
-          aria-expanded={showAdvanced}
-          onClick={() => setShowAdvanced((visible) => !visible)}
-        >
-          {showAdvanced
-            ? 'Ẩn bộ lọc nâng cao'
-            : `Lọc nâng cao${activeAdvancedCount ? ` (${activeAdvancedCount})` : ''}`}
-        </button>
-
-        {filters.learningMode !== 'ONLINE' && (
-          <div className="rec-field rec-location">
-            <span>Khu vực học trực tiếp {mark('area')}</span>
-            <AreaPicker value={filters.area} onChange={(area) => change({ area })} homeProvinceId={homeProvinceId} />
-          </div>
-        )}
-
-        {showAdvanced && <div className="rec-advanced-divider">Tiêu chí bổ sung</div>}
-
-        {showAdvanced && (
-          <div className="rec-ai-input">
-            <label className="rec-field rec-description">
-              <span>Mô tả nhanh bằng một câu</span>
-              <textarea
-                rows={3}
-                maxLength={500}
-                value={sentence}
-                onChange={(event) => setSentence(event.target.value)}
-                placeholder="Ví dụ: Gia sư Toán lớp 9 kiên nhẫn, tối thứ 3 và 5, dưới 200k, học ở Cầu Giấy"
-              />
-            </label>
-            <button
-              className="student-button rec-parse-button"
-              type="button"
-              disabled={isParsing || !sentence.trim()}
-              onClick={() => void fillFromSentence()}
+          <label className="rec-field">
+            <span>Hình thức {mark('learningMode')}</span>
+            <select
+              aria-label="Hình thức"
+              value={filters.learningMode ?? 'ANY'}
+              onChange={(event) =>
+                change({
+                  learningMode: event.target.value === 'ANY' ? undefined : (event.target.value as ModePreference)
+                })
+              }
             >
-              {isParsing ? 'Đang phân tích…' : 'Điền bộ lọc từ câu này'}
-            </button>
-            {notes.length > 0 && (
-              <ul className="rec-notes">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        {showAdvanced && myRequests.length > 0 && (
-          <label className="rec-field rec-saved-request">
-            <span>Dùng tiêu chí từ tin học của tôi</span>
-            <select value={useRequestId} onChange={(event) => setUseRequestId(event.target.value)}>
-              <option value="">Không dùng</option>
-              {myRequests.map((request) => (
-                <option key={request.id} value={request.id}>
-                  {request.title || `${request.subjectName} – ${request.gradeName}`}
+              {MODES.map((mode) => (
+                <option key={mode.value} value={mode.value}>
+                  {mode.label}
                 </option>
               ))}
             </select>
-            <small className="rec-hint">Ô nào bạn để trống sẽ được điền từ tin học này.</small>
           </label>
-        )}
 
-        {showAdvanced && (
-          <div className="rec-field rec-price">
-            <span>Học phí mỗi buổi (đồng) {mark('price')}</span>
-            <div className="rec-row">
-              <input
-                type="number"
-                min={0}
-                step={10000}
-                placeholder="Từ"
-                aria-label="Học phí tối thiểu"
-                value={filters.price?.min ?? ''}
-                onChange={(event) => change({ price: priceOf(event.target.value, filters.price?.max) })}
-              />
-              <input
-                type="number"
-                min={0}
-                step={10000}
-                placeholder="Đến"
-                aria-label="Học phí tối đa"
-                value={filters.price?.max ?? ''}
-                onChange={(event) => change({ price: priceOf(filters.price?.min, event.target.value) })}
+          <AreaPicker
+            value={filters.area}
+            onChange={(area) => change({ area })}
+            areaHint={!isOnline && mark('area')}
+            disabled={isOnline}
+          />
+
+          <button
+            className="student-button rec-advanced-toggle"
+            type="button"
+            aria-expanded={showAdvanced}
+            onClick={() => {
+              setShowAdvanced((visible) => !visible);
+              setFilterTab('criteria');
+            }}
+          >
+            {showAdvanced
+              ? 'Ẩn bộ lọc nâng cao'
+              : `Lọc nâng cao${activeAdvancedCount ? ` (${activeAdvancedCount})` : ''}`}
+          </button>
+        </div>
+
+        <div
+          className="student-filter-tabs rec-filter-tabs"
+          role="tablist"
+          aria-label="Cách lọc gia sư"
+          hidden={!showAdvanced}
+        >
+          {FILTER_TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              ref={(button) => {
+                filterTabButtons.current[id] = button;
+              }}
+              id={`${filterTabsId}-${id}-tab`}
+              type="button"
+              className={filterTab === id ? 'active' : undefined}
+              role="tab"
+              aria-selected={filterTab === id}
+              aria-controls={`${filterTabsId}-${id}-panel`}
+              tabIndex={filterTab === id ? 0 : -1}
+              onClick={() => setFilterTab(id)}
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next =
+                  event.key === 'Home' || (event.key !== 'End' && id === 'description') ? 'criteria' : 'description';
+                setFilterTab(next);
+                filterTabButtons.current[next]?.focus();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="rec-criteria-panel"
+          id={`${filterTabsId}-criteria-panel`}
+          role="tabpanel"
+          aria-labelledby={`${filterTabsId}-criteria-tab`}
+          hidden={!showAdvanced || filterTab !== 'criteria'}
+        >
+          {showAdvanced && myRequests.length > 0 && (
+            <label className="rec-field rec-saved-request">
+              <span>
+                Yêu cầu của tôi <small className="rec-hint">(Ô để trống sẽ được điền từ yêu cầu này)</small>
+              </span>
+              <select value={useRequestId} onChange={(event) => setUseRequestId(event.target.value)}>
+                <option value="">Không dùng</option>
+                {myRequests.map((request) => (
+                  <option key={request.id} value={request.id}>
+                    {request.title || `${request.subjectName} – ${request.gradeName}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {showAdvanced && (
+            <div className="rec-field rec-price">
+              <span>Học phí mỗi buổi {mark('price')}</span>
+              <div className="rec-row">
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  placeholder="Từ"
+                  aria-label="Học phí tối thiểu"
+                  value={filters.price?.min ?? ''}
+                  onChange={(event) => change({ price: priceOf(event.target.value, filters.price?.max) })}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  placeholder="Đến"
+                  aria-label="Học phí tối đa"
+                  value={filters.price?.max ?? ''}
+                  onChange={(event) => change({ price: priceOf(filters.price?.min, event.target.value) })}
+                />
+              </div>
+            </div>
+          )}
+
+          {showAdvanced && (
+            <div className="rec-field rec-style">
+              <span>Phong cách dạy mong muốn {mark('styleTagCodes')}</span>
+              <TagChips
+                tags={styleTags}
+                value={filters.styleTagCodes ?? []}
+                onChange={(codes) => change({ styleTagCodes: codes.length ? codes : undefined })}
               />
             </div>
-          </div>
-        )}
+          )}
+          {showAdvanced && (
+            <div className="rec-field rec-goal">
+              <span>Mục tiêu {mark('goalTagCodes')}</span>
+              <TagChips
+                tags={goalTags}
+                value={filters.goalTagCodes ?? []}
+                onChange={(codes) => change({ goalTagCodes: codes.length ? codes : undefined })}
+              />
+            </div>
+          )}
+          {showAdvanced && (
+            <div className="rec-field rec-topic">
+              <span>Phần cần cải thiện {mark('topicTagCodes')}</span>
+              <TagChips
+                tags={topics && topics.subjectId === subjectId ? topics.tags : []}
+                value={filters.topicTagCodes ?? []}
+                onChange={(codes) => change({ topicTagCodes: codes.length ? codes : undefined })}
+                emptyControlLabel="Phần cần cải thiện"
+              />
+            </div>
+          )}
 
-        {showAdvanced && (
-          <div className="rec-field rec-style">
-            <span>Phong cách dạy mong muốn {mark('styleTagCodes')}</span>
-            <TagChips
-              tags={styleTags}
-              value={filters.styleTagCodes ?? []}
-              onChange={(codes) => change({ styleTagCodes: codes.length ? codes : undefined })}
-            />
-          </div>
-        )}
-        {showAdvanced && (
-          <div className="rec-field rec-goal">
-            <span>Mục tiêu {mark('goalTagCodes')}</span>
-            <TagChips
-              tags={goalTags}
-              value={filters.goalTagCodes ?? []}
-              onChange={(codes) => change({ goalTagCodes: codes.length ? codes : undefined })}
-            />
-          </div>
-        )}
-        {showAdvanced && (
-          <div className="rec-field rec-topic">
-            <span>Phần cần cải thiện {mark('topicTagCodes')}</span>
-            <TagChips
-              tags={filters.subjectId ? topicTags : []}
-              value={filters.topicTagCodes ?? []}
-              onChange={(codes) => change({ topicTagCodes: codes.length ? codes : undefined })}
-              emptyText={filters.subjectId ? 'Môn này chưa có danh sách chủ đề' : 'Chọn môn để xem các chủ đề'}
-            />
-          </div>
-        )}
+          {showAdvanced && (
+            <div className="rec-field rec-schedule">
+              <span>Lịch học mong muốn {mark('availabilities')}</span>
+              {filters.availabilities && filters.availabilities.length === 0 && (
+                <small className="rec-hint">Đang tìm không xét lịch.</small>
+              )}
+              <AvailabilityEditor
+                value={slots}
+                showHeaders
+                onChange={(next) => change({ availabilities: next.length ? next : undefined })}
+              />
+            </div>
+          )}
+        </div>
 
-        {showAdvanced && (
-          <div className="rec-field rec-schedule">
-            <span>Lịch rảnh {mark('availabilities')}</span>
-            {filters.availabilities && filters.availabilities.length === 0 && (
-              <small className="rec-hint">Đang tìm không xét lịch.</small>
-            )}
-            <AvailabilityEditor
-              value={slots}
-              showHeaders
-              onChange={(next) => change({ availabilities: next.length ? next : undefined })}
+        <div
+          className="rec-ai-input"
+          id={`${filterTabsId}-description-panel`}
+          role="tabpanel"
+          aria-labelledby={`${filterTabsId}-description-tab`}
+          hidden={!isDescriptionSearch}
+        >
+          <label className="rec-field rec-description">
+            <span>Mô tả nhanh bằng một câu</span>
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={sentence}
+              disabled={isParsing}
+              onChange={(event) => setSentence(event.target.value)}
+              placeholder="Ví dụ: Gia sư Toán lớp 9 kiên nhẫn, tối thứ 3 và 5, dưới 200k, học ở Cầu Giấy"
             />
-          </div>
-        )}
+          </label>
+          {notes.length > 0 && (
+            <ul className="rec-notes">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         <div className="rec-actions">
           <button
             className="student-button secondary"
             type="button"
+            disabled={isParsing}
             onClick={() => {
               setFilters({});
               setFromSentence(new Set());
@@ -634,8 +690,8 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
           >
             Xoá bộ lọc
           </button>
-          <button className="student-button rec-smart-search-button" type="submit" disabled={isSearching}>
-            {isSearching ? 'Đang gợi ý…' : 'Gợi ý thông minh'}
+          <button className="student-button rec-smart-search-button" type="submit" disabled={isSearching || isParsing}>
+            {isSearching || isParsing ? 'Đang gợi ý…' : 'Gợi ý thông minh'}
           </button>
         </div>
       </form>
@@ -664,7 +720,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
             <h2>Gợi ý gia sư phù hợp</h2>
             <span className="rec-result-kind rec-result-kind-ai">AI đề xuất</span>
             {result && result.needsInput.length === 0 && (
-              <strong className="rec-result-count">{result.totalElements} tin dạy phù hợp</strong>
+              <strong className="rec-result-count">{result.totalElements} yêu cầu phù hợp</strong>
             )}
           </div>
           {notice && (
@@ -690,7 +746,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
           {result && result.needsInput.length > 0 && (
             <div className="student-empty">
               <h3>Cần thêm {result.needsInput.map((field) => NEEDS_INPUT[field] ?? field).join(' và ')}</h3>
-              <p>Chọn trong bộ lọc, hoặc dùng một tin học của bạn để điền sẵn.</p>
+              <p>Chọn trong bộ lọc, hoặc dùng một yêu cầu học của bạn để điền sẵn.</p>
             </div>
           )}
 
@@ -743,7 +799,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
                       <a
                         className="rec-card-hit-area"
                         href={`/student/teaching-requests/${item.teachingRequestId}`}
-                        aria-label={`Xem chi tiết tin ${detail?.title || item.title || 'dạy học'} của ${item.tutor.displayName}`}
+                        aria-label={`Xem chi tiết yêu cầu ${detail?.title || item.title || 'dạy học'} của ${item.tutor.displayName}`}
                         onClick={(event) => {
                           event.preventDefault();
                           viewPosting(item);
@@ -751,10 +807,12 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
                       />
                       <button
                         className={
-                          favorites.has(item.teachingRequestId) ? 'rec-interest-button is-interested' : 'rec-interest-button'
+                          favorites.has(item.teachingRequestId)
+                            ? 'rec-interest-button is-interested'
+                            : 'rec-interest-button'
                         }
                         type="button"
-                        aria-label={`${favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'} tin dạy của ${item.tutor.displayName}`}
+                        aria-label={`${favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'} yêu cầu của ${item.tutor.displayName}`}
                         aria-pressed={favorites.has(item.teachingRequestId)}
                         title={favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'}
                         disabled={pendingInterest.has(item.teachingRequestId)}
@@ -789,7 +847,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
                           <small>điểm phù hợp</small>
                         </span>
                       </div>
-                      <h3 className="rec-title">{detail?.title || item.title || 'Tin dạy'}</h3>
+                      <h3 className="rec-title">{detail?.title || item.title || 'Yêu cầu'}</h3>
                       {detail ? (
                         <>
                           <p className="rec-posting-meta">
@@ -856,7 +914,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
               {!visible.length && (
                 <div className="student-empty">
-                  <h3>Chưa có tin dạy nào khớp các tiêu chí này</h3>
+                  <h3>Chưa có yêu cầu nào khớp các tiêu chí này</h3>
                   <p>Thử nới khu vực, học phí hoặc lịch học.</p>
                 </div>
               )}
@@ -876,7 +934,8 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
             </>
           )}
         </section>
-      {active && requestDetails[active.teachingRequestId] &&
+      {active &&
+        requestDetails[active.teachingRequestId] &&
         createPortal(
           <StudentApplicationForm
             application={activeApplication?.status === 'PENDING' ? activeApplication : undefined}
@@ -884,9 +943,10 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
               activeApplication
                 ? undefined
                 : {
-                    gradeId: requestDetails[active.teachingRequestId]!.grades.length === 1
-                      ? requestDetails[active.teachingRequestId]!.grades[0].id
-                      : '',
+                    gradeId:
+                      requestDetails[active.teachingRequestId]!.grades.length === 1
+                        ? requestDetails[active.teachingRequestId]!.grades[0].id
+                        : '',
                     proposedPrice: requestDetails[active.teachingRequestId]!.expectedPrice ?? undefined,
                     learningMode: requestDetails[active.teachingRequestId]!.teachingMode,
                     preferredSchedule: requestDetails[active.teachingRequestId]!.preferredSchedule ?? ''
@@ -897,7 +957,10 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
             error={error}
             title={activeApplication?.status === 'PENDING' ? 'Chỉnh sửa chi tiết ứng tuyển' : 'Ứng tuyển với gia sư'}
             submitLabel={activeApplication?.status === 'PENDING' ? 'Lưu thay đổi' : 'Gửi ứng tuyển'}
-            onClose={() => { setActive(null); setError(''); }}
+            onClose={() => {
+              setActive(null);
+              setError('');
+            }}
             onSubmit={(values) => void apply(values)}
           />,
           document.body

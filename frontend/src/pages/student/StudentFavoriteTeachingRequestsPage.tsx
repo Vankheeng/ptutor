@@ -7,7 +7,7 @@ export function StudentFavoriteTeachingRequestsPage() {
     <div className="rec-layout student-rec-layout student-favorites-page">
       <header className="tutor-page-heading">
         <div>
-          <h1>Tin dạy đã quan tâm</h1>
+          <h1>Yêu cầu đã quan tâm</h1>
         </div>
         <Link className="student-button secondary" to="/student/teaching-requests">
           ← Tìm kiếm gia sư
