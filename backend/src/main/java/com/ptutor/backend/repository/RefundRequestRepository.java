@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.LocalDateTime;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,19 @@ import jakarta.persistence.LockModeType;
 public interface RefundRequestRepository extends JpaRepository<RefundRequest, UUID> {
 
     boolean existsByContract_IdAndStatusIn(UUID contractId, Collection<RefundRequestStatus> statuses);
+
+    boolean existsByLesson_IdAndStatusIn(UUID lessonId, Collection<RefundRequestStatus> statuses);
+
+    Optional<RefundRequest> findFirstByLesson_IdOrderByCreatedAtDesc(UUID lessonId);
+
+    @Query("""
+            select request.lesson.id
+            from RefundRequest request
+            where request.lesson.id in :lessonIds
+              and request.status in :statuses
+            """)
+    List<UUID> findHeldLessonIds(@Param("lessonIds") Collection<UUID> lessonIds,
+            @Param("statuses") Collection<RefundRequestStatus> statuses);
 
     boolean existsByEmployee_IdAndStatus(UUID employeeId, RefundRequestStatus status);
 
@@ -118,4 +132,15 @@ public interface RefundRequestRepository extends JpaRepository<RefundRequest, UU
     BigDecimal sumRefundedAmountForContract(@Param("contractId") UUID contractId);
 
     List<RefundRequest> findAllByContract_IdAndStatusOrderByReviewedAtDesc(UUID contractId, RefundRequestStatus status);
+
+    @Query("""
+            select request
+            from RefundRequest request
+            where request.status = :status
+              and request.tutorRespondedAt is null
+              and request.tutorResponseDeadline <= :now
+            """)
+    List<RefundRequest> findExpiredTutorResponseRequests(
+            @Param("status") RefundRequestStatus status,
+            @Param("now") LocalDateTime now);
 }

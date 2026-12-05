@@ -57,6 +57,7 @@ import com.ptutor.backend.event.NotificationDomainEvent;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
 import com.ptutor.backend.repository.ContractRepository;
+import com.ptutor.backend.repository.LessonRepository;
 import com.ptutor.backend.repository.PaymentRepository;
 import com.ptutor.backend.repository.StudentRepository;
 import com.ptutor.backend.repository.StudyingRequestRepository;
@@ -74,6 +75,7 @@ class PaymentServiceTest {
     @Mock TeachingRequestRepository teachingRequestRepository;
     @Mock ContractRepository contractRepository;
     @Mock ContractPaymentInstallmentRepository installmentRepository;
+    @Mock LessonRepository lessonRepository;
     @Mock StudentRepository studentRepository;
     @Mock TutorRepository tutorRepository;
     @Mock WalletTransactionRepository walletTransactionRepository;
@@ -97,6 +99,7 @@ class PaymentServiceTest {
                 teachingRequestRepository,
                 contractRepository,
                 installmentRepository,
+                lessonRepository,
                 studentRepository,
                 tutorRepository,
                 walletTransactionRepository,

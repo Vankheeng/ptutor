@@ -30,7 +30,7 @@ export function TutorDashboardPage() {
   };
   const markLessonTaught = async () => {
     if (!selectedLesson) return;
-    if (!selectedLesson.paidAt) {
+    if (!selectedLesson.tuitionPaid) {
       setLessonActionError('Buổi học đang chờ thanh toán, chưa thể đánh dấu đã dạy.');
       return;
     }
@@ -99,7 +99,7 @@ export function TutorDashboardPage() {
       </section>
       <section className="tutor-dashboard-stats" aria-label="Tổng quan giảng dạy">
         <Stat icon="✦" tone="violet" label="Hợp đồng đang dạy" value={activeContracts.length} />
-        <Stat icon="✦" tone="violet" label="Buổi học trong 7 ngày tới" value={upcomingLessons.length} />
+        <Stat icon="✦" tone="violet" label={'Buổi học trong 7\u00a0ngày\u00a0tới'} value={upcomingLessons.length} />
         <Stat icon="✦" tone="violet" label="Yêu cầu học đang mở" value={requestQuery.data?.totalElements ?? '—'} />
         <Stat
           icon="✦"
@@ -137,11 +137,11 @@ export function TutorDashboardPage() {
                   <span>Đang dạy</span>
                 </div>
                 <h3>
-                  {contract.subjectName || 'Lớp học'} {contract.gradeName ? `– ${contract.gradeName}` : ''}
+                  {contract.subjectName || 'Lớp học'} {contract.gradeName ? `· ${contract.gradeName}` : ''}
                 </h3>
                 <p>
                   Học viên:{' '}
-                  {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'} –{' '}
+                  {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'} ·{' '}
                   {contract.teachingMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
                 </p>
                 <div className="tutor-contract-footer">
@@ -236,7 +236,7 @@ export function TutorDashboardPage() {
           >
             <header>
               <div>
-                <small>BUỔI DẠY – {lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</small>
+                <small>BUỔI DẠY · {lessonStatusLabel(selectedLesson.status, selectedLesson.tuitionPaid)}</small>
                 <h2 id="dashboard-lesson-title">{selectedLesson.title}</h2>
               </div>
               <button type="button" aria-label="Đóng" onClick={closeLessonModal}>
@@ -328,7 +328,7 @@ export function TutorDashboardPage() {
                   </p>
                   <p>
                     <span>Trạng thái</span>
-                    <strong>{lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</strong>
+                    <strong>{lessonStatusLabel(selectedLesson.status, selectedLesson.tuitionPaid)}</strong>
                   </p>
                   {selectedLesson.teachingMode === 'OFFLINE' && selectedContract?.studentDetailAddress && (
                     <p>
@@ -352,7 +352,7 @@ export function TutorDashboardPage() {
                   <Link className="lc-action-link" to={`/tutor/sections/contracts/${selectedLesson.contractId}`}>
                     Xem hợp đồng
                   </Link>
-                  {selectedLesson.status === 'SCHEDULED' && selectedLesson.paidAt && (
+                  {selectedLesson.status === 'SCHEDULED' && selectedLesson.tuitionPaid && (
                     <>
                       <button
                         className="lc-primary"
@@ -452,8 +452,8 @@ function formatLessonFee(price?: number, totalLessons?: number | null) {
   return `${new Intl.NumberFormat('vi-VN').format(Math.round(price / totalLessons))} đ/buổi`;
 }
 
-function lessonStatusLabel(status: TutorLesson['status'], paidAt?: string | null) {
-  if (status === 'SCHEDULED' && !paidAt) return 'Chờ thanh toán';
+function lessonStatusLabel(status: TutorLesson['status'], tuitionPaid?: boolean) {
+  if (status === 'SCHEDULED' && !tuitionPaid) return 'Chờ thanh toán';
   return (
     {
       SCHEDULED: 'Đã lên lịch',

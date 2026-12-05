@@ -1,120 +1,219 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useResource } from '../../hooks/useResource';
 import { getTutorRefundRequests, type RefundRequest, type RefundRequestStatus } from '../../services/refundApi';
-import { getContracts } from '../../services/studentApi';
-import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
 import { RefundStatusBadge } from '../../components/refund/RefundRequestOverview';
 import {
-  formatClockTime,
+  formatLessonDate,
   formatLocalDateTime,
-  parseClockTime,
+  formatMoney,
   refundRequestTitle
 } from '../../components/refund/refundFormat';
+import { Icon } from '../../components/ui/Icon';
 import '../../components/refund/refund.css';
 
-function awaitingMe(request: RefundRequest) {
+const statusFilters: { value: 'ALL' | RefundRequestStatus; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'PENDING', label: 'Chờ gia sư phản hồi' },
+  { value: 'IN_REVIEW', label: 'Đang xử lý' },
+  { value: 'REFUNDED', label: 'Đã hoàn tiền' },
+  { value: 'REJECTED', label: 'Đã từ chối' },
+  { value: 'CANCELLED', label: 'Đã hủy' }
+];
+const statuses = statusFilters
+  .map((item) => item.value)
+  .filter((value): value is RefundRequestStatus => value !== 'ALL');
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part.charAt(0).toLocaleUpperCase('vi-VN'))
+    .join('');
+}
+
+function visiblePages(currentPage: number, totalPages: number) {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index);
+  const start = Math.max(0, Math.min(currentPage - 2, totalPages - 5));
+  return Array.from({ length: 5 }, (_, index) => start + index);
+}
+
+function RefundRequestCard({ request, onOpen }: { request: RefundRequest; onOpen: () => void }) {
+  const lesson = request.disputedLessons[0];
   return (
-    (request.status === 'PENDING' || request.status === 'IN_REVIEW') &&
-    !request.tutorRespondedAt &&
-    (parseClockTime(request.tutorResponseDeadline)?.getTime() ?? 0) > Date.now()
+    <article
+      className="student-refund-list-card"
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <section className="student-refund-list-card-section student-refund-list-card-main">
+        <span className="student-refund-list-card-icon" aria-hidden="true">
+          <Icon name="book" size={23} />
+        </span>
+        <div className="student-refund-list-card-copy">
+          <span className="student-refund-list-subject">{refundRequestTitle(request)}</span>
+          <h2>{lesson?.title || 'Buổi học yêu cầu hoàn tiền'}</h2>
+          {lesson && (
+            <span className="student-refund-list-meta">
+              <Icon name="calendar" size={12} /> Diễn ra:{' '}
+              {formatLessonDate(lesson.date, lesson.startTime, lesson.endTime)}
+            </span>
+          )}
+          <span className="student-refund-list-meta">
+            <Icon name="history" size={12} /> Tạo lúc: {formatLocalDateTime(request.createdAt)}
+          </span>
+        </div>
+      </section>
+      <section className="student-refund-list-card-section student-refund-list-card-center">
+        <span className="student-refund-list-section-title">
+          <Icon name="user" size={13} /> Học viên
+        </span>
+        <span className="student-refund-list-tutor">
+          <span className="student-refund-list-avatar" aria-hidden="true">
+            {initials(request.studentName) || '?'}
+          </span>
+          <span>
+            <strong>{request.studentName}</strong>
+            <small>Học viên</small>
+          </span>
+        </span>
+      </section>
+      <section className="student-refund-list-card-section student-refund-list-card-center">
+        <span className="student-refund-list-section-title">
+          <Icon name="wallet" size={13} /> Số tiền hoàn
+        </span>
+        <strong
+          className={request.refundAmount === null ? 'student-refund-list-unknown' : 'student-refund-list-amount'}
+        >
+          {request.refundAmount === null ? 'Chưa xác định' : formatMoney(request.refundAmount)}
+        </strong>
+        {request.refundAmount === null && <small>Chờ gia sư phản hồi</small>}
+      </section>
+      <section className="student-refund-list-card-section student-refund-list-card-status">
+        <span className="student-refund-list-section-title">
+          <Icon name="history" size={13} /> Trạng thái
+        </span>
+        <RefundStatusBadge status={request.status} />
+      </section>
+    </article>
   );
 }
 
 export function TutorRefundRequestsPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState<'ALL' | RefundRequestStatus>('ALL');
   const load = useCallback(
-    (signal: AbortSignal) => getTutorRefundRequests(page, signal, status === 'ALL' ? undefined : status),
+    async (signal: AbortSignal) => {
+      const selectedStatus = status === 'ALL' ? undefined : status;
+      const [list, ...statusPages] = await Promise.all([
+        getTutorRefundRequests(page, signal, selectedStatus),
+        ...statuses.map((value) => getTutorRefundRequests(0, signal, value))
+      ]);
+      const counts = Object.fromEntries(
+        statuses.map((value, index) => [value, statusPages[index].totalElements])
+      ) as Record<RefundRequestStatus, number>;
+      return {
+        list,
+        counts: { ALL: Object.values(counts).reduce((total, count) => total + count, 0), ...counts } as Record<
+          'ALL' | RefundRequestStatus,
+          number
+        >
+      };
+    },
     [page, status]
   );
   const { data, error, isLoading } = useResource(load);
-  const loadContracts = useCallback((signal: AbortSignal) => getContracts(undefined, 0, 100, signal), []);
-  const contracts = useResource(loadContracts).data?.content;
+  const list = data?.list;
 
   return (
-    <div className="rf-page">
-      <h1>Yêu cầu hoàn tiền</h1>
-      <div className="rf-filter-row">
-        <label htmlFor="tutor-refund-status">Lọc theo trạng thái</label>
-        <select
-          id="tutor-refund-status"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as 'ALL' | RefundRequestStatus);
-            setPage(0);
-          }}
-        >
-          <option value="ALL">Tất cả trạng thái</option>
-          <option value="PENDING">Chờ xử lý</option>
-          <option value="IN_REVIEW">Đang xem xét</option>
-          <option value="REFUNDED">Đã hoàn tiền</option>
-          <option value="REJECTED">Đã từ chối</option>
-          <option value="CANCELLED">Đã hủy</option>
-        </select>
-      </div>
-      <section className="rf-card">
-        {isLoading && !data && <div className="rf-state">Đang tải…</div>}
-        {error && (
-          <div className="rf-alert rf-alert-danger" role="alert">
-            {error}
-          </div>
-        )}
-        {data && data.content.length === 0 && <div className="rf-state">Chưa có yêu cầu hoàn tiền nào.</div>}
-        {data && data.content.length > 0 && (
-          <div className="rf-rows">
-            {data.content.map((request) => (
-              <div className="rf-row" key={request.id}>
-                <div className="rf-row-main">
-                  <strong>
-                    <Link className="rf-link-row" to={`/tutor/refund-requests/${request.id}`}>
-                      {refundRequestTitle(request)}
-                    </Link>
-                    {' – '}
-                    <ProfileNameLink
-                      role="student"
-                      profileId={contracts?.find((contract) => contract.id === request.contractId)?.studentId}
-                    >
-                      {request.studentName}
-                    </ProfileNameLink>
-                  </strong>
-                  <small>
-                    {request.disputedLessons.length} buổi – {formatLocalDateTime(request.createdAt)}
-                  </small>
-                </div>
-                <div className="rf-row-side">
-                  {awaitingMe(request) && (
-                    <span className="rf-badge rf-badge-pending">
-                      Phản hồi trước {formatClockTime(request.tutorResponseDeadline)}
-                    </span>
-                  )}
-                  <RefundStatusBadge status={request.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {data && data.totalPages > 1 && (
-          <div className="rf-actions">
+    <div className="rf-page student-refund-list-page">
+      <header className="student-refund-list-header">
+        <div className="student-refund-list-header-copy">
+          <h1>Yêu cầu hoàn tiền</h1>
+        </div>
+      </header>
+      <nav className="student-refund-list-tabs" aria-label="Lọc yêu cầu hoàn tiền theo trạng thái">
+        {statusFilters.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className={status === item.value ? 'active' : ''}
+            aria-pressed={status === item.value}
+            onClick={() => {
+              setStatus(item.value);
+              setPage(0);
+            }}
+          >
+            {item.label} <span>({data?.counts[item.value] ?? 0})</span>
+          </button>
+        ))}
+      </nav>
+      {isLoading && !data && <div className="rf-card rf-state">Đang tải danh sách yêu cầu hoàn tiền…</div>}
+      {error && (
+        <div className="rf-alert rf-alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+      {list && list.content.length === 0 && (
+        <section className="rf-card student-refund-list-empty">
+          <span aria-hidden="true">
+            <Icon name="refund" size={32} />
+          </span>
+          <h2>Không có yêu cầu hoàn tiền</h2>
+          <p>Chưa có yêu cầu nào phù hợp với trạng thái đã chọn.</p>
+        </section>
+      )}
+      {list && list.content.length > 0 && (
+        <section className="student-refund-list-cards" aria-label="Danh sách yêu cầu hoàn tiền">
+          {list.content.map((request) => (
+            <RefundRequestCard
+              key={request.id}
+              request={request}
+              onOpen={() => navigate(`/tutor/refund-requests/${request.id}`)}
+            />
+          ))}
+        </section>
+      )}
+      {list && list.totalPages > 1 && (
+        <nav className="student-refund-list-pagination" aria-label="Phân trang yêu cầu hoàn tiền">
+          <button
+            type="button"
+            aria-label="Trang trước"
+            disabled={list.first}
+            onClick={() => setPage((value) => Math.max(0, value - 1))}
+          >
+            ‹
+          </button>
+          {visiblePages(list.page, list.totalPages).map((index) => (
             <button
-              className="rf-button small secondary"
+              key={index}
               type="button"
-              disabled={data.first}
-              onClick={() => setPage(page - 1)}
+              className={index === list.page ? 'active' : ''}
+              aria-current={index === list.page ? 'page' : undefined}
+              onClick={() => setPage(index)}
             >
-              Trước
+              {index + 1}
             </button>
-            <button
-              className="rf-button small secondary"
-              type="button"
-              disabled={data.last}
-              onClick={() => setPage(page + 1)}
-            >
-              Sau
-            </button>
-          </div>
-        )}
-      </section>
+          ))}
+          <button
+            type="button"
+            aria-label="Trang sau"
+            disabled={list.last}
+            onClick={() => setPage((value) => Math.min(list.totalPages - 1, value + 1))}
+          >
+            ›
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

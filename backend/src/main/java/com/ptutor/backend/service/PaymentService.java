@@ -56,6 +56,7 @@ import com.ptutor.backend.event.NotificationDomainEvent;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
 import com.ptutor.backend.repository.ContractRepository;
+import com.ptutor.backend.repository.LessonRepository;
 import com.ptutor.backend.repository.PaymentRepository;
 import com.ptutor.backend.repository.StudentRepository;
 import com.ptutor.backend.repository.StudyingRequestRepository;
@@ -79,6 +80,7 @@ public class PaymentService {
     private final TeachingRequestRepository teachingRequestRepository;
     private final ContractRepository contractRepository;
     private final ContractPaymentInstallmentRepository installmentRepository;
+    private final LessonRepository lessonRepository;
     private final StudentRepository studentRepository;
     private final TutorRepository tutorRepository;
     private final WalletTransactionRepository walletTransactionRepository;
@@ -770,9 +772,14 @@ public class PaymentService {
         ReferenceType referenceType = value.getReferenceType() != null
                 ? value.getReferenceType()
                 : walletReferenceType(value);
+        UUID referenceId = value.getReferenceId();
+        if (referenceType == ReferenceType.LESSON && referenceId != null) {
+            referenceType = ReferenceType.CONTRACT;
+            referenceId = lessonRepository.findContractIdById(referenceId).orElse(referenceId);
+        }
         return new FinancialTransactionResponse(value.getId(), FinancialTransactionSource.WALLET_TRANSACTION,
                 value.getTransactionType().name(), "WALLET", value.getStatus().name(), value.getAmount(),
-                referenceType, value.getReferenceId(), financialWalletDescription(value), value.getCreatedAt());
+                referenceType, referenceId, financialWalletDescription(value), value.getCreatedAt());
     }
 
     private ReferenceType walletReferenceType(WalletTransaction value) {
@@ -787,10 +794,16 @@ public class PaymentService {
 
     private String financialWalletDescription(WalletTransaction value) {
         return switch (value.getPurpose()) {
+            case TOP_UP -> "Nạp tiền vào ví PTutor";
+            case TUTOR_EARNING -> "Thu nhập từ buổi học hoàn tất";
             case TUITION_PAYMENT -> "Thanh toán học phí";
+            case CONTRACT_REFUND -> "Hoàn tiền buổi học";
             case STUDYING_REQUEST_FEE -> "Phí đăng yêu cầu học";
+            case STUDYING_REQUEST_REFUND -> "Hoàn phí yêu cầu học";
             case TEACHING_REQUEST_FEE -> "Phí đăng yêu cầu dạy";
-            default -> value.getDescription();
+            case TEACHING_REQUEST_REFUND -> "Hoàn phí yêu cầu dạy";
+            case WITHDRAWAL -> "Rút tiền khỏi ví";
+            case WITHDRAWAL_REVERSAL -> "Hoàn lệnh rút tiền";
         };
     }
 

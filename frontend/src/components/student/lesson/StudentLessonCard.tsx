@@ -1,7 +1,7 @@
 import type { Contract } from '../../../services/studentApi';
 import { ProfileNameLink } from '../../common-user/ProfileNameLink';
 import type { ContractLesson } from '../../../services/refundApi';
-import { confirmationDeadline, formatDateTimeValue, timeLeft } from '../../refund/refundFormat';
+import { confirmationDeadline, formatDateTimeValue, formatMoney, timeLeft } from '../../refund/refundFormat';
 import { Icon } from '../../ui/Icon';
 import { isLessonFinished } from './studentLessonUtils';
 
@@ -43,8 +43,22 @@ export function StudentLessonCard({ lesson, contract, held = false, busy, onOpen
   const tutorName =
     [contract?.tutorFirstName, contract?.tutorLastName].filter(Boolean).join(' ') || 'Chưa có thông tin';
   const date = dateParts(lesson.date);
-  const paymentLabel = held ? 'Đang xử lý hoàn tiền' : waitingForPayment ? 'Chưa thanh toán' : 'Đã thanh toán';
-  const paymentTone = held ? 'pending' : waitingForPayment ? 'waiting-payment' : 'success';
+  const paymentLabel =
+    lesson.refundedAmount && lesson.refundedAmount > 0
+      ? `Đã hoàn tiền: ${formatMoney(lesson.refundedAmount)}`
+      : held
+        ? 'Đang xử lý hoàn tiền'
+        : waitingForPayment
+          ? 'Chờ học viên thanh toán'
+          : 'Đã thanh toán';
+  const paymentTone =
+    lesson.refundedAmount && lesson.refundedAmount > 0
+      ? 'success'
+      : held
+        ? 'pending'
+        : waitingForPayment
+          ? 'waiting-payment'
+          : 'success';
 
   return (
     <article className={`student-lesson-card ${waitingForPayment ? 'waiting-payment' : tone[lesson.status]}`}>

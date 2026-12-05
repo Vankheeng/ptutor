@@ -38,7 +38,7 @@ import com.ptutor.backend.entity.enums.WalletTransactionPurpose;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
 import com.ptutor.backend.repository.ContractRepository;
-import com.ptutor.backend.repository.RefundRequestLessonRepository;
+import com.ptutor.backend.repository.RefundRequestRepository;
 import com.ptutor.backend.repository.WalletTransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,7 +46,7 @@ class LessonPayoutServiceTest {
     @Mock ContractRepository contracts;
     @Mock ContractPaymentInstallmentRepository installments;
     @Mock WalletTransactionRepository transactions;
-    @Mock RefundRequestLessonRepository disputedLessons;
+    @Mock RefundRequestRepository refundRequests;
     @Mock ContractPaymentInstallmentService installmentService;
     @Mock WalletService wallets;
     @Mock JdbcTemplate jdbc;
@@ -57,8 +57,9 @@ class LessonPayoutServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LessonPayoutService(contracts, installments, transactions, disputedLessons,
+        service = new LessonPayoutService(contracts, installments, transactions, refundRequests,
                 installmentService, wallets, jdbc);
+        when(refundRequests.existsByLesson_IdAndStatusIn(any(), any())).thenReturn(false);
         tutorId = UUID.randomUUID();
         User tutorUser = User.builder().build();
         tutorUser.setId(tutorId);
@@ -105,7 +106,7 @@ class LessonPayoutServiceTest {
     void disputedLessonCannotBePaidWhileRefundIsOpen() {
         when(contracts.findByIdForSettlement(lesson.getContract().getId()))
                 .thenReturn(Optional.of(lesson.getContract()));
-        when(disputedLessons.existsByLesson_IdAndRefundRequest_StatusIn(eq(lesson.getId()),
+        when(refundRequests.existsByLesson_IdAndStatusIn(eq(lesson.getId()),
                 eq(List.of(RefundRequestStatus.PENDING, RefundRequestStatus.IN_REVIEW)))).thenReturn(true);
 
         assertThatThrownBy(() -> service.release(lesson))

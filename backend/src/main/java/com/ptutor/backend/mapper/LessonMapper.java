@@ -15,13 +15,19 @@ public interface LessonMapper {
     @Mapping(target = "contractId", source = "lesson.contract.id")
     @Mapping(target = "paidAt", ignore = true)
     @Mapping(target = "refund", ignore = true)
+    @Mapping(target = "refundedAmount", ignore = true)
+    @Mapping(target = "refundedAt", ignore = true)
     LessonResponse toResponse(Lesson lesson);
 
-    default LessonResponse toResponse(Lesson lesson, LocalDateTime paidAt, RefundSummary refund) {
+    default LessonResponse toResponse(Lesson lesson, LocalDateTime paidAt, LocalDateTime tutorPaidAt,
+            boolean tuitionPaid,
+            RefundSummary refund, LessonResponse.ComplaintSummary complaint,
+            java.math.BigDecimal refundedAmount, LocalDateTime refundedAt) {
         LessonResponse response = toResponse(lesson);
         return new LessonResponse(
                 response.id(), response.contractId(), response.title(), response.date(),
                 response.startTime(), response.endTime(), response.teachingMode(), response.meetingLink(), response.status(),
-                response.note(), response.markedTaughtAt(), response.createdAt(), response.updatedAt(), paidAt, refund);
+                response.note(), response.markedTaughtAt(), response.createdAt(), response.updatedAt(), paidAt,
+                tutorPaidAt, tuitionPaid, refund, complaint, refundedAmount, refundedAt);
     }
 }

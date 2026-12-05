@@ -6,6 +6,7 @@ import { refundErrorMessage } from '../components/refund/refundFormat';
 import type { CalendarEvent, CalendarRole } from './useLessonCalendarData';
 
 type FormValues = { title: string; date: string; startTime: string; endTime: string; note?: string };
+type NoticeTone = 'success' | 'error';
 
 function lessonActionError(failure: unknown, fallback: string) {
   if (failure instanceof ApiError && failure.code === 'LESSON_SCHEDULE_CONFLICT') {
@@ -16,7 +17,7 @@ function lessonActionError(failure: unknown, fallback: string) {
 
 export function useLessonCalendarActions(
   role: CalendarRole,
-  onNotice: (message: string) => void,
+  onNotice: (message: string, tone?: NoticeTone) => void,
   onRefresh: () => void,
   onDismiss: () => void
 ) {
@@ -32,14 +33,14 @@ export function useLessonCalendarActions(
       onDismiss();
       onRefresh();
     } catch (failure) {
-      onNotice(refundErrorMessage(failure));
+      onNotice(refundErrorMessage(failure), 'error');
     } finally {
       setBusy('');
     }
   };
 
   const markTaught = async (event: CalendarEvent) => {
-    if (!event.paidAt) {
+    if (!event.tuitionPaid) {
       onNotice('Buổi học đang chờ thanh toán, chưa thể đánh dấu đã dạy.');
       return;
     }
@@ -49,8 +50,10 @@ export function useLessonCalendarActions(
       onNotice('Đã gửi xác nhận buổi học cho học viên.');
       onDismiss();
       onRefresh();
-    } catch {
-      onNotice('Không thể cập nhật trạng thái buổi học.');
+    } catch (failure) {
+      onNotice(failure instanceof Error ? failure.message : 'Lesson status update failed.', 'error');
+      return;
+      onNotice('Không thể cập nhật trạng thái buổi học.', 'error');
     } finally {
       setBusy('');
     }

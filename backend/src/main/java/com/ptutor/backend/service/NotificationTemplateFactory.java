@@ -176,7 +176,7 @@ class NotificationTemplateFactory {
                     "Học viên đã yêu cầu hoàn tiền cho hợp đồng của bạn. Vui lòng phản hồi trước "
                             + data.getOrDefault("deadline", "") + ".");
             case REFUND_REQUEST_TUTOR_RESPONDED -> content(NotificationType.PAYMENT,
-                    "Gia sư đã phản hồi yêu cầu hoàn tiền", "Gia sư đã phản hồi yêu cầu hoàn tiền bạn đang xem xét.");
+                    "Gia sư đã phản hồi yêu cầu hoàn tiền", "Gia sư đã gửi phản hồi cho yêu cầu hoàn tiền.");
             case REFUND_REQUEST_APPROVED -> content(NotificationType.PAYMENT,
                     "Yêu cầu hoàn tiền được duyệt", amount + " VND đã được hoàn vào số dư ví của học viên.");
             case REFUND_REQUEST_REJECTED -> content(NotificationType.PAYMENT,

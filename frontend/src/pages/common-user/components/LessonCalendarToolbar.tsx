@@ -27,6 +27,7 @@ const statusLabels: Record<string, string> = {
 type Props = {
   role: CalendarRole;
   variant?: 'default' | 'student';
+  hideStudentViewMode?: boolean;
   cursor: Date;
   view: 'month' | 'week';
   contracts: Contract[];
@@ -54,7 +55,8 @@ export function LessonCalendarToolbar(props: Props) {
     people,
     contractFilter,
     personFilter,
-    statusFilter
+    statusFilter,
+    hideStudentViewMode = false
   } = props;
   const isStudentVariant = variant === 'student';
   return (
@@ -98,7 +100,7 @@ export function LessonCalendarToolbar(props: Props) {
           </select>
         </div>
       </label>
-      {isStudentVariant ? (
+      {isStudentVariant && !hideStudentViewMode ? (
         <label className="lc-view-mode lc-filter-stack">
           <span>Chế độ xem</span>
           <div className="lc-toggle">
@@ -118,7 +120,7 @@ export function LessonCalendarToolbar(props: Props) {
             </button>
           </div>
         </label>
-      ) : (
+      ) : !isStudentVariant ? (
         <div className="lc-toggle">
           <button className={view === 'month' ? 'active' : ''} onClick={() => props.onViewChange('month')}>
             Tháng
@@ -127,7 +129,7 @@ export function LessonCalendarToolbar(props: Props) {
             Tuần
           </button>
         </div>
-      )}
+      ) : null}
       <label className="lc-filter">
         <span>Hợp đồng</span>
         <select value={contractFilter} onChange={(event) => props.onContractChange(event.target.value)}>

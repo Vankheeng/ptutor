@@ -18,6 +18,8 @@ import { TutorMyApplicationsPage } from './pages/tutor/TutorMyApplicationsPage';
 import { TutorContractsPage } from './pages/tutor/TutorContractsPage';
 import { TutorContractDetailPage } from './pages/tutor/TutorContractDetailPage';
 import { TutorStudentRecommendationsPage } from './pages/tutor/TutorStudentRecommendationsPage';
+import { TutorRefundRequestsPage } from './pages/tutor/TutorRefundRequestsPage';
+import { TutorRefundRequestDetailPage } from './pages/tutor/TutorRefundRequestDetailPage';
 import { HomeLanding } from './components/home/HomeLanding';
 import { StudentLayout } from './pages/student/StudentLayout';
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage';
@@ -317,11 +319,8 @@ export default function App() {
                   <Route path="student-recommendations" element={<Navigate replace to="/tutor/students" />} />
                   <Route path="sections/contracts" element={<TutorContractsPage />} />
                   <Route path="sections/contracts/:contractId" element={<TutorContractDetailPage />} />
-                  <Route path="refund-requests" element={<Navigate replace to="/tutor/complaints/received" />} />
-                  <Route
-                    path="refund-requests/:refundRequestId"
-                    element={<Navigate replace to="/tutor/complaints/received" />}
-                  />
+                  <Route path="refund-requests" element={<TutorRefundRequestsPage />} />
+                  <Route path="refund-requests/:refundRequestId" element={<TutorRefundRequestDetailPage />} />
                   <Route path="complaints" element={<ComplaintsPage basePath="/tutor/complaints" role="tutor" />} />
                   <Route path="complaints/new" element={<ComplaintCreatePage basePath="/tutor/complaints" />} />
                   <Route

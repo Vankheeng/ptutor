@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { BankAccount, FinancialTransaction, WalletBalance, Withdrawal } from '../../../services/studentApi';
+import { formatVietnamLocalDateTime } from '../../../utils/dateTime';
 
 const formatMoney = (value: number, currency = 'VND') =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
@@ -20,6 +21,7 @@ interface Props {
   withdrawalError: string;
   transactionsTo: string;
   analyticsTo: string;
+  isTutor: boolean;
 }
 
 export function WalletOverview({
@@ -36,7 +38,8 @@ export function WalletOverview({
   cancellingWithdrawalId,
   withdrawalError,
   transactionsTo,
-  analyticsTo
+  analyticsTo,
+  isTutor
 }: Props) {
   const waitingWithdrawals = withdrawals.filter((item) =>
     ['PENDING', 'PROCESSING', 'UNDER_REVIEW'].includes(item.status)
@@ -58,7 +61,7 @@ export function WalletOverview({
 
   return (
     <>
-      <section className="wallet-metric-grid">
+      <section className={`wallet-metric-grid${isTutor ? '' : ' wallet-student-metric-grid'}`}>
         <article className="wallet-metric wallet-metric-primary">
           <div className="wallet-metric-card-heading">
             <div className="wallet-metric-label">
@@ -98,35 +101,37 @@ export function WalletOverview({
           </div>
         </article>
 
-        <article className="wallet-metric">
-          <div className="wallet-metric-label">
-            <span className="wallet-green">↗</span> TỔNG THU NHẬP THÁNG NÀY
-          </div>
-          <div className="wallet-income-summary">
-            <div>
-              <strong className="wallet-green-text">{formatMoney(monthlyIncome)}</strong>
-              <p>
-                Đã thanh toán: <b>{formatMoney(completedIncome)}</b>
-              </p>
-              <p>
-                Chờ quyết toán: <b className="wallet-purple-text">{formatMoney(pendingIncome)}</b>
-              </p>
+        {isTutor && (
+          <article className="wallet-metric">
+            <div className="wallet-metric-label">
+              <span className="wallet-green">↗</span> TỔNG THU NHẬP THÁNG NÀY
             </div>
-            <div className="wallet-income-ring" style={{ '--wallet-progress': `${paidRatio}%` } as CSSProperties}>
-              <b>{paidRatio}%</b>
-              <span>đã nhận</span>
+            <div className="wallet-income-summary">
+              <div>
+                <strong className="wallet-green-text">{formatMoney(monthlyIncome)}</strong>
+                <p>
+                  Đã thanh toán: <b>{formatMoney(completedIncome)}</b>
+                </p>
+                <p>
+                  Chờ quyết toán: <b className="wallet-purple-text">{formatMoney(pendingIncome)}</b>
+                </p>
+              </div>
+              <div className="wallet-income-ring" style={{ '--wallet-progress': `${paidRatio}%` } as CSSProperties}>
+                <b>{paidRatio}%</b>
+                <span>đã nhận</span>
+              </div>
             </div>
-          </div>
-          <div className="wallet-metric-footer">
-            <span>{activityCount} khoản thu trong tháng</span>
-            <b>{new Date().toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</b>
-          </div>
-          <div className="wallet-analytics-link-row">
-            <Link to={analyticsTo}>
-              ▥ Xem biểu đồ thu – chi <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </article>
+            <div className="wallet-metric-footer">
+              <span>{activityCount} khoản thu trong tháng</span>
+              <b>{new Date().toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</b>
+            </div>
+            <div className="wallet-analytics-link-row">
+              <Link to={analyticsTo}>
+                ▥ Xem biểu đồ thu – chi <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+        )}
 
         <article className="wallet-metric wallet-bank-metric">
           <div className="wallet-metric-label">
@@ -178,7 +183,7 @@ export function WalletOverview({
                   <span>
                     {item.bankName} – {item.maskedAccountNumber}
                   </span>
-                  <small>{new Date(item.createdAt).toLocaleString('vi-VN')}</small>
+                  <small>{formatVietnamLocalDateTime(item.createdAt)}</small>
                 </div>
                 <div className="wallet-withdrawal-actions">
                   <span className="wallet-withdrawal-status">
