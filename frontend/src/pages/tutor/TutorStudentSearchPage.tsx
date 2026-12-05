@@ -48,9 +48,13 @@ export function TutorStudentSearchPage({ embedded = false, appliedFilters, hasSe
         request.learningGoals
       ].some((value) => value?.toLocaleLowerCase('vi-VN').includes(term));
       const matchesProvince = !provinceName || request.provinceName?.toLocaleLowerCase('vi-VN') === provinceName;
-      const matchesDistrict = !currentFilters.districtId || request.districtId === currentFilters.districtId;
+      const matchesDistrict = currentFilters.districtIds?.length
+        ? Boolean(request.districtId && currentFilters.districtIds.includes(request.districtId))
+        : !currentFilters.districtId || request.districtId === currentFilters.districtId;
       const matchesSubject = !currentFilters.subjectId || request.subjectId === currentFilters.subjectId;
-      const matchesGrade = !currentFilters.gradeId || request.gradeId === currentFilters.gradeId;
+      const matchesGrade = currentFilters.gradeIds?.length
+        ? currentFilters.gradeIds.includes(request.gradeId)
+        : !currentFilters.gradeId || request.gradeId === currentFilters.gradeId;
       const scheduleText = request.preferredSchedule?.toLocaleLowerCase('vi-VN') ?? '';
       const slots = request.availabilities ?? [];
       const requestedSlots = currentFilters.scheduleSlots.filter(

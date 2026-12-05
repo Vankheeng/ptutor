@@ -10,8 +10,10 @@ export interface TutorStudentFilters {
   provinceId: string;
   provinceName: string;
   districtId: string;
+  districtIds?: string[];
   subjectId: string;
   gradeId: string;
+  gradeIds?: string[];
   minBudget: string;
   maxBudget: string;
   scheduleSlots: { dayOfWeek: string; startTime: string; endTime: string }[];

@@ -693,7 +693,7 @@ class TutorRecommendationIntegrationTest {
 
         assertThat(ids(response)).containsExactly(affordable, expensive);
         assertThat(response.items().get(0).reasons()).containsExactly(
-                "Nội dung tin đăng rất sát với nhu cầu của bạn", "Học phí 180.000đ — nằm trong ngân sách");
+                "Nội dung yêu cầu rất sát với nhu cầu của bạn", "Học phí 180.000đ — nằm trong ngân sách");
         assertThat(response.items().get(0).caution()).isNull();
         assertThat(response.items().get(1).reasons()).isEmpty();
         assertThat(response.items().get(1).caution()).isEqualTo("Học phí cao hơn ngân sách 30.000đ");

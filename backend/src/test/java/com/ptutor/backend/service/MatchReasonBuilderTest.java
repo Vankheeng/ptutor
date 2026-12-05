@@ -71,7 +71,7 @@ class MatchReasonBuilderTest {
 
         // sem 0.30 x 1, need 0.20 x 1 and price 0.20 x 1 outweigh style 0.10, schedule 0.10 x 0.75 and area 0.05
         assertThat(reasons.reasons()).hasSize(3).contains(
-                "Nội dung tin đăng rất sát với nhu cầu của bạn", "Học phí 180.000đ — nằm trong ngân sách");
+                "Nội dung yêu cầu rất sát với nhu cầu của bạn", "Học phí 180.000đ — nằm trong ngân sách");
         assertThat(reasons.reasons()).filteredOn(text -> text.startsWith("Mạnh về")).singleElement().asString()
                 .contains("Hình học phẳng").contains("Thi vào lớp 10").endsWith(", đúng phần bạn cần cải thiện");
         assertThat(reasons.caution()).isNull();

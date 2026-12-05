@@ -129,7 +129,7 @@ public class MatchReasonBuilder {
         }
         if (reached(features.sem(), SEM_THRESHOLD)) {
             reasons.add(new Reason(settings.getWeightSem() * features.sem(),
-                    "Nội dung tin đăng rất sát với nhu cầu của bạn"));
+                    "Nội dung yêu cầu rất sát với nhu cầu của bạn"));
         }
         if (reached(features.style(), STYLE_THRESHOLD)) {
             // 0.5 is also the neutral value of a tutor without style tags: only say it when tags really match.
