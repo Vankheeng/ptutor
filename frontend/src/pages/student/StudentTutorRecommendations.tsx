@@ -4,6 +4,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import { AreaPicker } from '../../components/recommendation/AreaPicker';
 import { AvailabilityEditor } from '../../components/recommendation/AvailabilityEditor';
+import {
+  RecommendationFilterTabs,
+  type RecommendationFilterTab
+} from '../../components/recommendation/RecommendationFilterTabs';
 import { SavedSearchControls } from '../../components/recommendation/SavedSearches';
 import { hasInvalidSlot } from '../../components/recommendation/availability';
 import { TagChips } from '../../components/recommendation/TagChips';
@@ -53,16 +57,11 @@ const MODES: { value: ModePreference; label: string }[] = [
   { value: 'OFFLINE', label: 'Trực tiếp' }
 ];
 const NEEDS_INPUT: Record<string, string> = { subjectId: 'môn học', gradeId: 'lớp' };
-const FILTER_TABS = [
-  { id: 'criteria', label: 'Lọc theo tiêu chí' },
-  { id: 'description', label: 'Lọc theo mô tả' }
-] as const;
-type FilterTab = (typeof FILTER_TABS)[number]['id'];
 
 interface SearchSnapshot {
   filters: TutorSearchFilters;
   showAdvanced: boolean;
-  filterTab: FilterTab;
+  filterTab: RecommendationFilterTab;
   useRequestId: string;
   sentence: string;
   parsedSentence: string | null;
@@ -98,9 +97,8 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
   const [filters, setFilters] = useState<TutorSearchFilters>(snapshot?.filters ?? {});
   const [showAdvanced, setShowAdvanced] = useState(snapshot?.showAdvanced ?? false);
-  const [filterTab, setFilterTab] = useState<FilterTab>(snapshot?.filterTab ?? 'criteria');
+  const [filterTab, setFilterTab] = useState<RecommendationFilterTab>(snapshot?.filterTab ?? 'criteria');
   const filterTabsId = useId();
-  const filterTabButtons = useRef<Partial<Record<FilterTab, HTMLButtonElement | null>>>({});
   const searchSequence = useRef(0);
   const [useRequestId, setUseRequestId] = useState(snapshot?.useRequestId ?? '');
   const [sentence, setSentence] = useState(snapshot?.sentence ?? '');
@@ -112,7 +110,9 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
   const [result, setResult] = useState<TutorRecommendationResponse | null>(snapshot?.result ?? null);
   const [items, setItems] = useState<TutorRecommendationItem[]>(snapshot?.items ?? []);
-  const [requestDetails, setRequestDetails] = useState<Record<string, TeachingRequest | null>>(snapshot?.requestDetails ?? {});
+  const [requestDetails, setRequestDetails] = useState<Record<string, TeachingRequest | null>>(
+    snapshot?.requestDetails ?? {}
+  );
   const requestedDetails = useRef(new Set(Object.keys(snapshot?.requestDetails ?? {})));
   const [pagesLoaded, setPagesLoaded] = useState(snapshot?.pagesLoaded ?? 0);
   const [allLoaded, setAllLoaded] = useState(snapshot?.allLoaded ?? false);
@@ -132,11 +132,40 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   useEffect(() => {
     if (!userId) return;
     searchSnapshots.set(userId, {
-      filters, showAdvanced, filterTab, useRequestId, sentence, parsedSentence, fromSentence: [...fromSentence], notes,
-      result, items, requestDetails, pagesLoaded, allLoaded, viewed: [...viewed], hasNewSignal
+      filters,
+      showAdvanced,
+      filterTab,
+      useRequestId,
+      sentence,
+      parsedSentence,
+      fromSentence: [...fromSentence],
+      notes,
+      result,
+      items,
+      requestDetails,
+      pagesLoaded,
+      allLoaded,
+      viewed: [...viewed],
+      hasNewSignal
     });
-  }, [userId, filters, showAdvanced, filterTab, useRequestId, sentence, parsedSentence, fromSentence, notes,
-    result, items, requestDetails, pagesLoaded, allLoaded, viewed, hasNewSignal]);
+  }, [
+    userId,
+    filters,
+    showAdvanced,
+    filterTab,
+    useRequestId,
+    sentence,
+    parsedSentence,
+    fromSentence,
+    notes,
+    result,
+    items,
+    requestDetails,
+    pagesLoaded,
+    allLoaded,
+    viewed,
+    hasNewSignal
+  ]);
 
   useEffect(() => {
     for (const item of items) {
@@ -420,7 +449,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   ].filter(Boolean).length;
 
   return (
-    <div className="rec-layout student-rec-layout">
+    <div className="rec-layout student-rec-layout rec-search-form">
       <header className="tutor-page-heading">
         <div>
           <h1>Tìm kiếm gia sư</h1>
@@ -509,39 +538,13 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
           </button>
         </div>
 
-        <div
-          className="student-filter-tabs rec-filter-tabs"
-          role="tablist"
-          aria-label="Cách lọc gia sư"
+        <RecommendationFilterTabs
+          id={filterTabsId}
+          label="Cách lọc gia sư"
+          value={filterTab}
+          onChange={setFilterTab}
           hidden={!showAdvanced}
-        >
-          {FILTER_TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              ref={(button) => {
-                filterTabButtons.current[id] = button;
-              }}
-              id={`${filterTabsId}-${id}-tab`}
-              type="button"
-              className={filterTab === id ? 'active' : undefined}
-              role="tab"
-              aria-selected={filterTab === id}
-              aria-controls={`${filterTabsId}-${id}-panel`}
-              tabIndex={filterTab === id ? 0 : -1}
-              onClick={() => setFilterTab(id)}
-              onKeyDown={(event) => {
-                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                event.preventDefault();
-                const next =
-                  event.key === 'Home' || (event.key !== 'End' && id === 'description') ? 'criteria' : 'description';
-                setFilterTab(next);
-                filterTabButtons.current[next]?.focus();
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        />
 
         <div
           className="rec-criteria-panel"
@@ -626,7 +629,7 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
 
           {showAdvanced && (
             <div className="rec-field rec-schedule">
-              <span>Lịch học mong muốn {mark('availabilities')}</span>
+              <span>Lịch mong muốn {mark('availabilities')}</span>
               {filters.availabilities && filters.availabilities.length === 0 && (
                 <small className="rec-hint">Đang tìm không xét lịch.</small>
               )}
@@ -715,225 +718,225 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
         </div>
       )}
 
-        <section className="rec-results" aria-live="polite">
-          <div className="rec-section-title">
-            <h2>Gợi ý gia sư phù hợp</h2>
-            <span className="rec-result-kind rec-result-kind-ai">AI đề xuất</span>
-            {result && result.needsInput.length === 0 && (
-              <strong className="rec-result-count">{result.totalElements} yêu cầu phù hợp</strong>
-            )}
-          </div>
-          {notice && (
-            <div className="student-notice" role="status">
-              {notice}
-            </div>
-          )}
-          {error && (
-            <div className="student-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          {isSearching && <div className="student-empty">Đang tìm gợi ý phù hợp…</div>}
-
-          {!result && !isSearching && !error && (
-            <div className="student-empty">
-              <h3>Chọn môn học và lớp để xem gợi ý</h3>
-              <p>Các tiêu chí nâng cao giúp gợi ý sát hơn với nhu cầu của bạn.</p>
-            </div>
-          )}
-
-          {result && result.needsInput.length > 0 && (
-            <div className="student-empty">
-              <h3>Cần thêm {result.needsInput.map((field) => NEEDS_INPUT[field] ?? field).join(' và ')}</h3>
-              <p>Chọn trong bộ lọc, hoặc dùng một yêu cầu học của bạn để điền sẵn.</p>
-            </div>
-          )}
-
+      <section className="rec-results" aria-live="polite">
+        <div className="rec-section-title">
+          <h2>Gợi ý gia sư phù hợp</h2>
+          <span className="rec-result-kind rec-result-kind-ai">AI đề xuất</span>
           {result && result.needsInput.length === 0 && (
-            <>
-              <div className="rec-summary">
-                {result.lowConfidence && (
-                  <span className="rec-low-confidence">
-                    Hệ thống còn ít thông tin để so khớp. Thêm tiêu chí để gợi ý chính xác hơn.
-                  </span>
-                )}
-              </div>
+            <strong className="rec-result-count">{result.totalElements} yêu cầu phù hợp</strong>
+          )}
+        </div>
+        {notice && (
+          <div className="student-notice" role="status">
+            {notice}
+          </div>
+        )}
+        {error && (
+          <div className="student-error" role="alert">
+            {error}
+          </div>
+        )}
 
-              {result.relaxations.length > 0 && (
-                <div className="student-panel rec-relaxations">
-                  <strong>Muốn có thêm lựa chọn?</strong>
-                  {result.relaxations.map((relaxation) => (
-                    <div className="rec-relaxation" key={relaxation.code}>
-                      <span>{relaxation.message}</span>
-                      <button
-                        className="student-button secondary"
-                        type="button"
-                        disabled={isSearching}
-                        onClick={() => applyRelaxation(relaxation)}
-                      >
-                        Áp dụng
+        {isSearching && <div className="student-empty">Đang tìm gợi ý phù hợp…</div>}
+
+        {!result && !isSearching && !error && (
+          <div className="student-empty">
+            <h3>Chọn môn học và lớp để xem gợi ý</h3>
+            <p>Các tiêu chí nâng cao giúp gợi ý sát hơn với nhu cầu của bạn.</p>
+          </div>
+        )}
+
+        {result && result.needsInput.length > 0 && (
+          <div className="student-empty">
+            <h3>Cần thêm {result.needsInput.map((field) => NEEDS_INPUT[field] ?? field).join(' và ')}</h3>
+            <p>Chọn trong bộ lọc, hoặc dùng một yêu cầu học của bạn để điền sẵn.</p>
+          </div>
+        )}
+
+        {result && result.needsInput.length === 0 && (
+          <>
+            <div className="rec-summary">
+              {result.lowConfidence && (
+                <span className="rec-low-confidence">
+                  Hệ thống còn ít thông tin để so khớp. Thêm tiêu chí để gợi ý chính xác hơn.
+                </span>
+              )}
+            </div>
+
+            {result.relaxations.length > 0 && (
+              <div className="student-panel rec-relaxations">
+                <strong>Muốn có thêm lựa chọn?</strong>
+                {result.relaxations.map((relaxation) => (
+                  <div className="rec-relaxation" key={relaxation.code}>
+                    <span>{relaxation.message}</span>
+                    <button
+                      className="student-button secondary"
+                      type="button"
+                      disabled={isSearching}
+                      onClick={() => applyRelaxation(relaxation)}
+                    >
+                      Áp dụng
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rec-list">
+              {visible.map((item) => {
+                const detail = requestDetails[item.teachingRequestId];
+                const subject = detail?.subjectName || detail?.customSubjectName || 'Môn học';
+                const gradeNames = detail?.grades.map((grade) => grade.name).join(', ') || 'Chưa xác định';
+                const location = detail
+                  ? [detail.detailAddress, ...detail.districts.map((district) => district.name)]
+                      .filter(Boolean)
+                      .join(', ')
+                  : item.districts.join(', ');
+                const schedule =
+                  detail?.preferredSchedule || formatAvailabilities(detail?.availabilities ?? []) || 'Lịch linh hoạt';
+                return (
+                  <article
+                    className={item.isExploration ? 'student-panel rec-card exploration' : 'student-panel rec-card'}
+                    key={item.teachingRequestId}
+                  >
+                    <a
+                      className="rec-card-hit-area"
+                      href={`/student/teaching-requests/${item.teachingRequestId}`}
+                      aria-label={`Xem chi tiết yêu cầu ${detail?.title || item.title || 'dạy học'} của ${item.tutor.displayName}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        viewPosting(item);
+                      }}
+                    />
+                    <button
+                      className={
+                        favorites.has(item.teachingRequestId)
+                          ? 'rec-interest-button is-interested'
+                          : 'rec-interest-button'
+                      }
+                      type="button"
+                      aria-label={`${favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'} yêu cầu của ${item.tutor.displayName}`}
+                      aria-pressed={favorites.has(item.teachingRequestId)}
+                      title={favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'}
+                      disabled={pendingInterest.has(item.teachingRequestId)}
+                      onClick={() => void toggleInterest(item)}
+                    >
+                      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                        <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />
+                      </svg>
+                    </button>
+                    <div className="rec-posting-top">
+                      <span className="rec-posting-subject">{subject}</span>
+                      {detail && <span>{formatDate(detail.createdAt)}</span>}
+                    </div>
+                    <div className="rec-card-head">
+                      <span className="rec-avatar">
+                        {item.tutor.avatarUrl ? (
+                          <img src={item.tutor.avatarUrl} alt="" />
+                        ) : (
+                          getInitials(item.tutor.displayName)
+                        )}
+                      </span>
+                      <div>
+                        <h3>{item.tutor.displayName}</h3>
+                        <small>
+                          {item.tutor.totalReviews
+                            ? `★ ${Number(item.tutor.averageRating ?? 0).toFixed(1)} – ${item.tutor.totalReviews} đánh giá`
+                            : 'Chưa có đánh giá'}
+                        </small>
+                      </div>
+                      <span className="rec-score" title="Điểm phù hợp do hệ thống tính, từ 0 đến 100">
+                        {Math.round(item.score * 100)}
+                        <small>điểm phù hợp</small>
+                      </span>
+                    </div>
+                    <h3 className="rec-title">{detail?.title || item.title || 'Yêu cầu'}</h3>
+                    {detail ? (
+                      <>
+                        <p className="rec-posting-meta">
+                          Gia sư: {detail.tutorName || item.tutor.displayName} – Khối {gradeNames}
+                          {detail.districts.length > 0
+                            ? ` – ${detail.districts.map((district) => district.name).join(', ')}`
+                            : ''}
+                        </p>
+                        <p className="rec-posting-description">
+                          {detail.description || detail.note || 'Gia sư chưa bổ sung mô tả cho yêu cầu này.'}
+                        </p>
+                        <div className="rec-posting-details">
+                          <span>
+                            <small>Học phí dự kiến</small>
+                            <strong>
+                              {detail.expectedPrice === null
+                                ? 'Thỏa thuận'
+                                : `${formatCurrency(detail.expectedPrice)} VNĐ`}
+                            </strong>
+                          </span>
+                          <span>
+                            <small>Lịch mong muốn</small>
+                            <strong>{tutorScheduleLabel(schedule, 'Lịch linh hoạt')}</strong>
+                          </span>
+                          <span>
+                            <small>Hình thức</small>
+                            <strong>{learningModeLabel(detail.teachingMode)}</strong>
+                          </span>
+                          <span>
+                            <small>Địa điểm</small>
+                            <strong>
+                              {detail.teachingMode === 'ONLINE' ? 'Trực tuyến' : location || 'Chưa cung cấp'}
+                            </strong>
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="rec-facts">
+                        <span>
+                          {item.expectedPrice ? `${formatCurrency(item.expectedPrice)} / buổi` : 'Học phí thoả thuận'}
+                        </span>
+                        <span>{item.teachingMode === 'ONLINE' ? 'Online' : 'Trực tiếp'}</span>
+                        {item.districts.length > 0 && <span>{item.districts.slice(0, 3).join(', ')}</span>}
+                      </div>
+                    )}
+                    {item.isExploration && <span className="rec-badge">Gợi ý mới</span>}
+                    {item.reasons.length > 0 && (
+                      <ul className="rec-reasons">
+                        {item.reasons.map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {item.caution && <p className="rec-caution">{item.caution}</p>}
+                    <div className="rec-card-actions">
+                      <button className="student-button" type="button" onClick={() => void open(item)}>
+                        Ứng tuyển ngay
                       </button>
                     </div>
-                  ))}
-                </div>
-              )}
+                  </article>
+                );
+              })}
+            </div>
 
-              <div className="rec-list">
-                {visible.map((item) => {
-                  const detail = requestDetails[item.teachingRequestId];
-                  const subject = detail?.subjectName || detail?.customSubjectName || 'Môn học';
-                  const gradeNames = detail?.grades.map((grade) => grade.name).join(', ') || 'Chưa xác định';
-                  const location = detail
-                    ? [detail.detailAddress, ...detail.districts.map((district) => district.name)]
-                        .filter(Boolean)
-                        .join(', ')
-                    : item.districts.join(', ');
-                  const schedule =
-                    detail?.preferredSchedule || formatAvailabilities(detail?.availabilities ?? []) || 'Lịch linh hoạt';
-                  return (
-                    <article
-                      className={item.isExploration ? 'student-panel rec-card exploration' : 'student-panel rec-card'}
-                      key={item.teachingRequestId}
-                    >
-                      <a
-                        className="rec-card-hit-area"
-                        href={`/student/teaching-requests/${item.teachingRequestId}`}
-                        aria-label={`Xem chi tiết yêu cầu ${detail?.title || item.title || 'dạy học'} của ${item.tutor.displayName}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          viewPosting(item);
-                        }}
-                      />
-                      <button
-                        className={
-                          favorites.has(item.teachingRequestId)
-                            ? 'rec-interest-button is-interested'
-                            : 'rec-interest-button'
-                        }
-                        type="button"
-                        aria-label={`${favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'} yêu cầu của ${item.tutor.displayName}`}
-                        aria-pressed={favorites.has(item.teachingRequestId)}
-                        title={favorites.has(item.teachingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'}
-                        disabled={pendingInterest.has(item.teachingRequestId)}
-                        onClick={() => void toggleInterest(item)}
-                      >
-                        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
-                          <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />
-                        </svg>
-                      </button>
-                      <div className="rec-posting-top">
-                        <span className="rec-posting-subject">{subject}</span>
-                        {detail && <span>{formatDate(detail.createdAt)}</span>}
-                      </div>
-                      <div className="rec-card-head">
-                        <span className="rec-avatar">
-                          {item.tutor.avatarUrl ? (
-                            <img src={item.tutor.avatarUrl} alt="" />
-                          ) : (
-                            getInitials(item.tutor.displayName)
-                          )}
-                        </span>
-                        <div>
-                          <h3>{item.tutor.displayName}</h3>
-                          <small>
-                            {item.tutor.totalReviews
-                              ? `★ ${Number(item.tutor.averageRating ?? 0).toFixed(1)} – ${item.tutor.totalReviews} đánh giá`
-                              : 'Chưa có đánh giá'}
-                          </small>
-                        </div>
-                        <span className="rec-score" title="Điểm phù hợp do hệ thống tính, từ 0 đến 100">
-                          {Math.round(item.score * 100)}
-                          <small>điểm phù hợp</small>
-                        </span>
-                      </div>
-                      <h3 className="rec-title">{detail?.title || item.title || 'Yêu cầu'}</h3>
-                      {detail ? (
-                        <>
-                          <p className="rec-posting-meta">
-                            Gia sư: {detail.tutorName || item.tutor.displayName} – Khối {gradeNames}
-                            {detail.districts.length > 0
-                              ? ` – ${detail.districts.map((district) => district.name).join(', ')}`
-                              : ''}
-                          </p>
-                          <p className="rec-posting-description">
-                            {detail.description || detail.note || 'Gia sư chưa bổ sung mô tả cho yêu cầu này.'}
-                          </p>
-                          <div className="rec-posting-details">
-                            <span>
-                              <small>Học phí dự kiến</small>
-                              <strong>
-                                {detail.expectedPrice === null
-                                  ? 'Thỏa thuận'
-                                  : `${formatCurrency(detail.expectedPrice)} VNĐ`}
-                              </strong>
-                            </span>
-                            <span>
-                              <small>Lịch mong muốn</small>
-                              <strong>{tutorScheduleLabel(schedule, 'Lịch linh hoạt')}</strong>
-                            </span>
-                            <span>
-                              <small>Hình thức</small>
-                              <strong>{learningModeLabel(detail.teachingMode)}</strong>
-                            </span>
-                            <span>
-                              <small>Địa điểm</small>
-                              <strong>
-                                {detail.teachingMode === 'ONLINE' ? 'Trực tuyến' : location || 'Chưa cung cấp'}
-                              </strong>
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="rec-facts">
-                          <span>
-                            {item.expectedPrice ? `${formatCurrency(item.expectedPrice)} / buổi` : 'Học phí thoả thuận'}
-                          </span>
-                          <span>{item.teachingMode === 'ONLINE' ? 'Online' : 'Trực tiếp'}</span>
-                          {item.districts.length > 0 && <span>{item.districts.slice(0, 3).join(', ')}</span>}
-                        </div>
-                      )}
-                      {item.isExploration && <span className="rec-badge">Gợi ý mới</span>}
-                      {item.reasons.length > 0 && (
-                        <ul className="rec-reasons">
-                          {item.reasons.map((reason) => (
-                            <li key={reason}>{reason}</li>
-                          ))}
-                        </ul>
-                      )}
-                      {item.caution && <p className="rec-caution">{item.caution}</p>}
-                      <div className="rec-card-actions">
-                        <button className="student-button" type="button" onClick={() => void open(item)}>
-                          Ứng tuyển ngay
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+            {!visible.length && (
+              <div className="student-empty">
+                <h3>Chưa có yêu cầu nào khớp các tiêu chí này</h3>
+                <p>Thử nới khu vực, học phí hoặc lịch học.</p>
               </div>
+            )}
 
-              {!visible.length && (
-                <div className="student-empty">
-                  <h3>Chưa có yêu cầu nào khớp các tiêu chí này</h3>
-                  <p>Thử nới khu vực, học phí hoặc lịch học.</p>
-                </div>
-              )}
-
-              {!allLoaded && (
-                <div className="rec-more">
-                  <button
-                    className="student-button secondary"
-                    type="button"
-                    disabled={isLoadingMore}
-                    onClick={() => void loadMore()}
-                  >
-                    {isLoadingMore ? 'Đang tải…' : 'Xem thêm gia sư'}
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
+            {!allLoaded && (
+              <div className="rec-more">
+                <button
+                  className="student-button secondary"
+                  type="button"
+                  disabled={isLoadingMore}
+                  onClick={() => void loadMore()}
+                >
+                  {isLoadingMore ? 'Đang tải…' : 'Xem thêm gia sư'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
       {active &&
         requestDetails[active.teachingRequestId] &&
         createPortal(

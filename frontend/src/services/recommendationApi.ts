@@ -84,8 +84,8 @@ export interface TutorRecommendationResponse {
   totalElements: number;
 }
 
-export interface ParsedQuery {
-  filters: TutorSearchFilters;
+export interface ParsedQuery<Filters = TutorSearchFilters> {
+  filters: Filters;
   semanticText: string | null;
   notes: string[];
   understood: boolean;
@@ -122,8 +122,11 @@ export function refineTutors(logId: string, seenUpToRank: number) {
   });
 }
 
-export function parseQuery(text: string, direction: RecommendationDirection) {
-  return post<ParsedQuery>('/api/v1/recommendations/parse-query', { text, direction });
+export function parseQuery<D extends RecommendationDirection>(text: string, direction: D) {
+  return post<ParsedQuery<D extends 'TUTOR_TO_STUDENT' ? StudentSearchFilters : TutorSearchFilters>>(
+    '/api/v1/recommendations/parse-query',
+    { text, direction }
+  );
 }
 
 export function recordEvent(logId: string, candidateId: string, action: RecommendationAction) {

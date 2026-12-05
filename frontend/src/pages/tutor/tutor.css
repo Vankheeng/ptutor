@@ -99,6 +99,7 @@
 .tutor-smart-fields textarea{min-height:80px;padding:9px 10px;resize:vertical}
 .tutor-smart-fields>.tutor-button{justify-self:start}
 .tutor-student-recommendations>.rec-results{min-width:0}
+.tutor-student-recommendations.rec-search-form{display:grid;gap:14px;min-width:0}
 .tutor-student-saved-searches{display:flex;justify-content:flex-end;min-height:30px;margin:-4px 0 14px}
 .tutor-student-recommendations .rec-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
 .tutor-student-recommendations .rec-card{min-width:0;height:100%}

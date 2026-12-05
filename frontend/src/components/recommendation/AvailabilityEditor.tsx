@@ -72,7 +72,7 @@ export function AvailabilityEditor({ value, onChange, showHeaders = false }: Ava
         className="rec-add"
         onClick={() => onChange([...value, { dayOfWeek: 2, startTime: '19:00', endTime: '21:00' }])}
       >
-        + Thêm khung giờ rảnh
+        + Thêm khung giờ
       </button>
     </div>
   );

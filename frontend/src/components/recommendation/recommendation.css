@@ -812,36 +812,36 @@
 .student-rec-layout > .tutor-marketplace {
   order: 2;
 }
-.student-rec-layout .rec-filters {
+.rec-search-form .rec-filters {
   display: grid;
   position: static;
   max-height: none;
   overflow: visible;
   margin-bottom: 0;
 }
-.student-rec-layout .rec-filter-tabs {
+.rec-search-form .rec-filter-tabs {
   margin: 0;
 }
-.student-rec-layout .rec-filter-tabs[hidden] {
+.rec-search-form .rec-filter-tabs[hidden] {
   display: none;
 }
-.student-rec-layout .rec-filter-tabs button {
+.rec-search-form .rec-filter-tabs button {
   color: #6736d6;
 }
-.student-rec-layout .rec-filter-tabs button[aria-selected='true'] {
+.rec-search-form .rec-filter-tabs button[aria-selected='true'] {
   border-color: #6736d6;
   background: #6736d6;
   color: #fff;
 }
-.student-rec-layout .rec-criteria-panel:not([hidden]) {
+.rec-search-form .rec-criteria-panel:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
   gap: 14px 16px;
 }
-.student-rec-layout .rec-filters select,
-.student-rec-layout .rec-district-field .multi-select-dropdown > summary,
-.student-rec-layout .rec-tag-dropdown summary {
+.rec-search-form .rec-filters select,
+.rec-search-form :is(.rec-district-field, .rec-grade-field) .multi-select-dropdown > summary,
+.rec-search-form .rec-tag-dropdown summary {
   appearance: none;
   padding-right: 30px;
   background-image: var(--dropdown-chevron);
@@ -849,18 +849,18 @@
   background-repeat: no-repeat;
   background-size: 12px 12px;
 }
-.student-rec-layout .rec-keyword {
+.rec-search-form .rec-keyword {
   order: 1;
   grid-column: span 2;
 }
-.student-rec-layout .rec-core-selects {
+.rec-search-form .rec-core-selects {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) auto;
   align-items: start;
   gap: 14px 16px;
 }
-.student-rec-layout .rec-advanced-toggle {
+.rec-search-form .rec-advanced-toggle {
   align-self: start;
   justify-self: start;
   margin-top: 22px;
@@ -868,13 +868,13 @@
   background: #f7f3ff;
   color: #6736d6;
 }
-.student-rec-layout .rec-advanced-toggle:hover:not(:disabled) {
+.rec-search-form .rec-advanced-toggle:hover:not(:disabled) {
   background: #efe8ff;
   border-color: #bba3ee;
 }
-.student-rec-layout .rec-filters .rec-location select:disabled,
-.student-rec-layout .rec-filters .rec-district-field summary[aria-disabled='true'],
-.student-rec-layout .rec-filters .rec-tag-disabled:disabled {
+.rec-search-form .rec-filters .rec-location select:disabled,
+.rec-search-form .rec-filters :is(.rec-district-field, .rec-grade-field) summary[aria-disabled='true'],
+.rec-search-form .rec-filters .rec-tag-disabled:disabled {
   border-color: #e3e4eb;
   background-color: #f7f7fa;
   color: #000;
@@ -882,56 +882,56 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
-.student-rec-layout .rec-district-field {
+.rec-search-form :is(.rec-district-field, .rec-grade-field) {
   gap: 6px;
 }
-.student-rec-layout .rec-district-field .multi-select-dropdown > summary {
+.rec-search-form :is(.rec-district-field, .rec-grade-field) .multi-select-dropdown > summary {
   min-height: 36px;
 }
-.student-rec-layout .rec-district-field .multi-select-dropdown > summary::after {
+.rec-search-form :is(.rec-district-field, .rec-grade-field) .multi-select-dropdown > summary::after {
   content: none;
 }
-.student-rec-layout .rec-district-field .multi-select-options {
+.rec-search-form :is(.rec-district-field, .rec-grade-field) .multi-select-options {
   min-width: min(230px, calc(100vw - 48px));
 }
-.student-rec-layout .rec-district-field .multi-select-option input[type='checkbox'] {
+.rec-search-form :is(.rec-district-field, .rec-grade-field) .multi-select-option input[type='checkbox'] {
   width: 15px;
 }
-.student-rec-layout .rec-ai-input:not([hidden]) {
+.rec-search-form .rec-ai-input:not([hidden]) {
   display: grid;
   gap: 10px;
 }
-.student-rec-layout .rec-saved-request {
+.rec-search-form .rec-saved-request {
   order: 8;
   grid-column: span 2;
 }
-.student-rec-layout .rec-price {
+.rec-search-form .rec-price {
   order: 9;
   grid-column: span 2;
 }
-.student-rec-layout .rec-style {
+.rec-search-form .rec-style {
   order: 10;
 }
-.student-rec-layout .rec-goal {
+.rec-search-form .rec-goal {
   order: 11;
 }
-.student-rec-layout .rec-topic {
+.rec-search-form .rec-topic {
   order: 12;
   grid-column: span 2;
 }
-.student-rec-layout .rec-schedule {
+.rec-search-form .rec-schedule {
   order: 13;
   grid-column: 1 / -1;
   width: 100%;
   padding-top: 14px;
   border-top: 1px solid #eceef4;
 }
-.student-rec-layout .rec-schedule .rec-slots {
+.rec-search-form .rec-schedule .rec-slots {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.student-rec-layout .rec-schedule .rec-add {
+.rec-search-form .rec-schedule .rec-add {
   align-self: flex-start;
   min-height: 36px;
   padding: 0 14px;
@@ -940,50 +940,50 @@
   background: #f7f3ff;
   color: #6736d6;
 }
-.student-rec-layout .rec-schedule .rec-add:hover {
+.rec-search-form .rec-schedule .rec-add:hover {
   background: #efe8ff;
   border-color: #bba3ee;
 }
-.student-rec-layout .rec-schedule .rec-slot,
-.student-rec-layout .rec-schedule .rec-slot-header {
+.rec-search-form .rec-schedule .rec-slot,
+.rec-search-form .rec-schedule .rec-slot-header {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 32px;
   gap: 10px;
   align-items: center;
 }
-.student-rec-layout .rec-schedule .rec-slot > span {
+.rec-search-form .rec-schedule .rec-slot > span {
   display: none;
 }
-.student-rec-layout .rec-schedule .rec-slot-header {
+.rec-search-form .rec-schedule .rec-slot-header {
   padding: 0 2px;
   color: #85899a;
   font-size: 10px;
   font-weight: 700;
 }
-.student-rec-layout .rec-schedule .rec-icon-button {
+.rec-search-form .rec-schedule .rec-icon-button {
   width: 32px;
   height: 36px;
 }
-.student-rec-layout .rec-description textarea {
+.rec-search-form .rec-description textarea {
   min-height: 78px;
 }
-.student-rec-layout .rec-actions {
+.rec-search-form .rec-actions {
   padding-top: 14px;
   border-top: 1px solid #eceef4;
   flex-wrap: wrap;
   align-items: center;
 }
-.student-rec-layout .rec-saved-controls-row {
+.rec-search-form .rec-saved-controls-row {
   display: flex;
   justify-content: flex-end;
   margin-top: -8px;
 }
-.student-rec-layout .rec-smart-search-button {
+.rec-search-form .rec-smart-search-button {
   border-color: #bda6f1;
   background: #f5f0ff;
   color: #6736d6;
 }
-.student-rec-layout .rec-smart-search-button:hover:not(:disabled) {
+.rec-search-form .rec-smart-search-button:hover:not(:disabled) {
   background: #eae0ff;
 }
 .rec-tag-dropdown {
@@ -1037,60 +1037,60 @@
   background: #f6f2ff;
 }
 @media (max-width: 900px) {
-  .student-rec-layout .rec-criteria-panel:not([hidden]) {
+  .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .student-rec-layout .rec-keyword {
+  .rec-search-form .rec-keyword {
     grid-column: span 2;
   }
-  .student-rec-layout .rec-core-selects {
+  .rec-search-form .rec-core-selects {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .student-rec-layout .rec-saved-request,
-  .student-rec-layout .rec-price,
-  .student-rec-layout .rec-style,
-  .student-rec-layout .rec-goal,
-  .student-rec-layout .rec-topic {
+  .rec-search-form .rec-saved-request,
+  .rec-search-form .rec-price,
+  .rec-search-form .rec-style,
+  .rec-search-form .rec-goal,
+  .rec-search-form .rec-topic {
     grid-column: span 1;
   }
 }
 @media (max-width: 600px) {
-  .student-rec-layout .rec-criteria-panel:not([hidden]) {
+  .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .student-rec-layout .rec-advanced-toggle {
+  .rec-search-form .rec-advanced-toggle {
     margin-top: 0;
   }
-  .student-rec-layout .rec-keyword,
-  .student-rec-layout .rec-topic,
-  .student-rec-layout .rec-saved-request,
-  .student-rec-layout .rec-price,
-  .student-rec-layout .rec-style,
-  .student-rec-layout .rec-goal {
+  .rec-search-form .rec-keyword,
+  .rec-search-form .rec-topic,
+  .rec-search-form .rec-saved-request,
+  .rec-search-form .rec-price,
+  .rec-search-form .rec-style,
+  .rec-search-form .rec-goal {
     grid-column: 1;
   }
-  .student-rec-layout .rec-core-selects {
+  .rec-search-form .rec-core-selects {
     grid-template-columns: 1fr;
   }
-  .student-rec-layout .rec-schedule .rec-slot-header {
+  .rec-search-form .rec-schedule .rec-slot-header {
     display: none;
   }
-  .student-rec-layout .rec-schedule .rec-slot {
+  .rec-search-form .rec-schedule .rec-slot {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
   }
-  .student-rec-layout .rec-schedule .rec-slot select {
+  .rec-search-form .rec-schedule .rec-slot select {
     grid-column: 1 / 3;
     grid-row: 1;
   }
-  .student-rec-layout .rec-schedule .rec-slot input[type='time']:first-of-type {
+  .rec-search-form .rec-schedule .rec-slot input[type='time']:first-of-type {
     grid-column: 1;
     grid-row: 2;
   }
-  .student-rec-layout .rec-schedule .rec-slot input[type='time']:last-of-type {
+  .rec-search-form .rec-schedule .rec-slot input[type='time']:last-of-type {
     grid-column: 2;
     grid-row: 2;
   }
-  .student-rec-layout .rec-schedule .rec-slot .rec-icon-button {
+  .rec-search-form .rec-schedule .rec-slot .rec-icon-button {
     grid-column: 3;
     grid-row: 1 / 3;
   }
