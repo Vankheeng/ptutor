@@ -2,10 +2,12 @@ package com.ptutor.backend.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
 import com.ptutor.backend.dto.response.StudentTutorRequestResponse;
 import com.ptutor.backend.dto.response.StudentTutorRequestMineResponse;
 import com.ptutor.backend.entity.StudentTutorRequest;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 
 @Mapper(componentModel = "spring")
 public interface StudentTutorRequestMapper {
@@ -18,7 +20,7 @@ public interface StudentTutorRequestMapper {
     @Mapping(target = "studentFirstName", source = "student.user.firstName")
     @Mapping(target = "studentLastName", source = "student.user.lastName")
     @Mapping(target = "studentEmail", source = "student.user.email")
-    @Mapping(target = "studentPhone", source = "student.user.phone")
+    @Mapping(target = "studentContactUrl", expression = "java(contactUrl(request))")
     @Mapping(target = "gradeId", source = "grade.id")
     @Mapping(target = "gradeName", source = "grade.name")
     @Mapping(target = "teachingRequestId", source = "teachingRequest.id")
@@ -53,4 +55,17 @@ public interface StudentTutorRequestMapper {
             target = "nextStep",
             expression = "java(request.getStatus() == com.ptutor.backend.entity.enums.ApplicationStatus.ACCEPTED ? \"CONTRACT_SIGNING\" : null)")
     StudentTutorRequestMineResponse toMineResponse(StudentTutorRequest request);
+
+    default String contactUrl(StudentTutorRequest request) {
+        if (request.getContactShareStatus() != ContactShareStatus.APPROVED) return null;
+        return zaloUrl(request.getStudent().getUser().getPhone());
+    }
+
+    // Keep MapStruct from applying this conversion to ordinary String fields.
+    @Named("phoneToZaloUrl")
+    static String zaloUrl(String phone) {
+        if (phone == null) return null;
+        String digits = phone.replaceAll("\\D", "");
+        return digits.isEmpty() ? null : "https://zalo.me/" + digits;
+    }
 }

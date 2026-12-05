@@ -131,6 +131,7 @@ export interface TutorOffer {
 }
 
 export interface StudentApplication {
+  contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   id: string;
   teachingRequestId: string;
   teachingRequestTitle: string | null;
@@ -479,6 +480,10 @@ export function getStudentApplications(
 }
 export const getStudentApplication = (id: string, signal?: AbortSignal) =>
   get<StudentApplication>(`/api/v1/students/me/student-tutor-requests/${id}`, { signal });
+export const respondToStudentContactRequest = (id: string, approve: boolean) =>
+  patch<StudentApplication>(
+    `/api/v1/students/me/student-tutor-requests/${id}/contact-request/${approve ? 'approve' : 'reject'}`
+  );
 export const updateStudentApplication = (
   id: string,
   values: {

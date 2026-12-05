@@ -48,7 +48,9 @@ export function NotificationsPage() {
   );
   const read = async (notification: Notification) => {
     setError('');
-    const detailPath = referenceNavigation(basePath, notification.referenceType, notification.referenceId)?.to ?? null;
+    const detailPath =
+      referenceNavigation(basePath, notification.referenceType, notification.referenceId, notification.eventType)?.to ??
+      null;
     try {
       if (!notification.isRead) await markNotificationRead(notification.id);
       setRevision((value) => value + 1);

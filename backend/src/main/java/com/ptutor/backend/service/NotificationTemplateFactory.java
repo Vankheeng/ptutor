@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.ptutor.backend.entity.enums.NotificationEventType;
+import com.ptutor.backend.entity.enums.NotificationReferenceType;
 import com.ptutor.backend.entity.enums.NotificationType;
 import com.ptutor.backend.event.NotificationDomainEvent;
 
@@ -13,6 +14,12 @@ class NotificationTemplateFactory {
 
     NotificationContent create(NotificationDomainEvent event) {
         Map<String, String> data = event.data();
+        if (event.referenceType() == NotificationReferenceType.STUDENT_TUTOR_REQUEST
+                && (event.eventType() == NotificationEventType.CONTACT_SHARE_REQUESTED
+                    || event.eventType() == NotificationEventType.CONTACT_SHARE_APPROVED
+                    || event.eventType() == NotificationEventType.CONTACT_SHARE_REJECTED)) {
+            return studentContactContent(event.eventType(), data);
+        }
         String name = data.getOrDefault("name", "");
         String reason = data.getOrDefault("reason", "");
         String amount = data.getOrDefault("amount", "");
@@ -194,6 +201,21 @@ class NotificationTemplateFactory {
     private String sentence(String text) {
         String value = text.strip();
         return value.isEmpty() || value.matches(".*[.!?]$") ? value : value + ".";
+    }
+
+    private NotificationContent studentContactContent(NotificationEventType eventType, Map<String, String> data) {
+        String requestTitle = data.getOrDefault("requestTitle", "Yêu cầu dạy");
+        if (eventType == NotificationEventType.CONTACT_SHARE_REQUESTED) {
+            String tutor = "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy");
+            return content(NotificationType.REQUEST, tutor + " yêu cầu liên hệ",
+                    tutor + " muốn liên hệ với bạn về yêu cầu dạy “" + requestTitle
+                            + "”. Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
+        }
+        String student = "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển");
+        String decision = eventType == NotificationEventType.CONTACT_SHARE_APPROVED ? "chấp nhận" : "từ chối";
+        return content(NotificationType.REQUEST, student + " " + decision + " chia sẻ liên hệ",
+                student + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về yêu cầu dạy “"
+                        + requestTitle + "”.");
     }
 
     private NotificationContent content(NotificationType type, String title, String text) {

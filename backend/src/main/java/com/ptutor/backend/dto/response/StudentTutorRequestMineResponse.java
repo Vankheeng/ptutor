@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.LearningMode;
 import com.ptutor.backend.entity.enums.RequestStatus;
 
@@ -32,6 +33,7 @@ public record StudentTutorRequestMineResponse(
         String detailAddress,
         String message,
         ApplicationStatus status,
+        ContactShareStatus contactShareStatus,
         String nextStep,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {

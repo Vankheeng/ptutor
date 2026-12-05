@@ -49,6 +49,9 @@ export const MESSAGES: Record<string, string> = {
   CONTACT_SHARE_REQUEST_PENDING: 'Yêu cầu liên hệ đang chờ gia sư phản hồi.',
   CONTACT_SHARE_ALREADY_APPROVED: 'Gia sư đã đồng ý chia sẻ thông tin liên hệ.',
   CONTACT_SHARE_REQUEST_NOT_PENDING: 'Yêu cầu liên hệ này không còn chờ phản hồi.',
+  STUDENT_CONTACT_SHARE_PENDING: 'Yêu cầu liên hệ đang chờ học viên phản hồi.',
+  STUDENT_CONTACT_SHARE_APPROVED: 'Học viên đã đồng ý chia sẻ thông tin liên hệ.',
+  STUDENT_CONTACT_PHONE_REQUIRED: 'Bạn cần cập nhật số điện thoại trong hồ sơ trước khi chia sẻ liên hệ.',
   TUTOR_PHONE_REQUIRED: 'Gia sư cần cập nhật số điện thoại trước khi đồng ý chia sẻ liên hệ.',
   // Account, sign-in and password
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',

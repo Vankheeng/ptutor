@@ -1,13 +1,16 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
+import { notifyGlobalToast } from '../../components/ui/globalToast';
 import { ApiError } from '../../services/httpClient';
 import { useResource } from '../../hooks/useResource';
 import {
   cancelStudentApplication,
   getStudentApplication,
   getTeachingRequest,
-  updateStudentApplication
+  respondToStudentContactRequest,
+  updateStudentApplication,
+  type StudentApplication
 } from '../../services/studentApi';
 import {
   StudentApplicationForm,
@@ -33,6 +36,11 @@ export function StudentApplicationDetailPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editError, setEditError] = useState('');
+  const [respondingToContact, setRespondingToContact] = useState(false);
+  const [contactResponse, setContactResponse] = useState<{
+    previous: StudentApplication;
+    status: StudentApplication['contactShareStatus'];
+  } | null>(null);
 
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -45,6 +53,25 @@ export function StudentApplicationDetailPage() {
   const query = useResource(load, revision);
   const application = query.data?.application;
   const request = query.data?.request;
+  const contactStatus =
+    contactResponse && contactResponse.previous === application
+      ? contactResponse.status
+      : application?.contactShareStatus;
+
+  const respondToContact = async (approve: boolean) => {
+    if (!application || contactStatus !== 'PENDING' || respondingToContact) return;
+    setRespondingToContact(true);
+    try {
+      const updated = await respondToStudentContactRequest(application.id, approve);
+      setContactResponse({ previous: application, status: updated.contactShareStatus });
+      notifyGlobalToast(approve ? 'Đã đồng ý chia sẻ thông tin liên hệ.' : 'Đã từ chối chia sẻ thông tin liên hệ.');
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể phản hồi yêu cầu liên hệ.', 'error');
+    } finally {
+      setRevision((value) => value + 1);
+      setRespondingToContact(false);
+    }
+  };
 
   const cancel = async () => {
     if (!application) return;
@@ -250,19 +277,43 @@ export function StudentApplicationDetailPage() {
               <dd>{formatDate(application.updatedAt)}</dd>
             </div>
           </dl>
-          {application.status === 'PENDING' && (
+          {(application.status === 'PENDING' || contactStatus === 'PENDING') && (
             <div className="student-application-detail-card-actions">
-              <button className="tutor-button tutor-apply-button" type="button" onClick={() => setShowEdit(true)}>
-                Sửa đề xuất <span>↗</span>
-              </button>
-              <button
-                className="tutor-button secondary tutor-cancel-proposal-button"
-                type="button"
-                disabled={cancelling}
-                onClick={() => void cancel()}
-              >
-                {cancelling ? 'Đang hủy…' : 'Hủy ứng tuyển'}
-              </button>
+              {application.status === 'PENDING' && (
+                <>
+                  <button className="tutor-button tutor-apply-button" type="button" onClick={() => setShowEdit(true)}>
+                    Sửa đề xuất <span>↗</span>
+                  </button>
+                  <button
+                    className="tutor-button secondary tutor-cancel-proposal-button"
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => void cancel()}
+                  >
+                    {cancelling ? 'Đang hủy…' : 'Hủy ứng tuyển'}
+                  </button>
+                </>
+              )}
+              {contactStatus === 'PENDING' && (
+                <>
+                  <button
+                    className="tutor-button tutor-contact-reject student-contact-response-button"
+                    type="button"
+                    disabled={respondingToContact}
+                    onClick={() => void respondToContact(false)}
+                  >
+                    Từ chối chia sẻ liên hệ
+                  </button>
+                  <button
+                    className="tutor-button tutor-contact-approve student-contact-response-button"
+                    type="button"
+                    disabled={respondingToContact}
+                    onClick={() => void respondToContact(true)}
+                  >
+                    Chấp nhận chia sẻ liên hệ
+                  </button>
+                </>
+              )}
             </div>
           )}
         </section>

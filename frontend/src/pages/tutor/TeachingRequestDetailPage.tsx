@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
+import { notifyGlobalToast } from '../../components/ui/globalToast';
 import { useResource } from '../../hooks/useResource';
 import { useTutorProfile } from '../../hooks/useTutorWorkspace';
 import {
   getMyTeachingRequest,
   getTeachingRequestApplications,
+  requestStudentContact,
   cancelMyTeachingRequest,
   payTeachingRequestByWallet,
   startTeachingRequestVnPay,
@@ -23,24 +25,38 @@ import './teaching-request-detail.css';
 export function TeachingRequestDetailPage() {
   const { requestId = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [confirmingApplication, setConfirmingApplication] = useState<StudentTeachingApplication | null>(null);
-  const [selectedApplication, setSelectedApplication] = useState<StudentTeachingApplication | null>(null);
+  const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'wallet' | 'vnpay'>('wallet');
   const [applicationStatusFilter, setApplicationStatusFilter] = useState<'' | StudentTeachingApplication['status']>('');
   const [applicationSort, setApplicationSort] = useState<'DESC' | 'ASC'>('DESC');
 
+  const openApplicationId = selectedApplicationId ?? searchParams.get('applicationId');
+  const setSelectedApplication = useCallback(
+    (application: StudentTeachingApplication | null) => {
+      setSelectedApplicationId(application?.id ?? null);
+      if (searchParams.has('applicationId')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('applicationId');
+        setSearchParams(next, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams]
+  );
+
   useEffect(() => {
-    if (!selectedApplication) return;
+    if (!openApplicationId) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedApplication(null);
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [selectedApplication]);
+  }, [openApplicationId, setSelectedApplication]);
   const profileQuery = useTutorProfile();
   const canPublish = profileQuery.data?.profileStatus === 'VERIFIED';
   const load = useCallback(
@@ -57,6 +73,7 @@ export function TeachingRequestDetailPage() {
   const query = useResource(load, revision);
   const request: TeachingRequest | null = query.data?.request ?? null;
   const applications = query.data?.applications ?? [];
+  const selectedApplication = applications.find((application) => application.id === openApplicationId);
   const visibleApplications = applications
     .filter((application) => !applicationStatusFilter || application.status === applicationStatusFilter)
     .slice()
@@ -74,6 +91,20 @@ export function TeachingRequestDetailPage() {
       .filter((contract) => contract.studentTutorRequestId)
       .map((contract) => [contract.studentTutorRequestId as string, contract.id])
   );
+
+  const requestContact = async (application: StudentTeachingApplication) => {
+    setBusy(application.id);
+    try {
+      await requestStudentContact(requestId, application.id);
+      setSelectedApplication(null);
+      notifyGlobalToast('Đã gửi yêu cầu liên hệ. Đang chờ học viên đồng ý chia sẻ.', 'success', true);
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể gửi yêu cầu liên hệ.', 'error');
+    } finally {
+      setRevision((value) => value + 1);
+      setBusy(null);
+    }
+  };
 
   const toggleRequestStatus = async () => {
     if (!request || !['OPEN', 'CLOSED'].includes(request.status ?? '') || request.reviewedAt) return;
@@ -599,10 +630,6 @@ export function TeachingRequestDetailPage() {
                 <strong>{selectedApplication.studentEmail}</strong>
               </div>
               <div className="student-tutor-offer-detail-item">
-                <span>Số điện thoại liên hệ</span>
-                <strong>{selectedApplication.studentPhone?.trim() || 'Chưa cung cấp'}</strong>
-              </div>
-              <div className="student-tutor-offer-detail-item">
                 <span>Yêu cầu dạy</span>
                 <strong>{request.title}</strong>
               </div>
@@ -646,6 +673,29 @@ export function TeachingRequestDetailPage() {
               <p>{selectedApplication.message?.trim() || 'Học viên không gửi kèm lời nhắn.'}</p>
             </div>
             <footer className="student-offer-modal-actions teaching-application-modal-footer">
+              {selectedApplication.contactShareStatus === 'APPROVED' ? (
+                selectedApplication.studentContactUrl ? (
+                  <a
+                    className="student-button student-contact-action"
+                    href={selectedApplication.studentContactUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Liên hệ qua Zalo
+                  </a>
+                ) : (
+                  <span className="student-contact-unavailable">Chưa có liên kết Zalo</span>
+                )
+              ) : (
+                <button
+                  className="student-button student-contact-action"
+                  type="button"
+                  disabled={busy !== null || selectedApplication.contactShareStatus === 'PENDING'}
+                  onClick={() => void requestContact(selectedApplication)}
+                >
+                  {selectedApplication.contactShareStatus === 'PENDING' ? 'Đang chờ chia sẻ' : 'Yêu cầu liên hệ'}
+                </button>
+              )}
               {renderApplicationActions(selectedApplication)}
               <button className="student-button secondary" type="button" onClick={() => setSelectedApplication(null)}>
                 Đóng

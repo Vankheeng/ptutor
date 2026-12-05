@@ -6,12 +6,28 @@ export interface ReferenceNavigationTarget {
 export function referenceNavigation(
   basePath: '/student' | '/tutor',
   referenceType: string | null | undefined,
-  referenceId: string | null | undefined
+  referenceId: string | null | undefined,
+  eventType?: string | null
 ): ReferenceNavigationTarget | null {
   if (!referenceType || !referenceId) return null;
 
   const id = encodeURIComponent(referenceId);
   const tutor = basePath === '/tutor';
+
+  if (referenceType === 'STUDENT_TUTOR_REQUEST') {
+    if (!tutor && eventType === 'CONTACT_SHARE_REQUESTED') {
+      return { to: `/student/applications/${id}`, label: 'Xem chi tiết ứng tuyển' };
+    }
+    if (tutor && (eventType === 'CONTACT_SHARE_APPROVED' || eventType === 'CONTACT_SHARE_REJECTED')) {
+      const [teachingRequestId, applicationId] = referenceId.split(':');
+      if (teachingRequestId && applicationId) {
+        return {
+          to: `/tutor/sections/teaching-requests/${encodeURIComponent(teachingRequestId)}?applicationId=${encodeURIComponent(applicationId)}`,
+          label: 'Xem chi tiết đề nghị'
+        };
+      }
+    }
+  }
 
   if (referenceType === 'TEACHING_REQUEST' && !tutor) {
     return { to: `/student/teaching-requests/${id}`, label: 'Xem chi tiết yêu cầu dạy' };
