@@ -332,6 +332,16 @@ export function StudentContractDetailPage() {
         </div>
       )}
       {contract.status === 'ACTIVE' && (
+        <StudentPaymentInstallments
+          installments={installments}
+          loading={busy}
+          onPay={(item) => void openPaymentDialog(item)}
+        />
+      )}
+      {contract.status === 'ACTIVE' && (
+        <StudentContractRenewalForm contract={contract} loading={busy} onSubmit={proposeRenewal} />
+      )}
+      {contract.status === 'ACTIVE' && (
         <section className="student-contract-stop-panel">
           <div>
             <h2>Dừng hợp đồng</h2>
@@ -357,16 +367,6 @@ export function StudentContractDetailPage() {
             Dừng hợp đồng
           </button>
         </section>
-      )}
-      {contract.status === 'ACTIVE' && (
-        <StudentPaymentInstallments
-          installments={installments}
-          loading={busy}
-          onPay={(item) => void openPaymentDialog(item)}
-        />
-      )}
-      {contract.status === 'ACTIVE' && (
-        <StudentContractRenewalForm contract={contract} loading={busy} onSubmit={proposeRenewal} />
       )}
       {selectedInstallment && (
         <StudentPaymentMethodDialog
