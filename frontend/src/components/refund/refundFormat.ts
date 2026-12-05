@@ -168,8 +168,8 @@ const errorMessages: Record<string, string> = {
   NOTHING_TO_REFUND: 'Không có buổi nào cần hoàn. Hãy từ chối yêu cầu nếu mọi buổi đều đã dạy.',
   USER_INACTIVE: 'Tài khoản học viên hoặc gia sư đang bị khoá, chưa thể hoàn tiền.',
   REFUND_REQUEST_REVIEW_FORBIDDEN: 'Chỉ người đang phụ trách mới xử lý được yêu cầu này.',
-  REFUND_REQUEST_ALREADY_ASSIGNED: 'Yêu cầu đã được người khác tiếp nhận.',
-  INVALID_REFUND_REQUEST_STATUS_TRANSITION: 'Yêu cầu đã được xử lý. Vui lòng tải lại trang.',
+  REFUND_REQUEST_ALREADY_ASSIGNED: 'Yêu cầu đã được người khác tiếp nhận. Dữ liệu đang được cập nhật.',
+  INVALID_REFUND_REQUEST_STATUS_TRANSITION: 'Trạng thái yêu cầu đã thay đổi. Dữ liệu đang được cập nhật.',
   LESSON_COMPLETION_ON_HOLD: 'Buổi học đang bị tạm giữ vì có khiếu nại hoặc yêu cầu hoàn tiền đang được xử lý.'
 };
 

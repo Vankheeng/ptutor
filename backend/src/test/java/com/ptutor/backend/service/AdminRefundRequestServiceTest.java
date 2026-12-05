@@ -284,6 +284,27 @@ class AdminRefundRequestServiceTest {
     }
 
     @Test
+    void cannotRejectWhileTutorStillHasTimeToRespond() {
+        request.setTutorRespondedAt(null);
+        request.setTutorResponseDeadline(LocalDateTime.of(2026, 10, 28, 9, 40));
+
+        assertError(() -> service.reject(reviewerUserId, request.getId(), "Both lessons happened"),
+                HttpStatus.CONFLICT, "TUTOR_RESPONSE_WINDOW_OPEN");
+        assertThat(request.getStatus()).isEqualTo(RefundRequestStatus.IN_REVIEW);
+        verify(eventPublisher, never()).publishEvent(any(NotificationDomainEvent.class));
+    }
+
+    @Test
+    void canRejectAfterTutorResponseDeadlinePasses() {
+        request.setTutorRespondedAt(null);
+        request.setTutorResponseDeadline(LocalDateTime.of(2026, 10, 26, 9, 40));
+
+        var response = service.reject(reviewerUserId, request.getId(), "Both lessons happened");
+
+        assertThat(response.status()).isEqualTo(RefundRequestStatus.REJECTED);
+    }
+
+    @Test
     void detailPreviewsStudentClaimsBeforeAnyDecision() {
         request.setTutorRespondedAt(null);
         request.setTutorResponseDeadline(LocalDateTime.of(2026, 10, 28, 9, 40));

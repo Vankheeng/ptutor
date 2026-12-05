@@ -270,6 +270,10 @@ public class AdminRefundRequestService {
     @Transactional
     public AdminRefundRequestDetailResponse reject(UUID reviewerUserId, UUID refundRequestId, String reason) {
         RefundRequest request = findAssignedInReview(reviewerUserId, refundRequestId);
+        if (awaitingTutor(request, LocalDateTime.now(clock))) {
+            throw new ApiException(HttpStatus.CONFLICT, "TUTOR_RESPONSE_WINDOW_OPEN",
+                    "Wait for the tutor's response or for the response deadline to pass");
+        }
         String normalized = reason == null ? "" : reason.strip();
         if (normalized.isEmpty() || normalized.length() > 500) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REJECTION_REASON",

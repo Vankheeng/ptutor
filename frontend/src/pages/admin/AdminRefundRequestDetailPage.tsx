@@ -94,7 +94,16 @@ export function AdminRefundRequestDetailPage() {
     } catch (actionError) {
       setDialog(null);
       setMessage({ tone: 'danger', text: refundErrorMessage(actionError) });
-      if ((actionError as { code?: string }).code === 'REFUND_AMOUNT_CHANGED') reload();
+      if (
+        [
+          'REFUND_AMOUNT_CHANGED',
+          'INVALID_REFUND_REQUEST_STATUS_TRANSITION',
+          'REFUND_REQUEST_ALREADY_ASSIGNED',
+          'REFUND_REQUEST_REVIEW_FORBIDDEN'
+        ].includes((actionError as { code?: string }).code ?? '')
+      ) {
+        reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -327,6 +336,7 @@ export function AdminRefundRequestDetailPage() {
                 <button
                   className="admin-button danger-outline"
                   type="button"
+                  disabled={busy || blockers.includes('TUTOR_RESPONSE_WINDOW_OPEN')}
                   onClick={() => {
                     setReason('');
                     setReasonTried(false);
