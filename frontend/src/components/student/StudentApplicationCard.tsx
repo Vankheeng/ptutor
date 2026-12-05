@@ -70,7 +70,7 @@ export function StudentApplicationCard({ application, request, contractId, cance
           { label: 'Lịch mong muốn', value: application.preferredSchedule || 'Linh hoạt' }
         ],
         notes: application.message?.trim() ? [{ label: 'Lời nhắn', value: application.message }] : undefined,
-        footerText: application.nextStep || `Đã gửi ${formatDate(application.createdAt)}`,
+        footerText: `Đã gửi ${formatDate(application.createdAt)}`,
         actions: (
           <>
             {application.status === 'ACCEPTED' && contractId && (

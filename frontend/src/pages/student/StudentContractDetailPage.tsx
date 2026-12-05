@@ -36,6 +36,9 @@ export function StudentContractDetailPage() {
   const { contractId = '' } = useParams();
   const location = useLocation();
   const { user } = useAuth();
+  const [showContractDetailAfterCreate] = useState(() =>
+    Boolean((location.state as { showContractDetail?: boolean } | null)?.showContractDetail)
+  );
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '');
@@ -206,7 +209,7 @@ export function StudentContractDetailPage() {
       />
     );
   }
-  if (pendingCreatedByYou) {
+  if (pendingCreatedByYou && !showContractDetailAfterCreate) {
     return (
       <PendingContractSignView
         mode="edit"
@@ -314,13 +317,29 @@ export function StudentContractDetailPage() {
                 <span aria-hidden="true">★</span> Đánh giá gia sư
               </button>
             ))}
-          <Link className="student-button secondary" to={`/student/complaints/new?contractId=${contract.id}`}>
+          <Link
+            className="student-button student-contract-complaint-action"
+            to={`/student/complaints/new?contractId=${contract.id}`}
+          >
             Khiếu nại hợp đồng
           </Link>
-          <Link className="student-button secondary" to={`/student/contracts/${contract.id}/lessons`}>
+          <Link
+            className="student-button student-contract-lessons-action"
+            to={`/student/contracts/${contract.id}/lessons`}
+          >
             Buổi học và hoàn tiền
           </Link>
         </div>
+      )}
+      {contract.status === 'ACTIVE' && (
+        <StudentPaymentInstallments
+          installments={installments}
+          loading={busy}
+          onPay={(item) => void openPaymentDialog(item)}
+        />
+      )}
+      {contract.status === 'ACTIVE' && (
+        <StudentContractRenewalForm contract={contract} loading={busy} onSubmit={proposeRenewal} />
       )}
       {contract.status === 'ACTIVE' && (
         <section className="student-contract-stop-panel">
@@ -348,16 +367,6 @@ export function StudentContractDetailPage() {
             Dừng hợp đồng
           </button>
         </section>
-      )}
-      {contract.status === 'ACTIVE' && (
-        <StudentPaymentInstallments
-          installments={installments}
-          loading={busy}
-          onPay={(item) => void openPaymentDialog(item)}
-        />
-      )}
-      {contract.status === 'ACTIVE' && (
-        <StudentContractRenewalForm contract={contract} loading={busy} onSubmit={proposeRenewal} />
       )}
       {selectedInstallment && (
         <StudentPaymentMethodDialog

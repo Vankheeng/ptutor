@@ -18,6 +18,7 @@ public record StudentTutorOfferResponse(
         String tutorEmail,
         String tutorPhone,
         ContactShareStatus contactShareStatus,
+        ContactShareStatus studentContactShareStatus,
         String tutorContactUrl,
         UUID studyingRequestId,
         String studyingRequestTitle,

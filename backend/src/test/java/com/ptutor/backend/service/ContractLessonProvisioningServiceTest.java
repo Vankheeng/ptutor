@@ -1,6 +1,8 @@
 package com.ptutor.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,7 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.ptutor.backend.entity.Contract;
 import com.ptutor.backend.entity.ContractSchedule;
 import com.ptutor.backend.entity.Lesson;
+import com.ptutor.backend.entity.Student;
 import com.ptutor.backend.entity.Subject;
+import com.ptutor.backend.entity.Tutor;
+import com.ptutor.backend.entity.User;
 import com.ptutor.backend.entity.enums.ContractStatus;
 import com.ptutor.backend.repository.ContractPaymentInstallmentRepository;
 import com.ptutor.backend.repository.LessonRepository;
@@ -30,6 +35,34 @@ class ContractLessonProvisioningServiceTest {
     @Mock LessonRepository lessonRepository;
     @Mock ContractPaymentInstallmentRepository installmentRepository;
     @Mock ContractPaymentInstallmentService installmentService;
+
+    @Test
+    void studentCreatedContractChecksConflictsAgainstActiveLessonsOnly() {
+        User studentUser = User.builder().build();
+        studentUser.setId(UUID.randomUUID());
+        User tutorUser = User.builder().build();
+        tutorUser.setId(UUID.randomUUID());
+        Contract contract = Contract.builder()
+                .status(ContractStatus.PENDING)
+                .createdBy(studentUser)
+                .student(Student.builder().user(studentUser).build())
+                .tutor(Tutor.builder().user(tutorUser).build())
+                .startDate(LocalDate.of(2026, 12, 7))
+                .endDate(LocalDate.of(2026, 12, 7))
+                .totalLession(1)
+                .build();
+        contract.getSchedules().add(ContractSchedule.builder().contract(contract).dayOfWeek(1)
+                .startTime(LocalTime.of(19, 0)).endTime(LocalTime.of(20, 30)).build());
+
+        new ContractLessonProvisioningService(lessonRepository, installmentRepository, installmentService)
+                .validateScheduleConflicts(contract, false);
+
+        verify(lessonRepository).findScheduleConflicts(
+                studentUser.getId(), tutorUser.getId(), LocalDate.of(2026, 12, 7),
+                LocalTime.of(19, 0), LocalTime.of(20, 30), null);
+        verify(lessonRepository, never()).findScheduleConflictsIncludingPending(
+                any(), any(), any(), any(), any(), any(), any());
+    }
 
     @Test
     void changingPendingScheduleRemovesOldLessonsAndCreatesNewLessons() {

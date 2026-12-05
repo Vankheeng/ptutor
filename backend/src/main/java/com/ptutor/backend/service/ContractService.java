@@ -205,7 +205,7 @@ public class ContractService {
         ensureAccepted(tutorRequest.getStatus(), "Tutor student request");
         Tutor tutor = requirePresent(tutorRequest.getTutor(), "CONTRACT_TUTOR_REQUIRED", "Tutor is required");
         Contract draft = scheduleDraft(student, tutor, terms);
-        return checkScheduleDraft(draft, false, true);
+        return checkScheduleDraft(draft, false, false);
     }
 
     @Transactional(readOnly = true)
@@ -376,7 +376,7 @@ public class ContractService {
                     && contract.getTutor().getUser() != null
                     && contract.getTutor().getUser().getId().equals(userId);
             List<String> conflicts = lessonProvisioningService.findScheduleConflictMessages(
-                    contract, creatorIsTutor, isCreatedByStudent(contract));
+                    contract, creatorIsTutor, false);
             if (!conflicts.isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "LESSON_SCHEDULE_CONFLICT", String.join("\n", conflicts));
             }
@@ -425,7 +425,7 @@ public class ContractService {
         boolean creatorIsTutor = current.getTutor() != null
                 && current.getTutor().getUser() != null
                 && current.getTutor().getUser().getId().equals(userId);
-        return checkScheduleDraft(draft, creatorIsTutor, studentCreated);
+        return checkScheduleDraft(draft, creatorIsTutor, false);
     }
 
     @Transactional

@@ -52,6 +52,45 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+.student-contract-related-actions .student-contract-complaint-action {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff !important;
+}
+
+.student-contract-related-actions .student-contract-complaint-action:hover {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff !important;
+  filter: none;
+}
+
+.student-contract-related-actions .student-contract-lessons-action {
+  border-color: #7c3aed;
+  background: #7c3aed;
+  color: #fff !important;
+}
+
+.student-contract-related-actions .student-contract-lessons-action:hover {
+  border-color: #6d28d9;
+  background: #6d28d9;
+  color: #fff !important;
+  filter: none;
+}
+
+.student-contract-related-actions .student-contract-complaint-action:visited,
+.student-contract-related-actions .student-contract-complaint-action:focus-visible,
+.student-contract-related-actions .student-contract-lessons-action:visited,
+.student-contract-related-actions .student-contract-lessons-action:focus-visible {
+  color: #fff !important;
+}
+
+.student-contract-related-actions .student-contract-complaint-action:focus-visible,
+.student-contract-related-actions .student-contract-lessons-action:focus-visible {
+  outline: 3px solid rgb(124 58 237 / 22%);
+  outline-offset: 2px;
+}
 .student-panel {
   background: #fff;
   border: 1px solid #eceef4;

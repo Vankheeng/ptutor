@@ -112,6 +112,8 @@ export interface TutorTeachingProposal {
   updatedAt: string;
   acceptedAt: string | null;
   contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  studentContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  studentContactUrl: string | null;
 }
 
 export interface TutorContract {
@@ -234,6 +236,19 @@ export function getTutorProposals(status?: TutorTeachingProposal['status'], sign
   return get<PageResponse<TutorTeachingProposal>>(`/api/v1/tutors/me/tutor-student-requests?${params}`, { signal });
 }
 
+export const getTutorProposal = (id: string, signal?: AbortSignal) =>
+  get<TutorTeachingProposal>(`/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}`, { signal });
+
+export const getTutorProposalsForStudyingRequest = (id: string, signal?: AbortSignal) =>
+  get<TutorTeachingProposal[]>(`/api/v1/tutors/me/studying-requests/${encodeURIComponent(id)}/tutor-student-requests`, {
+    signal
+  });
+
+export const requestProposalStudentContact = (id: string) =>
+  post<TutorTeachingProposal>(
+    `/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}/student-contact-request`
+  );
+
 export function respondToTutorContactRequest(id: string, approve: boolean) {
   return patch<TutorTeachingProposal>(
     `/api/v1/tutors/me/tutor-student-requests/${encodeURIComponent(id)}/contact-request/${approve ? 'approve' : 'reject'}`
@@ -263,8 +278,8 @@ export function getTutorContracts(signal?: AbortSignal) {
   return get<PageResponse<TutorContract>>('/api/v1/users/me/contracts?page=0&size=100', { signal });
 }
 
-export function getTutorContractLessons(contractId: string, signal?: AbortSignal) {
-  return get<PageResponse<TutorLesson>>(`/api/v1/tutors/me/contracts/${contractId}/lessons?page=0&size=100`, {
+export function getTutorContractLessons(contractId: string, signal?: AbortSignal, page = 0) {
+  return get<PageResponse<TutorLesson>>(`/api/v1/tutors/me/contracts/${contractId}/lessons?page=${page}&size=100`, {
     signal
   });
 }

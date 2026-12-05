@@ -106,6 +106,7 @@ export type StudentStudyingRequestDetail = Omit<StudyingRequest, 'preferredSched
 };
 
 export interface TutorOffer {
+  studentContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   id: string;
   tutorId: string;
   tutorFirstName: string | null;
@@ -131,6 +132,9 @@ export interface TutorOffer {
 }
 
 export interface StudentApplication {
+  contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  tutorContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  tutorContactUrl: string | null;
   id: string;
   teachingRequestId: string;
   teachingRequestTitle: string | null;
@@ -323,6 +327,7 @@ export interface StudentProfileUpdate {
 
 export interface StudyingRequestInput {
   subjectId?: string;
+  customSubject?: boolean;
   gradeId: string;
   title: string;
   description?: string;
@@ -435,8 +440,12 @@ export function getTutorOffers(
     { signal }
   );
 }
-export const getTutorOffer = (requestId: string, offerId: string) =>
-  get<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}`);
+export const getTutorOffer = (requestId: string, offerId: string, signal?: AbortSignal) =>
+  get<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}`, { signal });
+export const respondToProposalStudentContact = (requestId: string, offerId: string, approve: boolean) =>
+  patch<TutorOffer>(
+    `/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/student-contact-request/${approve ? 'approve' : 'reject'}`
+  );
 export const acceptTutorOffer = (requestId: string, offerId: string) =>
   patch<TutorOffer>(`/api/v1/students/me/studying-requests/${requestId}/tutor-requests/${offerId}/accept`);
 export const rejectTutorOffer = (requestId: string, offerId: string) =>
@@ -478,6 +487,12 @@ export function getStudentApplications(
 }
 export const getStudentApplication = (id: string, signal?: AbortSignal) =>
   get<StudentApplication>(`/api/v1/students/me/student-tutor-requests/${id}`, { signal });
+export const respondToStudentContactRequest = (id: string, approve: boolean) =>
+  patch<StudentApplication>(
+    `/api/v1/students/me/student-tutor-requests/${id}/contact-request/${approve ? 'approve' : 'reject'}`
+  );
+export const requestApplicationTutorContact = (id: string) =>
+  post<StudentApplication>(`/api/v1/students/me/student-tutor-requests/${id}/tutor-contact-request`);
 export const updateStudentApplication = (
   id: string,
   values: {
@@ -609,8 +624,8 @@ export async function getFinancialTransaction(source: string, transactionId: str
   }
 }
 export const getPayment = (id: string) => get<Payment>(`/api/v1/users/me/payments/${id}`);
-export const getInstallments = (contractId: string) =>
-  get<Installment[]>(`/api/v1/students/me/contracts/${contractId}/payment-installments`);
+export const getInstallments = (contractId: string, signal?: AbortSignal) =>
+  get<Installment[]>(`/api/v1/students/me/contracts/${contractId}/payment-installments`, { signal });
 export const createWalletTopUp = (amount: number) =>
   post<PaymentInitiation>('/api/v1/users/me/wallet/top-ups/vnpay', { amount, locale: 'vn' });
 export const getMyBankAccount = (signal?: AbortSignal) =>

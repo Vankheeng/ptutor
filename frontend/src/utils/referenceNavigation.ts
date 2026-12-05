@@ -6,12 +6,42 @@ export interface ReferenceNavigationTarget {
 export function referenceNavigation(
   basePath: '/student' | '/tutor',
   referenceType: string | null | undefined,
-  referenceId: string | null | undefined
+  referenceId: string | null | undefined,
+  eventType?: string | null
 ): ReferenceNavigationTarget | null {
   if (!referenceType || !referenceId) return null;
 
   const id = encodeURIComponent(referenceId);
   const tutor = basePath === '/tutor';
+
+  const isContactShareEvent =
+    eventType === 'CONTACT_SHARE_REQUESTED' ||
+    eventType === 'CONTACT_SHARE_APPROVED' ||
+    eventType === 'CONTACT_SHARE_REJECTED';
+  if (referenceType === 'TUTOR_STUDENT_REQUEST' && isContactShareEvent) {
+    const [requestId, proposalId] = referenceId.split(':');
+    if (requestId && proposalId) {
+      const key = tutor ? 'proposalId' : 'offerId';
+      return {
+        to: `${basePath}/studying-requests/${encodeURIComponent(requestId)}?${key}=${encodeURIComponent(proposalId)}`,
+        label: tutor ? 'Xem chi tiết ứng tuyển' : 'Xem chi tiết đề nghị'
+      };
+    }
+  }
+  if (referenceType === 'STUDENT_TUTOR_REQUEST' && isContactShareEvent) {
+    if (!tutor && !referenceId.includes(':')) {
+      return { to: `/student/applications/${id}`, label: 'Xem chi tiết ứng tuyển' };
+    }
+    if (tutor) {
+      const [teachingRequestId, applicationId] = referenceId.split(':');
+      if (teachingRequestId && applicationId) {
+        return {
+          to: `/tutor/sections/teaching-requests/${encodeURIComponent(teachingRequestId)}?applicationId=${encodeURIComponent(applicationId)}`,
+          label: 'Xem chi tiết đề nghị'
+        };
+      }
+    }
+  }
 
   if (referenceType === 'TEACHING_REQUEST' && !tutor) {
     return { to: `/student/teaching-requests/${id}`, label: 'Xem chi tiết yêu cầu dạy' };

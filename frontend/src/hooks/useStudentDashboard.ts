@@ -1,47 +1,45 @@
 import { useCallback } from 'react';
+import { getMyRefundRequests, getStudentContractLessons } from '../services/refundApi';
+import { getContracts, getInstallments } from '../services/studentApi';
 import { useResource } from './useResource';
-import {
-  getContracts,
-  getMyStudyingRequests,
-  getStudentApplications,
-  getUnreadCount,
-  getWalletBalance,
-  type Contract,
-  type PageResponse,
-  type StudentApplication,
-  type StudyingRequest,
-  type WalletBalance
-} from '../services/studentApi';
-
-export interface StudentDashboardData {
-  contracts: PageResponse<Contract> | null;
-  studyingRequests: PageResponse<StudyingRequest> | null;
-  applications: PageResponse<StudentApplication> | null;
-  unreadCount: number | null;
-  wallet: WalletBalance | null;
-  errors: string[];
-}
+import { collectDashboardPages, loadDashboardContracts } from '../pages/student/studentDashboardData';
 
 export function useStudentDashboard() {
-  const load = useCallback(async (signal: AbortSignal): Promise<StudentDashboardData> => {
-    const results = await Promise.allSettled([
-      getContracts(undefined, 0, 100, signal),
-      getMyStudyingRequests(undefined, 0, 100, signal),
-      getStudentApplications(undefined, 0, 100, signal),
-      getUnreadCount(signal),
-      getWalletBalance(signal)
-    ]);
-    const value = <T>(index: number) => (results[index].status === 'fulfilled' ? (results[index].value as T) : null);
-    return {
-      contracts: value<PageResponse<Contract>>(0),
-      studyingRequests: value<PageResponse<StudyingRequest>>(1),
-      applications: value<PageResponse<StudentApplication>>(2),
-      unreadCount: value<{ unreadCount: number }>(3)?.unreadCount ?? null,
-      wallet: value<WalletBalance>(4),
-      errors: results
-        .filter((result) => result.status === 'rejected')
-        .map(() => 'Một phần dữ liệu tổng quan chưa tải được.')
-    };
+  const loadContracts = useCallback(
+    (signal: AbortSignal) => collectDashboardPages((page) => getContracts(undefined, page, 100, signal), signal),
+    []
+  );
+  const contracts = useResource(loadContracts);
+
+  const loadLessons = useCallback(
+    (signal: AbortSignal) =>
+      contracts.data
+        ? loadDashboardContracts(contracts.data, (id) => getStudentContractLessons(id, signal), signal)
+        : Promise.resolve(null),
+    [contracts.data]
+  );
+  const loadInstallments = useCallback(
+    (signal: AbortSignal) =>
+      contracts.data
+        ? loadDashboardContracts(
+            contracts.data.filter((contract) => contract.status === 'ACTIVE'),
+            (id) => getInstallments(id, signal),
+            signal
+          )
+        : Promise.resolve(null),
+    [contracts.data]
+  );
+  const loadHeldLessons = useCallback(async (signal: AbortSignal) => {
+    const loadOpenRefunds = (status: 'PENDING' | 'IN_REVIEW') =>
+      collectDashboardPages((page) => getMyRefundRequests(page, signal, status, 100), signal);
+    const results = await Promise.all([loadOpenRefunds('PENDING'), loadOpenRefunds('IN_REVIEW')]);
+    return new Set(results.flat().flatMap((refund) => refund.disputedLessons.map((lesson) => lesson.lessonId)));
   }, []);
-  return useResource<StudentDashboardData>(load);
+
+  return {
+    contracts,
+    lessons: useResource(loadLessons),
+    installments: useResource(loadInstallments),
+    heldLessons: useResource(loadHeldLessons)
+  };
 }

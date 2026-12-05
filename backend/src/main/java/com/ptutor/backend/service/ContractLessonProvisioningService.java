@@ -136,7 +136,7 @@ public class ContractLessonProvisioningService {
 
     public void validateScheduleConflicts(Contract contract, boolean creatorIsTutor) {
         List<String> messages = findScheduleConflictMessages(
-                contract, creatorIsTutor, isStudentCreatedContract(contract));
+                contract, creatorIsTutor, false);
         if (!messages.isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_SCHEDULE_CONFLICT", messages.get(0));
         }
@@ -207,13 +207,6 @@ public class ContractLessonProvisioningService {
             throw new ApiException(HttpStatus.CONFLICT, "CONTRACT_SCHEDULE_ALREADY_STARTED",
                     "Lịch hợp đồng đã có buổi học bắt đầu. Vui lòng cập nhật lịch trước khi ký.");
         }
-    }
-
-    private boolean isStudentCreatedContract(Contract contract) {
-        return contract != null && (contract.getTutorStudentRequest() != null
-                || (contract.getCreatedBy() != null && contract.getStudent() != null
-                && contract.getStudent().getUser() != null
-                && contract.getCreatedBy().getId().equals(contract.getStudent().getUser().getId())));
     }
 
     private String conflictMessage(Contract contract, Lesson conflict, boolean creatorIsTutor) {

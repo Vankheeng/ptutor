@@ -2,6 +2,7 @@ package com.ptutor.backend.repository;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +31,10 @@ public interface TutorStudentRequestRepository extends JpaRepository<TutorStuden
 
     @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.subject"})
     Optional<TutorStudentRequest> findByIdAndTutor_Id(UUID id, UUID tutorId);
+
+    @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.subject",
+            "studyingRequest.student", "studyingRequest.student.user"})
+    List<TutorStudentRequest> findAllByTutor_IdAndStudyingRequest_IdOrderByCreatedAtDesc(UUID tutorId, UUID studyingRequestId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"tutor", "tutor.user", "grade", "studyingRequest", "studyingRequest.student", "studyingRequest.student.user", "studyingRequest.subject"})

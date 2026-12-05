@@ -138,7 +138,7 @@ export function StudentStudyingRequestDetailPage() {
   };
 
   const closeRequest = async () => {
-    if (!request || request.status !== 'OPEN') return;
+    if (!request || !['OPEN', 'PENDING_REVIEW'].includes(request.status)) return;
     setBusy('close-request');
     try {
       await updateStudyingRequestStatus(request.id, 'CLOSED');
@@ -241,6 +241,25 @@ export function StudentStudyingRequestDetailPage() {
               </button>
             )}
           </div>
+        ) : request.status === 'PENDING_REVIEW' ? (
+          <div className="student-studying-request-detail-actions">
+            <button
+              className="student-button secondary"
+              type="button"
+              disabled
+              title="Yêu cầu đang chờ quản trị viên duyệt nên chưa thể chỉnh sửa."
+            >
+              Chỉnh sửa
+            </button>
+            <button
+              className="student-button draft"
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void closeRequest()}
+            >
+              {busy === 'close-request' ? 'Đang đóng…' : 'Đóng yêu cầu'}
+            </button>
+          </div>
         ) : (
           <button
             className="student-button secondary"
@@ -255,6 +274,8 @@ export function StudentStudyingRequestDetailPage() {
       <div className="student-detail-layout">
         <StudentStudyingRequestDetails request={request} />
         <Offers
+          key={request.id}
+          studyingRequestId={request.id}
           requestStatus={request.status}
           offers={offers}
           statusFilter={offerStatus}
@@ -276,6 +297,7 @@ export function StudentStudyingRequestDetailPage() {
           onPageChange={setOfferPage}
           onAction={act}
           onRequestContact={requestContact}
+          onContactResponse={() => setRevision((value) => value + 1)}
           onCreateContract={(offer) =>
             navigate(`/student/studying-requests/${request.id}/tutor-requests/${offer.id}/contracts/new`)
           }

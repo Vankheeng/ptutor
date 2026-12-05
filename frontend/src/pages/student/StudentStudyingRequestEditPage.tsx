@@ -30,9 +30,13 @@ export function StudentStudyingRequestEditPage() {
       </div>
     );
   const submit = async (values: StudyingRequestInput) => {
-    await updateStudyingRequest(request.id, values);
+    const updated = await updateStudyingRequest(request.id, values);
     setRevision((value) => value + 1);
-    navigate(`/student/studying-requests/${request.id}`, { state: { notice: 'Đã cập nhật yêu cầu tìm gia sư.' } });
+    const notice =
+      updated.status === 'PENDING_REVIEW'
+        ? 'Đã cập nhật yêu cầu. Môn học tự nhập đang chờ quản trị viên duyệt.'
+        : 'Đã cập nhật yêu cầu tìm gia sư.';
+    navigate(`/student/studying-requests/${request.id}`, { state: { notice } });
   };
   return (
     <>

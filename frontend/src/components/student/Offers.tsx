@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ProfileNameLink } from '../common-user/ProfileNameLink';
-import type { TutorOffer } from '../../services/studentApi';
+import { notifyGlobalToast } from '../ui/globalToast';
+import { useResource } from '../../hooks/useResource';
+import { getTutorOffer, respondToProposalStudentContact, type TutorOffer } from '../../services/studentApi';
 import { formatStudyingRequestMoney } from './studyingRequestUtils';
 import { RequestOfferActions } from '../common-user/RequestOfferActions';
 import { tutorScheduleLabel } from '../../utils/tutorDisplay';
 
 interface Props {
+  studyingRequestId: string;
   requestStatus: string;
   offers: TutorOffer[];
   statusFilter: '' | TutorOffer['status'];
@@ -21,10 +25,12 @@ interface Props {
   onPageChange: (value: number) => void;
   onAction: (offer: TutorOffer, action: 'accept' | 'reject') => void;
   onRequestContact: (offer: TutorOffer) => Promise<boolean>;
+  onContactResponse: () => void;
   onCreateContract?: (offer: TutorOffer) => void;
 }
 
 export function Offers({
+  studyingRequestId,
   requestStatus,
   offers,
   statusFilter,
@@ -40,22 +46,57 @@ export function Offers({
   onPageChange,
   onAction,
   onRequestContact,
+  onContactResponse,
   onCreateContract
 }: Props) {
-  const [selectedOffer, setSelectedOffer] = useState<TutorOffer | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedOfferId = searchParams.get('offerId');
+  const loadLinkedOffer = useCallback(
+    (signal: AbortSignal) =>
+      linkedOfferId ? getTutorOffer(studyingRequestId, linkedOfferId, signal) : Promise.resolve(null),
+    [linkedOfferId, studyingRequestId]
+  );
+  const linkedOffer = useResource(loadLinkedOffer);
+  const [localOffer, setSelectedOffer] = useState<TutorOffer | null>(null);
+  const [responding, setResponding] = useState(false);
+  const selectedOffer = localOffer ?? (linkedOffer.data?.id === linkedOfferId ? linkedOffer.data : null);
+
+  const closeOffer = useCallback(() => {
+    setSelectedOffer(null);
+    if (linkedOfferId) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('offerId');
+      setSearchParams(next, { replace: true });
+    }
+  }, [linkedOfferId, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!selectedOffer) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedOffer(null);
+      if (event.key === 'Escape') closeOffer();
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [selectedOffer]);
+  }, [selectedOffer, closeOffer]);
 
   const handleOfferAction = (offer: TutorOffer, action: 'accept' | 'reject') => {
-    setSelectedOffer(null);
+    closeOffer();
     onAction(offer, action);
+  };
+
+  const respondToContact = async (offer: TutorOffer, approve: boolean) => {
+    if (responding || offer.studentContactShareStatus !== 'PENDING') return;
+    setResponding(true);
+    try {
+      const updated = await respondToProposalStudentContact(studyingRequestId, offer.id, approve);
+      setSelectedOffer(updated);
+      onContactResponse();
+      notifyGlobalToast(approve ? 'Đã đồng ý chia sẻ thông tin liên hệ.' : 'Đã từ chối chia sẻ thông tin liên hệ.');
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể phản hồi yêu cầu liên hệ.', 'error');
+    } finally {
+      setResponding(false);
+    }
   };
 
   return (
@@ -74,6 +115,7 @@ export function Offers({
               <option value="">Tất cả trạng thái</option>
               <option value="PENDING">Đang chờ</option>
               <option value="ACCEPTED">Đã chấp nhận</option>
+              <option value="CONNECTED">Đã kết nối</option>
               <option value="REJECTED">Đã từ chối</option>
               <option value="CANCELLED">Đã hủy</option>
             </select>
@@ -166,21 +208,27 @@ export function Offers({
         )}
       </section>
 
+      {linkedOfferId && linkedOffer.error && (
+        <p className="student-error" role="alert">
+          {linkedOffer.error}
+        </p>
+      )}
       {selectedOffer && (
         <TutorOfferDetailModal
           offer={selectedOffer}
           requestStatus={requestStatus}
-          busy={busyOfferId === selectedOffer.id}
-          onClose={() => setSelectedOffer(null)}
+          busy={responding || busyOfferId === selectedOffer.id}
+          onClose={closeOffer}
           onAction={(action) => handleOfferAction(selectedOffer, action)}
           onRequestContact={async () => {
             const sent = await onRequestContact(selectedOffer);
-            if (sent) setSelectedOffer(null);
+            if (sent) closeOffer();
           }}
+          onRespondToContact={(approve) => void respondToContact(selectedOffer, approve)}
           onCreateContract={
             onCreateContract
               ? () => {
-                  setSelectedOffer(null);
+                  closeOffer();
                   onCreateContract(selectedOffer);
                 }
               : undefined
@@ -198,6 +246,7 @@ interface TutorOfferDetailModalProps {
   onClose: () => void;
   onAction: (action: 'accept' | 'reject') => void;
   onRequestContact: () => Promise<void>;
+  onRespondToContact: (approve: boolean) => void;
   onCreateContract?: () => void;
 }
 
@@ -208,6 +257,7 @@ function TutorOfferDetailModal({
   onClose,
   onAction,
   onRequestContact,
+  onRespondToContact,
   onCreateContract
 }: TutorOfferDetailModalProps) {
   const tutorName = [offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
@@ -285,7 +335,26 @@ function TutorOfferDetailModal({
         </div>
 
         <footer className="student-offer-modal-actions">
-          {offer.contactShareStatus === 'APPROVED' && offer.tutorContactUrl ? (
+          {offer.studentContactShareStatus === 'PENDING' ? (
+            <div className="teaching-application-contact-response">
+              <button
+                className="tutor-button tutor-contact-reject"
+                type="button"
+                disabled={busy}
+                onClick={() => onRespondToContact(false)}
+              >
+                Từ chối chia sẻ liên hệ
+              </button>
+              <button
+                className="tutor-button tutor-contact-approve"
+                type="button"
+                disabled={busy}
+                onClick={() => onRespondToContact(true)}
+              >
+                Chấp nhận chia sẻ liên hệ
+              </button>
+            </div>
+          ) : offer.contactShareStatus === 'APPROVED' && offer.tutorContactUrl ? (
             <a
               className="student-button student-contact-action"
               href={offer.tutorContactUrl}

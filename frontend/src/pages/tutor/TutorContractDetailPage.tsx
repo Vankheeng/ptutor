@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
 import { useAuth } from '../../auth/useAuth';
 import { useResource } from '../../hooks/useResource';
@@ -43,7 +43,11 @@ import { TutorLessonCancellationDialog } from '../../components/tutor/TutorLesso
 export function TutorContractDetailPage() {
   const { contractId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const [showContractDetailAfterCreate] = useState(() =>
+    Boolean((location.state as { showContractDetail?: boolean } | null)?.showContractDetail)
+  );
   const [revision, setRevision] = useState(0);
   const [lessonPage, setLessonPage] = useState(0);
   const [lessonsPerPage, setLessonsPerPage] = useState(5);
@@ -51,7 +55,7 @@ export function TutorContractDetailPage() {
   const [busy, setBusy] = useState(false);
   const [editingLesson, setEditingLesson] = useState<TutorLesson | null>(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '');
   const [cancellationLesson, setCancellationLesson] = useState<TutorLesson | null>(null);
   const query = useResource(
     useCallback(
@@ -293,7 +297,12 @@ export function TutorContractDetailPage() {
       />
     );
   }
-  if (contract.status === 'PENDING' && user?.userId && contract.createdByUserId === user.userId) {
+  if (
+    contract.status === 'PENDING' &&
+    user?.userId &&
+    contract.createdByUserId === user.userId &&
+    !showContractDetailAfterCreate
+  ) {
     return (
       <PendingContractSignView
         mode="edit"
