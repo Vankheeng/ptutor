@@ -157,7 +157,9 @@ export function RefundRequestOverview({ request }: { request: RefundRequest }) {
           <span className="rf-kicker">
             {request.tutorRespondedAt
               ? `Phản hồi lúc ${formatClockTime(request.tutorRespondedAt)}`
-              : `Hạn phản hồi ${formatClockTime(request.tutorResponseDeadline)}`}
+              : request.status !== 'CANCELLED'
+                ? `Hạn phản hồi ${formatClockTime(request.tutorResponseDeadline)}`
+                : null}
           </span>
         </div>
         {request.tutorResponse ? (

@@ -253,9 +253,11 @@ export function TutorRefundRequestDetailPage() {
                     <h2 className="student-refund-detail-card-title">
                       <Icon name="complaint" size={18} /> Phản hồi của gia sư
                     </h2>
-                    <span>
-                      <Icon name="history" size={14} /> Hạn phản hồi: {formatClockTime(data.tutorResponseDeadline)}
-                    </span>
+                    {data.status !== 'CANCELLED' && (
+                      <span>
+                        <Icon name="history" size={14} /> Hạn phản hồi: {formatClockTime(data.tutorResponseDeadline)}
+                      </span>
+                    )}
                   </div>
                   {data.tutorResponse ? (
                     <>

@@ -219,7 +219,9 @@ export function AdminRefundRequestDetailPage() {
               <span>
                 {data.tutorRespondedAt
                   ? `Phản hồi lúc ${formatClockTime(data.tutorRespondedAt)}`
-                  : `Hạn phản hồi ${formatClockTime(data.tutorResponseDeadline)}`}
+                  : data.status !== 'CANCELLED'
+                    ? `Hạn phản hồi ${formatClockTime(data.tutorResponseDeadline)}`
+                    : null}
               </span>
             </div>
             {data.tutorResponse ? (
