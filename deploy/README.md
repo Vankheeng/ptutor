@@ -11,7 +11,7 @@ PTutor được triển khai trên một EC2 Instance bằng Docker Compose.
 | Nginx | Reverse Proxy, HTTP/HTTPS |
 | Route 53 | Quản lý DNS |
 | Elastic IP | Địa chỉ IP cố định |
-| EBS | Lưu trữ PostgreSQL và AI Model |
+| EBS root | Ubuntu, Docker, PostgreSQL và model AI |
 | S3 | Lưu trữ tệp tải lên |
 | IAM | Quản lý quyền truy cập |
 | Parameter Store | Lưu trữ cấu hình và thông tin bí mật |
@@ -19,7 +19,7 @@ PTutor được triển khai trên một EC2 Instance bằng Docker Compose.
 
 **Thứ tự triển khai:**
 
-Chuẩn bị → EC2 → Docker & EBS → S3 & Environment
+Chuẩn bị → EC2 → Docker & ổ root → S3 & Environment
 → DNS & TLS → Khởi động dịch vụ → Nghiệm thu → Bảo trì.
 
 ## 2. Chuẩn bị triển khai
@@ -85,6 +85,7 @@ Truy cập **EC2 → Instances → Launch instances**. Mục **Instance type** n
 | CPU | 4 vCPU |
 | RAM | 16 GiB |
 | Root volume | `gp3`, 60 GiB |
+| Số volume | 1 |
 | Region | `ap-southeast-1` |
 | Subnet | Có kết nối Internet, AZ `ap-southeast-1a` |
 | IAM Role | `ptutor-ec2` |
@@ -180,130 +181,58 @@ làm `<PTUTOR_DIR>`.
 
 - [ ] Docker hoạt động và mã nguồn ở nhánh `feat/deploy`.
 
-## 5. Cấu hình EBS
+## 5. Chuẩn bị dữ liệu trên ổ root
 
-### 5.1. Tạo và gắn EBS Volume
+### 5.1. Tạo thư mục dữ liệu
 
-Truy cập **EC2 → Volumes → Create volume**.
-
-| Thuộc tính | Giá trị |
-|---|---|
-| Volume type | gp3 |
-| Size | 40 GiB đối với DB mới |
-| Availability Zone | `ap-southeast-1a`, cùng AZ với EC2 |
-| Encryption | Enabled |
-| Snapshot | Nếu phục hồi dữ liệu cũ |
-
-Nếu dùng snapshot, dung lượng phải ít nhất bằng volume nguồn.
-
-Chọn **Attach volume** vào `ptutor`.
-
-### 5.2. Mount EBS
-
-Kiểm tra thiết bị:
+Trên EC2, kiểm tra ổ root và lấy UUID:
 
 ```bash
-lsblk -o NAME,SERIAL,SIZE,FSTYPE,UUID,MOUNTPOINTS
-sudo blkid
+findmnt --mountpoint / --output TARGET,SOURCE,FSTYPE,UUID
+df -h /
+sudo mkdir -p /srv/ptutor-data/postgres /srv/ptutor-data/models
 ```
 
-Chỉ format nếu đã xác nhận volume mới và trống:
+- PostgreSQL: `/srv/ptutor-data/postgres`.
+- Model BGE‑M3: `/srv/ptutor-data/models`.
 
-```bash
-sudo mkfs.ext4 '<EBS_DEVICE>'
-```
-
-> **Cảnh báo:** Không format volume đang chứa dữ liệu.
-
-Thêm vào `/etc/fstab`:
-
-```text
-UUID=<EBS_UUID> /srv/ptutor-data <EBS_FSTYPE> defaults,nofail 0 2
-```
-
-Mount và kiểm tra:
-
-```bash
-sudo mkdir -p /srv/ptutor-data
-sudo mount /srv/ptutor-data
-
-findmnt --mountpoint /srv/ptutor-data \
-  --output TARGET,SOURCE,FSTYPE,UUID
-
-df -h / /srv/ptutor-data
-```
-
-Sau khi xác nhận đúng UUID, tạo các thư mục:
-
-```bash
-sudo mkdir -p /srv/ptutor-data/postgres
-sudo mkdir -p /srv/ptutor-data/models
-```
-
-Nếu dùng snapshot, giữ đúng thư mục dữ liệu hiện có
-và kiểm tra `PG_VERSION` là `17`.
-
-### 5.3. Cấu hình Storage Environment
+### 5.2. Cấu hình kiểm tra ổ root
 
 Tại thư mục repository:
 
 ```bash
 sudo install -d -m 0700 /etc/ptutor
-
-sudo install -m 0755 deploy/verify-ebs.sh \
-  /usr/local/sbin/ptutor-verify-ebs
+sudo install -m 0755 deploy/verify-ebs.sh /usr/local/sbin/ptutor-verify-ebs
+sudo test -f /etc/ptutor/storage.env || sudo install -m 0600 /dev/null /etc/ptutor/storage.env
+sudoedit /etc/ptutor/storage.env
 ```
 
-Tạo file `/etc/ptutor/storage.env`:
+Điền UUID của ổ root lấy từ bước 5.1:
 
 ```dotenv
-PTUTOR_EBS_MOUNT=/srv/ptutor-data
-PTUTOR_EBS_UUID=<EBS_UUID>
+PTUTOR_EBS_MOUNT=/
+PTUTOR_EBS_UUID=<ROOT_EBS_UUID>
 PTUTOR_POSTGRES_DATA_DIR=/srv/ptutor-data/postgres
 AI_MODEL_DIR=/srv/ptutor-data/models
 ```
 
-File thuộc sở hữu `root`, quyền `0600`.
-
-### 5.4. Cấu hình Docker phụ thuộc EBS
-
-```bash
-sudo systemctl edit docker.service
-```
-
-Thêm nội dung:
+Chạy `sudo systemctl edit docker.service` và thêm:
 
 ```ini
-[Unit]
-RequiresMountsFor=/srv/ptutor-data
-
 [Service]
 EnvironmentFile=/etc/ptutor/storage.env
 ExecStartPre=/bin/sh /usr/local/sbin/ptutor-verify-ebs
 ```
 
-Áp dụng cấu hình và reboot trước khi seed dữ liệu:
-
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl restart docker
-sudo reboot
-```
-
-Sau khi kết nối lại, kiểm tra:
-
-```bash
-findmnt --mountpoint /srv/ptutor-data
 sudo systemctl is-active docker
 ```
 
-Nếu có lỗi, kiểm tra `/etc/fstab` và log Docker:
+Nếu Docker chưa `active`, kiểm tra UUID và hai thư mục dữ liệu rồi xem `sudo journalctl -u docker -n 80`.
 
-```bash
-sudo journalctl -u docker -n 80
-```
-
-- [ ] EBS mount đúng UUID và Docker trả về `active`.
+- [ ] Docker hoạt động và hai thư mục dữ liệu nằm trên ổ root.
 
 ## 6. Cấu hình S3 và biến môi trường
 
@@ -626,7 +555,7 @@ Backend thực hiện Flyway Migration trước khi API sẵn sàng.
 
 #### c. AI Service
 
-Nếu EBS chưa có model BGE-M3, thực hiện tải model:
+Nếu chưa có model BGE-M3 trên ổ root, thực hiện tải model:
 
 ```bash
 dc run --rm --no-deps \
@@ -643,7 +572,7 @@ test -s "$AI_MODEL_DIR/bge-m3/onnx/model_int8.onnx"
 dc up -d --wait ai-service
 ```
 
-AI Service đọc model từ EBS tại `/models`.
+AI Service đọc model từ ổ root qua `/models`.
 
 #### d. Assistant Service
 
@@ -745,14 +674,14 @@ Trong phiên bảo trì:
 1. Ghi lại ID của một bản ghi demo.
 2. Reboot EC2.
 3. Kết nối lại và khai báo helper `dc` như mục 8.2.
-4. Kiểm tra EBS, container, bản ghi cũ và AI Model.
+4. Kiểm tra ổ root, container, bản ghi cũ và model AI.
 
 ```bash
-findmnt --mountpoint /srv/ptutor-data
+findmnt --mountpoint /
 dc ps
 ```
 
-Nếu mất dữ liệu, giữ giới hạn IP và kiểm tra DB mount.
+Nếu mất dữ liệu, giữ giới hạn IP và kiểm tra thư mục dữ liệu PostgreSQL.
 
 ### 9.3. Mở truy cập hệ thống
 
@@ -825,7 +754,7 @@ dc build
 
 Thực hiện lại quy trình triển khai và nghiệm thu tại mục 8–9.
 
-Giữ nguyên project name và EBS mount.
+Giữ nguyên project name và thư mục dữ liệu.
 Không sử dụng `down -v`.
 
 ### 10.4. Rollback
