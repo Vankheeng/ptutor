@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
 import { ApiError } from '../../services/httpClient';
 import { useStudyingRequest } from '../../hooks/useStudyingRequests';
-import { useTutorProposals } from '../../hooks/useTutorWorkspace';
+import { useResource } from '../../hooks/useResource';
+import { recordEvent } from '../../services/recommendationApi';
 import { submitTutorStudyingRequestProposal } from '../../services/studyingRequestApi';
-import { cancelTutorProposal, getTutorContracts, updateTutorProposal } from '../../services/tutorApi';
+import {
+  cancelTutorProposal,
+  getTutorContracts,
+  getTutorProposal,
+  getTutorProposalsForStudyingRequest,
+  requestProposalStudentContact,
+  respondToTutorContactRequest,
+  updateTutorProposal
+} from '../../services/tutorApi';
+import { notifyGlobalToast } from '../../components/ui/globalToast';
 import { TutorApplicationForm, type TutorApplicationValues } from './components/TutorApplicationForm';
 import { tutorNextStepLabel, tutorScheduleLabel, tutorStatusLabel } from '../../utils/tutorDisplay';
+import '../student/student-application-detail.css';
 
 const weekdays = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
@@ -15,27 +26,50 @@ export function TutorStudyingRequestPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { requestId = '' } = useParams();
+  // Opened from the recommendations: the search to report the proposal to.
+  const recommendationLogId = (useLocation().state as { recommendationLogId?: string } | null)?.recommendationLogId;
   const { data: request, isLoading: loading, error: requestError } = useStudyingRequest(requestId);
   const [proposalRevision, setProposalRevision] = useState(0);
   const [contractIds, setContractIds] = useState<Record<string, string>>({});
-  const proposalsQuery = useTutorProposals(undefined, proposalRevision);
-  const proposalHistory = (proposalsQuery.data ?? [])
-    .filter((proposal) => proposal.studyingRequestId === requestId)
-    .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
-  const myProposal = proposalHistory[0];
+  const loadProposalHistory = useCallback(
+    (signal: AbortSignal) => getTutorProposalsForStudyingRequest(requestId, signal),
+    [requestId]
+  );
+  const proposalsQuery = useResource(loadProposalHistory, proposalRevision);
+  const proposalHistory = (proposalsQuery.data ?? []).filter((proposal) => proposal.studyingRequestId === requestId);
+  const proposalId = new URLSearchParams(location.search).get('proposalId');
+  const loadLinkedProposal = useCallback(
+    (signal: AbortSignal) => (proposalId ? getTutorProposal(proposalId, signal) : Promise.resolve(null)),
+    [proposalId]
+  );
+  const linkedProposal = useResource(loadLinkedProposal, proposalRevision);
+  const loadedProposal = proposalId
+    ? linkedProposal.data?.id === proposalId && linkedProposal.data.studyingRequestId === requestId
+      ? linkedProposal.data
+      : undefined
+    : proposalHistory[0];
+  const [contactRequest, setContactRequest] = useState<{
+    previous: typeof loadedProposal;
+    updated: NonNullable<typeof loadedProposal>;
+  } | null>(null);
+  const myProposal =
+    contactRequest && contactRequest.previous === loadedProposal ? contactRequest.updated : loadedProposal;
   const hasAcceptedProposal = proposalHistory.some((proposal) => ['ACCEPTED', 'CONNECTED'].includes(proposal.status));
   const canApply = Boolean(
     request?.status === 'OPEN' &&
     !hasAcceptedProposal &&
     (!myProposal || myProposal.status === 'REJECTED' || myProposal.status === 'CANCELLED')
   );
-  const hideProposalSidebar = Boolean(canApply || myProposal?.status === 'CANCELLED');
+  const hideProposalSidebar = !proposalId && Boolean(canApply || myProposal?.status === 'CANCELLED');
+  const proposalsLoading = proposalId ? linkedProposal.isLoading : proposalsQuery.isLoading;
   const [showApply, setShowApply] = useState(() =>
     Boolean((location.state as { openApplication?: boolean } | null)?.openApplication)
   );
   const [editingProposal, setEditingProposal] = useState(false);
   const [sending, setSending] = useState(false);
   const [cancellingProposal, setCancellingProposal] = useState(false);
+  const [contactResponseBusy, setContactResponseBusy] = useState(false);
+  const [contactRequestBusy, setContactRequestBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -72,6 +106,9 @@ export function TutorStudyingRequestPage() {
         setNotice('Đề xuất của bạn đã được cập nhật.');
       } else {
         await submitTutorStudyingRequestProposal(request.id, payload);
+        if (recommendationLogId) {
+          recordEvent(recommendationLogId, request.id, 'CONTACTED').catch(() => undefined);
+        }
         setNotice(myProposal?.status === 'CANCELLED' ? 'Bạn đã gửi lại đề xuất.' : 'Đề xuất đã được gửi đến học viên.');
       }
       setShowApply(false);
@@ -112,6 +149,38 @@ export function TutorStudyingRequestPage() {
     }
   };
 
+  const requestStudentContact = async () => {
+    if (!loadedProposal || contactRequestBusy) return;
+    setContactRequestBusy(true);
+    try {
+      const updated = await requestProposalStudentContact(loadedProposal.id);
+      setContactRequest({ previous: loadedProposal, updated });
+      notifyGlobalToast('Đã gửi yêu cầu liên hệ. Đang chờ học viên đồng ý chia sẻ.', 'success', true);
+    } catch (caught) {
+      notifyGlobalToast(caught instanceof Error ? caught.message : 'Không thể gửi yêu cầu liên hệ.', 'error');
+    } finally {
+      setProposalRevision((value) => value + 1);
+      setContactRequestBusy(false);
+    }
+  };
+
+  const respondToContactRequest = async (approve: boolean) => {
+    if (!myProposal || myProposal.contactShareStatus !== 'PENDING') return;
+    setContactResponseBusy(true);
+    try {
+      await respondToTutorContactRequest(myProposal.id, approve);
+      notifyGlobalToast(approve ? 'Đã đồng ý chia sẻ thông tin liên hệ.' : 'Đã từ chối chia sẻ thông tin liên hệ.');
+      setProposalRevision((value) => value + 1);
+    } catch (caught) {
+      notifyGlobalToast(
+        caught instanceof ApiError || caught instanceof Error ? caught.message : 'Không thể phản hồi yêu cầu liên hệ.',
+        'error'
+      );
+    } finally {
+      setContactResponseBusy(false);
+    }
+  };
+
   if (loading) return <div className="tutor-empty">Đang tải yêu cầu học…</div>;
   if (!request)
     return (
@@ -135,7 +204,7 @@ export function TutorStudyingRequestPage() {
         >
           ← Quay lại danh sách yêu cầu
         </button>
-        {!proposalsQuery.isLoading && canApply && (
+        {!proposalsLoading && canApply && (
           <button className="tutor-button tutor-top-apply-button" type="button" onClick={() => openApplication(false)}>
             Ứng tuyển yêu cầu này <span>→</span>
           </button>
@@ -152,15 +221,29 @@ export function TutorStudyingRequestPage() {
         </div>
       )}
       <div
-        className={`tutor-request-detail-layout tutor-market-detail${!proposalsQuery.isLoading && hideProposalSidebar ? ' tutor-market-detail-no-sidebar' : ''}${myProposal && !hideProposalSidebar ? ' tutor-market-detail-my-application' : ''}`}
+        className={`tutor-request-detail-layout tutor-market-detail${!proposalsLoading && hideProposalSidebar ? ' tutor-market-detail-no-sidebar' : ''}${myProposal && !hideProposalSidebar ? ' tutor-market-detail-my-application student-application-detail-cards student-application-detail-cards--e5' : ''}`}
       >
         <article
-          className={`tutor-panel tutor-detail-main${myProposal && !hideProposalSidebar ? ' tutor-my-application-request-card' : ''}`}
+          className={`tutor-panel tutor-detail-main${myProposal && !hideProposalSidebar ? ' tutor-my-application-request-card student-application-detail-card student-application-detail-request' : ''}`}
         >
           {myProposal && !hideProposalSidebar ? (
             <>
-              <h1 className="tutor-detail-heading">{request.title || `Tìm gia sư môn ${request.subjectName}`}</h1>
+              <header className="student-application-detail-request-heading">
+                <h2>Yêu cầu tìm gia sư</h2>
+              </header>
               <dl className="tutor-application-detail-list">
+                <div>
+                  <dt>Trạng thái</dt>
+                  <dd>
+                    <span className={`tutor-cert-status status-request-${request.status.toLowerCase()}`}>
+                      {requestStatusLabel(request.status)}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tiêu đề</dt>
+                  <dd>{request.title || `Tìm gia sư môn ${request.subjectName}`}</dd>
+                </div>
                 <div>
                   <dt>Học viên đăng yêu cầu</dt>
                   <dd>
@@ -170,13 +253,11 @@ export function TutorStudyingRequestPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Trạng thái yêu cầu</dt>
-                  <dd>
-                    <span className={`tutor-cert-status status-request-${request.status.toLowerCase()}`}>
-                      {requestStatusLabel(request.status)}
-                    </span>
-                  </dd>
+                  <dt>Mô tả</dt>
+                  <dd>{request.description?.trim() || 'Học viên chưa bổ sung mô tả.'}</dd>
                 </div>
+              </dl>
+              <dl className="tutor-application-detail-list student-application-detail-facts">
                 <div>
                   <dt>Môn học</dt>
                   <dd>{request.subjectName || 'Chưa xác định'}</dd>
@@ -197,6 +278,12 @@ export function TutorStudyingRequestPage() {
                   <dt>Lịch học mong muốn</dt>
                   <dd>{tutorScheduleLabel(request.preferredSchedule)}</dd>
                 </div>
+                <div>
+                  <dt>Khu vực</dt>
+                  <dd>{[request.districtName, request.provinceName].filter(Boolean).join(', ') || 'Chưa cung cấp'}</dd>
+                </div>
+              </dl>
+              <dl className="tutor-application-detail-list">
                 {request.availabilities.length > 0 && (
                   <div>
                     <dt>Thời gian có thể học</dt>
@@ -209,20 +296,12 @@ export function TutorStudyingRequestPage() {
                     </dd>
                   </div>
                 )}
-                <div>
-                  <dt>Khu vực</dt>
-                  <dd>{[request.districtName, request.provinceName].filter(Boolean).join(', ') || 'Chưa cung cấp'}</dd>
-                </div>
                 {request.learningMode === 'OFFLINE' && (
                   <div>
                     <dt>Địa chỉ chi tiết</dt>
                     <dd>{request.detailAddress || 'Chưa cung cấp'}</dd>
                   </div>
                 )}
-                <div>
-                  <dt>Mô tả</dt>
-                  <dd>{request.description?.trim() || 'Học viên chưa bổ sung mô tả.'}</dd>
-                </div>
                 {request.learningGoals?.trim() && (
                   <div>
                     <dt>Mục tiêu học tập</dt>
@@ -240,12 +319,39 @@ export function TutorStudyingRequestPage() {
                   <dd>{formatDateTime(request.createdAt)}</dd>
                 </div>
               </dl>
+              <div className="student-offer-modal-actions">
+                {myProposal.studentContactShareStatus === 'APPROVED' ? (
+                  myProposal.studentContactUrl ? (
+                    <a
+                      className="student-button student-contact-action"
+                      href={myProposal.studentContactUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Liên hệ Zalo
+                    </a>
+                  ) : (
+                    <span>Chưa có liên kết Zalo</span>
+                  )
+                ) : (
+                  <button
+                    className="student-button student-contact-action"
+                    type="button"
+                    disabled={contactRequestBusy || myProposal.studentContactShareStatus === 'PENDING'}
+                    onClick={() => void requestStudentContact()}
+                  >
+                    {myProposal.studentContactShareStatus === 'PENDING'
+                      ? 'Đang chờ chia sẻ'
+                      : 'Yêu cầu liên hệ học viên'}
+                  </button>
+                )}
+              </div>
             </>
           ) : (
             <>
               <div className="tutor-card-top">
                 <span className="tutor-subject-tag">{request.subjectName || 'Môn học'}</span>
-                <span>{request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'} · Đang mở</span>
+                <span>{request.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'} – Đang mở</span>
               </div>
               <h1 className="tutor-detail-heading">{request.title || `Tìm gia sư môn ${request.subjectName}`}</h1>
               <p className="tutor-detail-subtitle">{request.gradeName}</p>
@@ -356,9 +462,9 @@ export function TutorStudyingRequestPage() {
           )}
         </article>
         <aside
-          className={`tutor-panel tutor-apply-sidebar${!proposalsQuery.isLoading && hideProposalSidebar ? ' tutor-apply-sidebar-empty' : ''}${myProposal && !hideProposalSidebar ? ' tutor-my-application-detail-card' : ''}`}
+          className={`tutor-panel tutor-apply-sidebar${!proposalsLoading && hideProposalSidebar ? ' tutor-apply-sidebar-empty' : ''}${myProposal && !hideProposalSidebar ? ' tutor-my-application-detail-card student-application-detail-card' : ''}`}
         >
-          {proposalsQuery.isLoading ? (
+          {proposalsLoading ? (
             <>
               <div className="tutor-application-panel-heading">
                 <span className="tutor-proposal-application-icon" aria-hidden="true">
@@ -438,7 +544,11 @@ export function TutorStudyingRequestPage() {
                   <dd>{formatDateTime(myProposal.updatedAt)}</dd>
                 </div>
               </dl>
-              <div className="tutor-my-application-detail-actions">
+              <div
+                className={`tutor-my-application-detail-actions${
+                  myProposal.contactShareStatus === 'PENDING' ? ' has-contact-response' : ''
+                }`}
+              >
                 {myProposal.status === 'PENDING' ? (
                   <>
                     <button
@@ -446,7 +556,7 @@ export function TutorStudyingRequestPage() {
                       type="button"
                       onClick={() => openApplication(true)}
                     >
-                      Sửa đề xuất <span>↗</span>
+                      Sửa đề xuất
                     </button>
                     <button
                       className="tutor-button secondary tutor-cancel-proposal-button"
@@ -455,13 +565,6 @@ export function TutorStudyingRequestPage() {
                       onClick={() => void cancelProposal()}
                     >
                       {cancellingProposal ? 'Đang hủy…' : 'Hủy đề xuất'}
-                    </button>
-                    <button
-                      className="tutor-button secondary tutor-navigation-compact"
-                      type="button"
-                      onClick={() => navigate('/tutor/proposals')}
-                    >
-                      Xem tất cả đề xuất →
                     </button>
                   </>
                 ) : myProposal.status === 'CANCELLED' ? (
@@ -472,7 +575,7 @@ export function TutorStudyingRequestPage() {
                   >
                     Gửi lại đề xuất <span>→</span>
                   </button>
-                ) : myProposal.status === 'ACCEPTED' ? (
+                ) : ['ACCEPTED', 'CONNECTED'].includes(myProposal.status) ? (
                   acceptedProposalAction(myProposal, contractIds[myProposal.id], true)
                 ) : (
                   <button
@@ -482,6 +585,26 @@ export function TutorStudyingRequestPage() {
                   >
                     Xem đề xuất của tôi <span>→</span>
                   </button>
+                )}
+                {myProposal.contactShareStatus === 'PENDING' && (
+                  <>
+                    <button
+                      className="tutor-button tutor-contact-reject"
+                      type="button"
+                      disabled={contactResponseBusy}
+                      onClick={() => void respondToContactRequest(false)}
+                    >
+                      Từ chối chia sẻ liên hệ
+                    </button>
+                    <button
+                      className="tutor-button tutor-contact-approve"
+                      type="button"
+                      disabled={contactResponseBusy}
+                      onClick={() => void respondToContactRequest(true)}
+                    >
+                      Chấp nhận chia sẻ liên hệ
+                    </button>
+                  </>
                 )}
               </div>
             </>
@@ -529,7 +652,7 @@ function acceptedProposalAction(
   contractId: string | undefined,
   prominent = false
 ) {
-  if (proposal.status !== 'ACCEPTED') return null;
+  if (!['ACCEPTED', 'CONNECTED'].includes(proposal.status)) return null;
   if (contractId) {
     return (
       <Link
@@ -540,7 +663,9 @@ function acceptedProposalAction(
       </Link>
     );
   }
-  return <span className="tutor-proposal-contract-waiting">Chờ học viên tạo hợp đồng</span>;
+  return proposal.status === 'ACCEPTED' ? (
+    <span className="tutor-proposal-contract-waiting">Chờ học viên tạo hợp đồng</span>
+  ) : null;
 }
 
 function requestStatusLabel(status: string) {

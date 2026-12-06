@@ -1,5 +1,6 @@
 package com.ptutor.backend.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ import com.ptutor.backend.entity.StudentTutorRequest;
 import com.ptutor.backend.entity.TeachingRequest;
 import com.ptutor.backend.entity.Tutor;
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
+import com.ptutor.backend.entity.User;
 import com.ptutor.backend.entity.enums.CatalogStatus;
 import com.ptutor.backend.entity.enums.ContractStatus;
 import com.ptutor.backend.entity.enums.RequestStatus;
@@ -50,6 +53,8 @@ public class StudentTutorRequestService {
     private final GradeRepository gradeRepository;
     private final GradeTeachingRequestRepository gradeTeachingRequestRepository;
     private final ApplicationEventPublisher eventPublisher;
+    /** Null when the service is built without one (unit tests): no willingness snapshots are written. */
+    private final DecisionSnapshotRecorder snapshotRecorder;
     private final ContractRepository contractRepository;
     private final DistrictRepository districtRepository;
 
@@ -63,6 +68,7 @@ public class StudentTutorRequestService {
             GradeRepository gradeRepository,
             GradeTeachingRequestRepository gradeTeachingRequestRepository,
             ApplicationEventPublisher eventPublisher,
+            DecisionSnapshotRecorder snapshotRecorder,
             ContractRepository contractRepository,
             DistrictRepository districtRepository) {
         this.studentTutorRequestRepository = studentTutorRequestRepository;
@@ -73,6 +79,7 @@ public class StudentTutorRequestService {
         this.gradeRepository = gradeRepository;
         this.gradeTeachingRequestRepository = gradeTeachingRequestRepository;
         this.eventPublisher = eventPublisher;
+        this.snapshotRecorder = snapshotRecorder;
         this.contractRepository = contractRepository;
         this.districtRepository = districtRepository;
     }
@@ -86,7 +93,7 @@ public class StudentTutorRequestService {
             GradeRepository gradeRepository,
             GradeTeachingRequestRepository gradeTeachingRequestRepository) {
         this(studentTutorRequestRepository, teachingRequestRepository, tutorRepository, studentTutorRequestMapper,
-                studentRepository, gradeRepository, gradeTeachingRequestRepository, event -> { }, null, null);
+                studentRepository, gradeRepository, gradeTeachingRequestRepository, event -> { }, null, null, null);
     }
 
     public StudentTutorRequestService(
@@ -99,7 +106,22 @@ public class StudentTutorRequestService {
             GradeTeachingRequestRepository gradeTeachingRequestRepository,
             ApplicationEventPublisher eventPublisher) {
         this(studentTutorRequestRepository, teachingRequestRepository, tutorRepository, studentTutorRequestMapper,
-                studentRepository, gradeRepository, gradeTeachingRequestRepository, eventPublisher, null, null);
+                studentRepository, gradeRepository, gradeTeachingRequestRepository, eventPublisher, null, null, null);
+    }
+
+    public StudentTutorRequestService(
+            StudentTutorRequestRepository studentTutorRequestRepository,
+            TeachingRequestRepository teachingRequestRepository,
+            TutorRepository tutorRepository,
+            StudentTutorRequestMapper studentTutorRequestMapper,
+            StudentRepository studentRepository,
+            GradeRepository gradeRepository,
+            GradeTeachingRequestRepository gradeTeachingRequestRepository,
+            ApplicationEventPublisher eventPublisher,
+            DecisionSnapshotRecorder snapshotRecorder) {
+        this(studentTutorRequestRepository, teachingRequestRepository, tutorRepository, studentTutorRequestMapper,
+                studentRepository, gradeRepository, gradeTeachingRequestRepository, eventPublisher,
+                snapshotRecorder, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -114,6 +136,145 @@ public class StudentTutorRequestService {
                 : studentTutorRequestRepository
                         .findAllByTeachingRequest_IdAndStatusOrderByCreatedAtDesc(teachingRequestId, status);
         return requests.stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public StudentTutorRequestResponse requestContact(UUID userId, UUID teachingRequestId, UUID requestId) {
+        Tutor tutor = findTutorByUserId(userId);
+        ensureTeachingRequestBelongsToTutor(teachingRequestId, tutor.getId());
+        StudentTutorRequest application = studentTutorRequestRepository.findLockedById(requestId)
+                .filter(item -> item.getTeachingRequest().getId().equals(teachingRequestId))
+                .orElseThrow(() -> contactApplicationNotFound());
+        if (application.getContactShareStatus() == ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "STUDENT_CONTACT_SHARE_PENDING",
+                    "A contact request is already waiting for the student's response");
+        }
+        if (application.getContactShareStatus() == ContactShareStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "STUDENT_CONTACT_SHARE_APPROVED",
+                    "The student has already shared contact information");
+        }
+
+        application.setContactShareStatus(ContactShareStatus.PENDING);
+        application.setContactShareRequestedAt(LocalDateTime.now());
+        application.setContactShareRespondedAt(null);
+        studentTutorRequestRepository.saveAndFlush(application);
+        eventPublisher.publishEvent(NotificationDomainEvent.deduplicated(
+                application.getStudent().getUser().getId(),
+                NotificationEventType.CONTACT_SHARE_REQUESTED,
+                NotificationReferenceType.STUDENT_TUTOR_REQUEST,
+                application.getId(),
+                contactNotificationData(tutor.getUser(), "Gia sư", application),
+                "student-contact-request:" + application.getId() + ":" + application.getContactShareRequestedAt()));
+        return toResponse(application);
+    }
+
+    @Transactional
+    public StudentTutorRequestMineResponse respondToContactRequest(UUID userId, UUID requestId, boolean approve) {
+        Student student = findStudentByUserId(userId);
+        StudentTutorRequest application = studentTutorRequestRepository.findLockedById(requestId)
+                .filter(item -> item.getStudent().getId().equals(student.getId()))
+                .orElseThrow(() -> contactApplicationNotFound());
+        if (application.getContactShareStatus() != ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_REQUEST_NOT_PENDING",
+                    "This contact request is no longer waiting for a response");
+        }
+        if (approve && StudentTutorRequestMapper.zaloUrl(student.getUser().getPhone()) == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "STUDENT_CONTACT_PHONE_REQUIRED",
+                    "A phone number is required before contact information can be shared");
+        }
+
+        application.setContactShareStatus(approve ? ContactShareStatus.APPROVED : ContactShareStatus.REJECTED);
+        application.setContactShareRespondedAt(LocalDateTime.now());
+        studentTutorRequestRepository.saveAndFlush(application);
+
+        TeachingRequest teachingRequest = application.getTeachingRequest();
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                teachingRequest.getTutor().getUser().getId(),
+                approve ? NotificationEventType.CONTACT_SHARE_APPROVED : NotificationEventType.CONTACT_SHARE_REJECTED,
+                NotificationReferenceType.STUDENT_TUTOR_REQUEST,
+                teachingRequest.getId() + ":" + application.getId(),
+                contactNotificationData(student.getUser(), "Học viên", application),
+                "student-contact-response:" + application.getId() + ":" + application.getContactShareRequestedAt()));
+        return studentTutorRequestMapper.toMineResponse(application);
+    }
+
+    @Transactional
+    public StudentTutorRequestMineResponse requestTutorContact(UUID userId, UUID requestId) {
+        Student student = findStudentByUserId(userId);
+        StudentTutorRequest application = studentTutorRequestRepository.findLockedById(requestId)
+                .filter(item -> item.getStudent().getId().equals(student.getId()))
+                .orElseThrow(this::contactApplicationNotFound);
+        if (application.getTutorContactShareStatus() == ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_REQUEST_PENDING",
+                    "A contact request is already waiting for the tutor's response");
+        }
+        if (application.getTutorContactShareStatus() == ContactShareStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_ALREADY_APPROVED",
+                    "The tutor has already shared contact information");
+        }
+        application.setTutorContactShareStatus(ContactShareStatus.PENDING);
+        application.setTutorContactShareRequestedAt(LocalDateTime.now());
+        studentTutorRequestRepository.saveAndFlush(application);
+        TeachingRequest teachingRequest = application.getTeachingRequest();
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                teachingRequest.getTutor().getUser().getId(),
+                NotificationEventType.CONTACT_SHARE_REQUESTED,
+                NotificationReferenceType.STUDENT_TUTOR_REQUEST,
+                teachingRequest.getId() + ":" + application.getId(),
+                studentInitiatedContactData(student.getUser(), "Học viên", application),
+                "application-tutor-contact-request:" + application.getId() + ":" + application.getTutorContactShareRequestedAt()));
+        return studentTutorRequestMapper.toMineResponse(application);
+    }
+
+    @Transactional
+    public StudentTutorRequestResponse respondToTutorContact(
+            UUID userId, UUID teachingRequestId, UUID requestId, boolean approve) {
+        Tutor tutor = findTutorByUserId(userId);
+        ensureTeachingRequestBelongsToTutor(teachingRequestId, tutor.getId());
+        StudentTutorRequest application = studentTutorRequestRepository.findLockedById(requestId)
+                .filter(item -> item.getTeachingRequest().getId().equals(teachingRequestId))
+                .orElseThrow(this::contactApplicationNotFound);
+        if (application.getTutorContactShareStatus() != ContactShareStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_SHARE_REQUEST_NOT_PENDING",
+                    "This contact request is no longer waiting for a response");
+        }
+        if (approve && StudentTutorRequestMapper.zaloUrl(tutor.getUser().getPhone()) == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "TUTOR_PHONE_REQUIRED",
+                    "A phone number is required before contact information can be shared");
+        }
+        application.setTutorContactShareStatus(approve ? ContactShareStatus.APPROVED : ContactShareStatus.REJECTED);
+        studentTutorRequestRepository.saveAndFlush(application);
+        eventPublisher.publishEvent(NotificationDomainEvent.deduplicated(
+                application.getStudent().getUser().getId(),
+                approve ? NotificationEventType.CONTACT_SHARE_APPROVED : NotificationEventType.CONTACT_SHARE_REJECTED,
+                NotificationReferenceType.STUDENT_TUTOR_REQUEST,
+                application.getId(),
+                studentInitiatedContactData(tutor.getUser(), "Gia sư", application),
+                "application-tutor-contact-response:" + application.getId() + ":" + application.getTutorContactShareRequestedAt()));
+        return toResponse(application);
+    }
+
+    private java.util.Map<String, String> studentInitiatedContactData(
+            User actor, String fallback, StudentTutorRequest application) {
+        var data = new java.util.HashMap<>(contactNotificationData(actor, fallback, application));
+        data.put("studentInitiated", "true");
+        return data;
+    }
+
+    private java.util.Map<String, String> contactNotificationData(
+            User actor, String fallback, StudentTutorRequest application) {
+        String name = java.util.stream.Stream.of(actor.getFirstName(), actor.getLastName())
+                .filter(value -> value != null && !value.isBlank())
+                .map(String::trim)
+                .collect(java.util.stream.Collectors.joining(" "));
+        String title = application.getTeachingRequest().getTitle();
+        return java.util.Map.of(
+                "contactActorName", name.isBlank() ? fallback : name,
+                "requestTitle", title == null || title.isBlank() ? "Yêu cầu dạy" : title);
+    }
+
+    private ApiException contactApplicationNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "STUDENT_TUTOR_REQUEST_NOT_FOUND", "Student application not found");
     }
 
     private StudentTutorRequestResponse toResponse(StudentTutorRequest request) {
@@ -179,6 +340,7 @@ public class StudentTutorRequestService {
                 throw invalidTransition("Only OPEN teaching requests can accept student applications");
             }
             request.setStatus(ApplicationStatus.ACCEPTED);
+            request.setRespondedAt(LocalDateTime.now());
             StudentTutorRequest savedRequest = studentTutorRequestRepository.saveAndFlush(request);
             long acceptedCount = studentTutorRequestRepository
                     .countByTeachingRequest_IdAndStatus(teachingRequestId, ApplicationStatus.ACCEPTED);
@@ -206,6 +368,7 @@ public class StudentTutorRequestService {
             return toResponse(savedRequest);
         } else {
             request.setStatus(ApplicationStatus.REJECTED);
+            request.setRespondedAt(LocalDateTime.now());
         }
 
         StudentTutorRequest savedRequest = studentTutorRequestRepository.saveAndFlush(request);
@@ -266,6 +429,10 @@ public class StudentTutorRequestService {
                     "A pending student tutor request already exists");
         }
 
+        // What the tutor's willingness was made of before this application (design 12, 12.6).
+        DecisionSnapshotRecorder.Prepared snapshots = snapshotRecorder == null ? null
+                : snapshotRecorder.prepareStudentApplication(
+                        student, teachingRequest, grade, source.proposedPrice(), source.learningMode());
         var preferredLocation = resolvePreferredLocation(source);
         StudentTutorRequest request = StudentTutorRequest.builder()
                 .student(student)
@@ -283,6 +450,9 @@ public class StudentTutorRequestService {
                 .build();
 
         StudentTutorRequest saved = studentTutorRequestRepository.saveAndFlush(request);
+        if (snapshotRecorder != null) {
+            snapshotRecorder.record(snapshots, saved.getId());
+        }
         if (teachingRequest.getTutor() != null && teachingRequest.getTutor().getUser() != null) {
             eventPublisher.publishEvent(NotificationDomainEvent.of(
                     teachingRequest.getTutor().getUser().getId(),

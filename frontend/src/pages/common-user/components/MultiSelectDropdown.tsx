@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import './MultiSelectDropdown.css';
 
 export interface MultiSelectOption {
   value: string;
@@ -13,6 +14,7 @@ interface Props {
   onChange: (values: string[]) => void;
   disabled?: boolean;
   className?: string;
+  showSelectionCount?: boolean;
 }
 
 export function MultiSelectDropdown({
@@ -22,7 +24,8 @@ export function MultiSelectDropdown({
   values,
   onChange,
   disabled = false,
-  className = ''
+  className = '',
+  showSelectionCount = true
 }: Props) {
   const labelId = useId();
   const dropdownRef = useRef<HTMLDetailsElement | null>(null);
@@ -30,7 +33,7 @@ export function MultiSelectDropdown({
   const summary =
     selectedLabels.length === 0
       ? placeholder
-      : selectedLabels.length <= 2
+      : !showSelectionCount || selectedLabels.length <= 2
         ? selectedLabels.join(', ')
         : `${selectedLabels.slice(0, 2).join(', ')} và ${selectedLabels.length - 2} mục khác`;
 
@@ -63,7 +66,9 @@ export function MultiSelectDropdown({
           }}
         >
           <span className="multi-select-summary-text">{summary}</span>
-          {values.length > 0 && <span className="multi-select-count">{values.length} đã chọn</span>}
+          {showSelectionCount && values.length > 0 && (
+            <span className="multi-select-count">{values.length} đã chọn</span>
+          )}
         </summary>
         <div className="multi-select-options" role="group" aria-label={label}>
           {options.length ? (

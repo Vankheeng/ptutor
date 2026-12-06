@@ -7,6 +7,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.ptutor.backend.entity.enums.RefundRequestStatus;
+import com.ptutor.backend.entity.enums.LessonOutcome;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,6 +49,30 @@ public class RefundRequest extends BaseEntity {
     @JoinColumn(name = "student_id", nullable = false)
     @NonFinal
     private Student student;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "lesson_id", nullable = false)
+    @NonFinal
+    private Lesson lesson;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "claimed_outcome", nullable = false, length = 20)
+    @NonFinal
+    private LessonOutcome claimedOutcome;
+
+    @Column(name = "missed_minutes")
+    @NonFinal
+    private Integer missedMinutes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tutor_position", length = 20)
+    @NonFinal
+    private LessonOutcome tutorPosition;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "decision", length = 20)
+    @NonFinal
+    private LessonOutcome decision;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "employee_id")

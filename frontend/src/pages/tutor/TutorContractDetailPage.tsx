@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
 import { useAuth } from '../../auth/useAuth';
 import { useResource } from '../../hooks/useResource';
@@ -17,7 +17,6 @@ import {
 import {
   createTutorLesson,
   getTutorContractLessons,
-  requestTutorContractStop,
   setTutorLessonStatus,
   updateTutorLesson,
   type TutorLesson
@@ -28,6 +27,7 @@ import { ApiError } from '../../services/httpClient';
 import { StudentContractRenewalForm } from '../../components/student/StudentContractRenewalForm';
 import { formatLessonPrice } from '../../utils/contractPricing';
 import { PendingContractSignView } from '../common-user/components/PendingContractSignView';
+import { formatVietnamLocalDateTime, formatVietnamUtcDateTime } from '../../utils/dateTime';
 
 function lessonErrorMessage(caught: unknown, fallback: string) {
   if (caught instanceof ApiError && caught.code === 'LESSON_SCHEDULE_CONFLICT') {
@@ -43,7 +43,11 @@ import { TutorLessonCancellationDialog } from '../../components/tutor/TutorLesso
 export function TutorContractDetailPage() {
   const { contractId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const [showContractDetailAfterCreate] = useState(() =>
+    Boolean((location.state as { showContractDetail?: boolean } | null)?.showContractDetail)
+  );
   const [revision, setRevision] = useState(0);
   const [lessonPage, setLessonPage] = useState(0);
   const [lessonsPerPage, setLessonsPerPage] = useState(5);
@@ -51,7 +55,7 @@ export function TutorContractDetailPage() {
   const [busy, setBusy] = useState(false);
   const [editingLesson, setEditingLesson] = useState<TutorLesson | null>(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '');
   const [cancellationLesson, setCancellationLesson] = useState<TutorLesson | null>(null);
   const query = useResource(
     useCallback(
@@ -192,16 +196,21 @@ export function TutorContractDetailPage() {
   };
 
   const requestStop = async () => {
-    if (!window.confirm('Bạn có chắc muốn gửi yêu cầu dừng hợp đồng đến học viên không?')) return;
+    if (
+      !window.confirm(
+        'Bạn có chắc muốn dừng hợp đồng ngay không? Học phí các buổi chưa học sẽ được hoàn lại cho học viên.'
+      )
+    )
+      return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await requestTutorContractStop(contract.id);
-      setNotice('Đã gửi yêu cầu dừng hợp đồng đến học viên.');
+      await cancelContract(contract.id);
+      setNotice('Đã dừng hợp đồng và hoàn lại học phí các buổi chưa học cho học viên.');
       refreshLessons();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Không thể gửi yêu cầu dừng hợp đồng.');
+      setError(caught instanceof Error ? caught.message : 'Không thể dừng hợp đồng.');
     } finally {
       setBusy(false);
     }
@@ -288,7 +297,12 @@ export function TutorContractDetailPage() {
       />
     );
   }
-  if (contract.status === 'PENDING' && user?.userId && contract.createdByUserId === user.userId) {
+  if (
+    contract.status === 'PENDING' &&
+    user?.userId &&
+    contract.createdByUserId === user.userId &&
+    !showContractDetailAfterCreate
+  ) {
     return (
       <PendingContractSignView
         mode="edit"
@@ -482,7 +496,17 @@ export function TutorContractDetailPage() {
             <div className="tutor-contract-lesson-list">
               <div className="tutor-contract-lesson-list-header">
                 <span>Buổi học</span>
-                <span>Được thanh toán lúc</span>
+                <span>
+                  Học viên
+                  <br />
+                  thanh toán lúc
+                </span>
+                <span>
+                  Gia sư
+                  <br />
+                  nhận tiền lúc
+                </span>
+                <span>Hoàn tiền lúc</span>
                 <span>Trạng thái</span>
                 <span>Thao tác</span>
               </div>
@@ -492,13 +516,26 @@ export function TutorContractDetailPage() {
                   key={lesson.id}
                   onEdit={() => setEditingLesson(lesson)}
                   onCancel={() => {
-                    if (!lesson.paidAt) {
+                    if (!lesson.tuitionPaid) {
                       void cancelLesson(lesson);
                       return;
                     }
                     setCancellationLesson(lesson);
                   }}
                   onMarkTaught={() => void markLessonTaught(lesson)}
+                  onViewComplaint={
+                    lesson.complaint
+                      ? () => {
+                          const complaint = lesson.complaint;
+                          if (!complaint) return;
+                          navigate(
+                            complaint.complainantUserId === contract.studentId
+                              ? `/tutor/complaints/received/${complaint.id}`
+                              : `/tutor/complaints/${complaint.id}`
+                          );
+                        }
+                      : undefined
+                  }
                   editable={contract.status === 'ACTIVE'}
                 />
               ))}
@@ -531,11 +568,11 @@ export function TutorContractDetailPage() {
       {contract.status === 'ACTIVE' && (
         <section className="tutor-panel tutor-contract-stop-request">
           <div>
-            <h2>Yêu cầu dừng hợp đồng</h2>
-            <p>Gửi yêu cầu để học viên xem xét và xác nhận dừng hợp đồng này.</p>
+            <h2>Dừng hợp đồng</h2>
+            <p>Bạn có thể dừng hợp đồng ngay. Học phí các buổi chưa học sẽ được hoàn lại cho học viên.</p>
           </div>
           <button className="tutor-button danger" type="button" disabled={busy} onClick={() => void requestStop()}>
-            {busy ? 'Đang gửi...' : 'Yêu cầu dừng hợp đồng'}
+            {busy ? 'Đang xử lý...' : 'Dừng hợp đồng'}
           </button>
         </section>
       )}
@@ -700,15 +737,17 @@ function LessonRow({
   onEdit,
   onCancel,
   onMarkTaught,
+  onViewComplaint,
   editable
 }: {
   lesson: TutorLesson;
   onEdit: () => void;
   onCancel: () => void;
   onMarkTaught: () => void;
+  onViewComplaint?: () => void;
   editable: boolean;
 }) {
-  const waitingForPayment = lesson.status === 'SCHEDULED' && !lesson.paidAt;
+  const waitingForPayment = lesson.status === 'SCHEDULED' && !lesson.tuitionPaid;
   return (
     <div className="tutor-contract-lesson-row">
       <div className="tutor-lesson-row-main">
@@ -718,7 +757,17 @@ function LessonRow({
         <small>{lesson.title}</small>
       </div>
       <div className={`tutor-lesson-row-paid${lesson.paidAt ? '' : ' unpaid'}`}>
-        {lesson.paidAt ? formatDateTime(lesson.paidAt) : 'Chưa thanh toán'}
+        {lesson.paidAt ? formatVietnamUtcDateTime(lesson.paidAt) : 'Chưa thanh toán'}
+      </div>
+      <div className={`tutor-lesson-row-paid${lesson.tutorPaidAt ? '' : ' unpaid'}`}>
+        {lesson.tutorPaidAt ? formatVietnamLocalDateTime(lesson.tutorPaidAt) : 'Chưa thanh toán'}
+      </div>
+      <div className="tutor-lesson-row-paid">
+        {lesson.refundedAt
+          ? formatVietnamLocalDateTime(lesson.refundedAt)
+          : lesson.refund?.refundedAt
+            ? formatVietnamUtcDateTime(lesson.refund.refundedAt)
+            : '—'}
       </div>
       <div className="tutor-lesson-row-status">
         <span
@@ -728,9 +777,14 @@ function LessonRow({
         </span>
       </div>
       <div className="tutor-lesson-row-actions">
+        {onViewComplaint && (
+          <button className="tutor-button secondary small" type="button" onClick={onViewComplaint}>
+            Xem khiếu nại
+          </button>
+        )}
         {editable && lesson.status === 'SCHEDULED' && (
           <>
-            {lesson.paidAt && (
+            {lesson.tuitionPaid && (
               <button className="tutor-button small" type="button" onClick={onMarkTaught}>
                 Đánh dấu đã dạy
               </button>
@@ -776,9 +830,6 @@ function lessonStatus(value: TutorLesson['status']) {
 }
 function formatDate(value: string | null) {
   return value ? new Intl.DateTimeFormat('vi-VN').format(new Date(`${value}T00:00:00`)) : 'Chưa lên lịch';
-}
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 }
 function formatSchedules(schedules: Contract['schedules']) {
   return schedules

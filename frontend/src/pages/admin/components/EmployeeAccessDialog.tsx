@@ -49,7 +49,7 @@ export function EmployeeAccessDialog({ action, employee, onClose, onDone }: Prop
   return (
     <AdminModal
       title={deactivating ? 'Vô hiệu hóa nhân viên?' : 'Kích hoạt lại nhân viên?'}
-      subtitle={`${employeeName(employee)} · ${jobFunctionMeta[employee.jobFunction].label}`}
+      subtitle={`${employeeName(employee)} – ${jobFunctionMeta[employee.jobFunction].label}`}
       size={transferring ? 'md' : 'sm'}
       onClose={onClose}
       footer={

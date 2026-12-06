@@ -22,6 +22,7 @@ import { flowLabels } from './transactionFlow';
 import { transactionPurposeLabels } from './transactionFormat';
 
 const sources = Object.entries(transactionSourceLabels) as [TransactionSource, string][];
+const flowFilters: TransactionFlow[] = ['IN', 'OUT', 'NONE'];
 
 export function AdminTransactionsPage() {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ export function AdminTransactionsPage() {
   const filters: AdminTransactionFilters = {
     page: Math.max(0, Number(params.get('page')) || 0),
     source: sources.find(([value]) => value === sourceParam)?.[0],
-    flow: Object.keys(flowLabels).find((value) => value === flowParam) as TransactionFlow | undefined,
+    flow: flowFilters.find((value) => value === flowParam),
     type: params.get('type') || undefined,
     method: params.get('method') || undefined,
     status: params.get('status') || undefined,
@@ -88,10 +89,6 @@ export function AdminTransactionsPage() {
             <span>Chênh lệch</span>
             <strong>{formatCurrency(summary.net)}</strong>
           </div>
-          <div className="admin-stat admin-stat-neutral">
-            <span>Giao dịch nội bộ</span>
-            <strong>{summary.internalCount}</strong>
-          </div>
         </section>
       ) : (
         <AdminState loading={summaryLoading} error={summaryError} />
@@ -119,11 +116,7 @@ export function AdminTransactionsPage() {
               Dòng tiền
               <select value={filters.flow ?? ''} onChange={(event) => update('flow', event.target.value)}>
                 <option value="">Tất cả</option>
-                {Object.entries(flowLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
+                {flowFilters.map((value) => <option key={value} value={value}>{flowLabels[value]}</option>)}
               </select>
             </label>
             <label>
@@ -212,15 +205,18 @@ export function AdminTransactionsPage() {
               <tbody>
                 {data.content.map(({ userName, userEmail, purpose, flow, transaction }) => {
                   const detailPath = `/admin/transactions/${transaction.source}/${transaction.id}`;
-                  const transactionMeta = [
-                    transactionSourceLabels[transaction.source],
-                    transaction.source === 'PAYMENT'
-                      ? (transactionMethodLabels[transaction.method] ?? transaction.method)
-                      : null,
-                    `#${transaction.id.slice(-8)}`
-                  ]
-                    .filter(Boolean)
-                    .join(' ');
+                  const category = flow === 'INTERNAL'
+                    ? transaction.source === 'PAYMENT'
+                      ? 'Thanh toán bằng ví'
+                      : transactionTypeLabels[transaction.type] ?? transactionPurposeLabels[purpose] ?? 'Giao dịch ví'
+                    : flowLabels[flow];
+                  const transactionMeta = transaction.source === 'PAYMENT'
+                    ? transaction.method === 'WALLET'
+                      ? 'Giao dịch ví'
+                      : transaction.method === 'VNPAY'
+                        ? 'Thanh toán VNPay'
+                        : 'Thanh toán'
+                    : transactionSourceLabels[transaction.source];
                   return (
                     <tr
                       key={`${transaction.source}-${transaction.id}`}
@@ -240,20 +236,15 @@ export function AdminTransactionsPage() {
                       <td>
                         <div className="admin-stack">
                           <strong>{transactionPurposeLabels[purpose] ?? purpose}</strong>
-                          <span title={transaction.id}>{transactionMeta}</span>
+                          <span>{transactionMeta}</span>
                         </div>
                       </td>
                       <td>
                         <div className="admin-stack">
                           <strong>{userName || userEmail}</strong>
-                          <span>{userEmail}</span>
                         </div>
                       </td>
-                      <td>
-                        <span className={`admin-transaction-flow admin-transaction-flow-${flow.toLowerCase()}`}>
-                          {flowLabels[flow]}
-                        </span>
-                      </td>
+                      <td className={`admin-transaction-category admin-transaction-category-${flow.toLowerCase()}`}>{category}</td>
                       <td className="admin-nowrap admin-strong">{formatCurrency(transaction.amount)}</td>
                       <td>
                         <StatusBadge meta={transactionStatus(transaction.status)} />

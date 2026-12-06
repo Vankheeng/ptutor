@@ -15,9 +15,20 @@ interface Props {
   actionLabel: string;
   applyInPlace?: boolean;
   proposal?: TutorTeachingProposal;
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
+  favoritePending?: boolean;
 }
 
-export function TutorStudyingRequestCard({ request, actionLabel, applyInPlace = false, proposal }: Props) {
+export function TutorStudyingRequestCard({
+  request,
+  actionLabel,
+  applyInPlace = false,
+  proposal,
+  favorite = false,
+  onToggleFavorite,
+  favoritePending
+}: Props) {
   const navigate = useNavigate();
   const detailPath = `/tutor/studying-requests/${request.id}`;
   const [showApply, setShowApply] = useState(false);
@@ -92,16 +103,37 @@ export function TutorStudyingRequestCard({ request, actionLabel, applyInPlace = 
     >
       <div className="tutor-card-top">
         <span className="tutor-subject-tag">{request.subjectName || 'Môn học'}</span>
-        <span>{request.createdAt ? new Date(request.createdAt).toLocaleDateString('vi-VN') : ''}</span>
+        <span className="tutor-card-top-actions">
+          {request.createdAt ? new Date(request.createdAt).toLocaleDateString('vi-VN') : ''}
+          {onToggleFavorite && (
+            <button
+              className={favorite ? 'tutor-favorite-heart is-favorite' : 'tutor-favorite-heart'}
+              type="button"
+              aria-label={`${favorite ? 'Bỏ quan tâm' : 'Quan tâm'} yêu cầu học viên`}
+              aria-pressed={favorite}
+              title={favorite ? 'Bỏ quan tâm' : 'Quan tâm'}
+              disabled={favoritePending}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleFavorite();
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />
+              </svg>
+            </button>
+          )}
+        </span>
       </div>
       <h3>{request.title || `Tìm gia sư môn ${request.subjectName ?? ''}`}</h3>
       <p className="tutor-request-meta">
         <ProfileNameLink role="student" profileId={request.studentId}>
           {[request.studentFirstName, request.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
         </ProfileNameLink>
-        {' · '}
+        {' – '}
         {gradeLabel}
-        {request.learningMode === 'OFFLINE' && request.districtName ? ` · ${request.districtName}` : ''}
+        {request.learningMode === 'OFFLINE' && request.districtName ? ` – ${request.districtName}` : ''}
       </p>
       <p className="tutor-request-description">
         {request.description || request.learningGoals || 'Học viên chưa bổ sung mô tả.'}

@@ -68,14 +68,16 @@ export function ContractCreatePage({ role = 'student' }: { role?: CreateRole }) 
     try {
       if (role === 'student') {
         const created = await createStudentContract(requestId, counterpartId, terms);
-        navigate(`/student/contracts/${created.id}`, { state: { notice: 'Đã tạo hợp đồng và gửi cho gia sư.' } });
+        navigate(`/student/contracts/${created.id}`, {
+          state: { notice: 'Đã tạo hợp đồng và gửi cho gia sư.', showContractDetail: true }
+        });
       } else {
         const created = await createTeachingRequestContract(requestId, counterpartId, {
           ...terms,
           gradeId: (offer as StudentTeachingApplication).gradeId
         });
         navigate(`/tutor/sections/contracts/${(created as { id: string }).id}`, {
-          state: { notice: 'Đã tạo hợp đồng và gửi cho học viên ký.' }
+          state: { notice: 'Đã tạo hợp đồng và gửi cho học viên ký.', showContractDetail: true }
         });
       }
     } catch (caught) {
@@ -232,6 +234,7 @@ export function ContractCreatePage({ role = 'student' }: { role?: CreateRole }) 
           </div>
           <ContractTermsForm
             editableScheduleList
+            scheduleWarningToastMessage="Lịch học đang bị trùng với lịch khác"
             requirePositivePrice={role === 'student'}
             validateScheduleOverlap={role === 'student'}
             loading={saving}
@@ -290,7 +293,7 @@ function contractCreationError(error: unknown) {
       return 'Yêu cầu đã thay đổi trạng thái, không thể tạo hợp đồng.';
     }
     if (error.code === 'LESSON_SCHEDULE_CONFLICT') {
-      return `${error.message} Bạn có thể điều chỉnh lại các khung giờ trước khi tạo hợp đồng.`;
+      return 'Lịch học đang bị trùng với lịch khác';
     }
     if (error.code === 'OVERLAPPING_CONTRACT_SCHEDULE') {
       return 'Các khung giờ trong cùng một ngày không được trùng hoặc chồng lên nhau.';

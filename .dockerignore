@@ -1,0 +1,27 @@
+# Build context gốc repo chỉ dùng cho assistant-service (cần knowledge-base/, tool-catalog/).
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+backend
+frontend
+docs
+assistant-service/models
+assistant-service/eval/reports
+assistant-service/eval/.cache
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+.git
+tmp
+worktrees
+report
+ai-service
+scripts
+deploy

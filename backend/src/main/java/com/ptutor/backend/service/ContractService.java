@@ -64,6 +64,9 @@ public class ContractService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ContractLessonProvisioningService lessonProvisioningService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private LessonService lessonService;
+
     private final ContractRepository contractRepository;
     private final CancelContractRequestRepository cancelContractRequestRepository;
     private final StudentRepository studentRepository;
@@ -202,7 +205,7 @@ public class ContractService {
         ensureAccepted(tutorRequest.getStatus(), "Tutor student request");
         Tutor tutor = requirePresent(tutorRequest.getTutor(), "CONTRACT_TUTOR_REQUIRED", "Tutor is required");
         Contract draft = scheduleDraft(student, tutor, terms);
-        return checkScheduleDraft(draft, false, true);
+        return checkScheduleDraft(draft, false, false);
     }
 
     @Transactional(readOnly = true)
@@ -373,7 +376,7 @@ public class ContractService {
                     && contract.getTutor().getUser() != null
                     && contract.getTutor().getUser().getId().equals(userId);
             List<String> conflicts = lessonProvisioningService.findScheduleConflictMessages(
-                    contract, creatorIsTutor, isCreatedByStudent(contract));
+                    contract, creatorIsTutor, false);
             if (!conflicts.isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "LESSON_SCHEDULE_CONFLICT", String.join("\n", conflicts));
             }
@@ -422,7 +425,7 @@ public class ContractService {
         boolean creatorIsTutor = current.getTutor() != null
                 && current.getTutor().getUser() != null
                 && current.getTutor().getUser().getId().equals(userId);
-        return checkScheduleDraft(draft, creatorIsTutor, studentCreated);
+        return checkScheduleDraft(draft, creatorIsTutor, false);
     }
 
     @Transactional
@@ -453,6 +456,17 @@ public class ContractService {
     @Transactional
     public ContractResponse cancel(UUID userId, UUID contractId) {
         Contract contract = findContractForParticipant(contractId, userId);
+        if (contract.getStatus() == ContractStatus.ACTIVE) {
+            if (lessonService != null) lessonService.cancelUnstartedLessons(contract);
+            contract.setStatus(ContractStatus.CANCELLED);
+            Contract cancelled = contractRepository.saveAndFlush(contract);
+            eventPublisher.publishEvent(NotificationDomainEvent.of(
+                    otherParticipantUser(cancelled, userId).getId(),
+                    NotificationEventType.CONTRACT_CANCELLED,
+                    NotificationReferenceType.CONTRACT,
+                    cancelled.getId(), java.util.Map.of()));
+            return contractMapper.toResponse(cancelled);
+        }
         ensurePending(contract);
         if (!contract.getCreatedBy().getId().equals(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "CONTRACT_CREATOR_REQUIRED",
@@ -619,9 +633,9 @@ public class ContractService {
             StudyingRequest request = application.getStudyingRequest();
             if (request != null && request.getStatus() != RequestStatus.MATCHED) {
                 request.setStatus(RequestStatus.MATCHED);
-                // The request is already matched once its contract is created.
-                // The entity is attached through the application; flushing the
-                // application keeps this transition in the same transaction.
+                // The request is matched only after the contract has become active.
+                // The entity is attached through the application and is flushed
+                // in the same transaction.
             }
         }
         if (contract.getStudentTutorRequest() != null) {

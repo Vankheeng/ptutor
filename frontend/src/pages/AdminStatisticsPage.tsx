@@ -453,7 +453,6 @@ function StatisticsDashboard({ accessToken }: { accessToken: string }) {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const report = ALL_REPORTS.find((item) => item.id === activeReport) ?? ALL_REPORTS[0];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -572,10 +571,7 @@ function StatisticsDashboard({ accessToken }: { accessToken: string }) {
             ☰
           </button>
           <div>
-            <span>
-              Quản trị <i>/</i> Thống kê
-            </span>
-            <h1>{report.label}</h1>
+            <h1 className="admin-title">Thống kê</h1>
           </div>
           <div className="statistics-top-actions">
             <label className="statistics-report-picker">
@@ -899,7 +895,7 @@ function RevenueTrendChart({ rows, granularity, selectedPeriod, onSelect, metric
 function comparisonChange(current: number, previous: number | null, metricKey = 'total_revenue') {
   if (previous === null) return { label: 'Chưa có dữ liệu kỳ trước', tone: 'neutral' };
   if (previous === 0 && current !== 0) return {
-    label: `${current > 0 ? 'Tăng' : 'Giảm'} ${formatMetricValue(metricKey, Math.abs(current))}`,
+    label: `${current > 0 ? '+' : '-'}${formatMetricValue(metricKey, Math.abs(current))}`,
     tone: current > 0 ? 'positive' : 'negative'
   };
   const change = previous === 0 ? 0 : (current - previous) / Math.abs(previous) * 100;
@@ -959,7 +955,6 @@ function RevenueComparisonPanel({ data }: { data: StatisticsResponse }) {
         return <div className="statistics-monthly-summary-card" key={value.key}>
           <div className="statistics-monthly-summary-title">
             <span>{value.label}</span>
-            <span>{revenuePeriodLabel(current.period, granularity)}</span>
           </div>
           <strong>{formatMetricValue('total_revenue', value.current)}</strong>
           <small className={change.tone}>{value.previous === null
@@ -1033,7 +1028,7 @@ function MetricCard({
           <small>{periodLabel}</small>
         </div>
       </div>
-      <strong title={String(metric.value)}>{formatMetricValue(metricKey, metric.value)}</strong>
+      <strong className={`statistics-value ${change.tone}`} title={String(metric.value)}>{formatMetricValue(metricKey, metric.value)}</strong>
       <div className={`statistics-change ${change.tone}`}>
         <b>{change.label}</b>
         <span>{comparisonLabel}: {formatMetricValue(metricKey, metric.previousValue)}</span>
@@ -1042,9 +1037,20 @@ function MetricCard({
   );
   if (onClick)
     return (
-      <button type="button" className="statistics-metric is-clickable" onClick={onClick}>
+      <article
+        className="statistics-metric is-clickable"
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onClick();
+          }
+        }}
+      >
         {content}
-      </button>
+      </article>
     );
   return <article className="statistics-metric">{content}</article>;
 }
@@ -1063,7 +1069,7 @@ function MetricTable({ metrics }: { metrics: [string, StatisticsMetric][] }) {
         {metrics.map(([key, metric]) => {
           const change = comparisonChange(metric.value, metric.previousValue, key);
           return (
-            <div className="statistics-detail-row" key={key}>
+            <div className={`statistics-detail-row ${change.tone}`} key={key}>
               <span>{METRIC_LABELS[key] ?? humanize(key)}</span>
               <strong>{formatMetricValue(key, metric.value)}</strong>
               <small className={change.tone}>{change.label}</small>
@@ -1163,7 +1169,7 @@ function TrendPanel({ series, report, data }: {
         <strong>{revenuePeriodLabel(current.period, granularity)}</strong>
         <span>{previous ? `So với ${revenuePeriodLabel(previous.period, granularity).toLowerCase()}` : 'Chưa có dữ liệu kỳ trước trong khoảng lọc'}</span>
       </div>
-      <div className="statistics-monthly-summary">
+      <div className={`statistics-monthly-summary${timelines.length > 4 ? ' is-many' : ''}`}>
         {timelines.map(({ key, rows: timeline }) => {
           const value = timeline[currentIndex].total;
           const previousValue = currentIndex > 0 ? timeline[currentIndex - 1].total : null;
@@ -1171,9 +1177,8 @@ function TrendPanel({ series, report, data }: {
           return <div className="statistics-monthly-summary-card" key={key}>
             <div className="statistics-monthly-summary-title">
               <span>{chartDescription(report, key).title}</span>
-              <span>{revenuePeriodLabel(current.period, granularity)}</span>
             </div>
-            <strong>{formatMetricValue(key, value)}</strong>
+            <strong className={change.tone}>{formatMetricValue(key, value)}</strong>
             <small className={change.tone}>{change.label}{previousValue !== null && <> so với {period} trước: {formatMetricValue(key, previousValue)}</>}</small>
           </div>;
         })}

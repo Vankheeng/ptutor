@@ -28,12 +28,17 @@ import { StudentContractRenewalForm } from '../../components/student/StudentCont
 import { StudentContractStatusBadge } from '../../components/student/StudentContractStatusBadge';
 import { StudentPaymentInstallments } from '../../components/student/StudentPaymentInstallments';
 import { StudentPaymentMethodDialog } from '../../components/student/StudentPaymentMethodDialog';
+import { StudentTutorReviewDialog } from '../../components/student/StudentTutorReviewDialog';
 import { Icon } from '../../components/ui/Icon';
+import { createContractReview } from '../../services/reviewApi';
 
 export function StudentContractDetailPage() {
   const { contractId = '' } = useParams();
   const location = useLocation();
   const { user } = useAuth();
+  const [showContractDetailAfterCreate] = useState(() =>
+    Boolean((location.state as { showContractDetail?: boolean } | null)?.showContractDetail)
+  );
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '');
@@ -43,6 +48,10 @@ export function StudentContractDetailPage() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState('');
   const [paymentError, setPaymentError] = useState('');
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const load = useCallback(async () => {
     const item = await getContract(contractId);
     const installments = item.status === 'ACTIVE' ? await getInstallments(contractId) : [];
@@ -135,6 +144,41 @@ export function StudentContractDetailPage() {
     }
   };
 
+  const openReviewDialog = () => {
+    setReviewError('');
+    setReviewDialogOpen(true);
+  };
+
+  const closeReviewDialog = () => {
+    if (reviewSubmitting) return;
+    setReviewDialogOpen(false);
+    setReviewError('');
+  };
+
+  const submitReview = async (rating: number, comment: string) => {
+    setReviewSubmitting(true);
+    setReviewError('');
+    try {
+      await createContractReview(contractId, {
+        rating,
+        comment: comment.trim() || null
+      });
+      setReviewSubmitted(true);
+      setReviewDialogOpen(false);
+      setNotice('Đã gửi đánh giá gia sư thành công.');
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === 'REVIEW_ALREADY_EXISTS') {
+        setReviewSubmitted(true);
+        setReviewDialogOpen(false);
+        setNotice('Hợp đồng này đã được đánh giá trước đó.');
+      } else {
+        setReviewError(reviewErrorMessage(caught));
+      }
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
   if (!contract) {
     return query.error ? (
       <div className="student-error" role="alert">
@@ -165,7 +209,7 @@ export function StudentContractDetailPage() {
       />
     );
   }
-  if (pendingCreatedByYou) {
+  if (pendingCreatedByYou && !showContractDetailAfterCreate) {
     return (
       <PendingContractSignView
         mode="edit"
@@ -223,8 +267,8 @@ export function StudentContractDetailPage() {
             <span>
               {contract.status === 'PENDING'
                 ? pendingCreatedByYou
-                  ? 'Gia sư · Bên cần ký'
-                  : 'Gia sư · Người tạo hợp đồng'
+                  ? 'Gia sư – Bên cần ký'
+                  : 'Gia sư – Người tạo hợp đồng'
                 : 'Gia sư'}
             </span>
           </div>
@@ -263,10 +307,26 @@ export function StudentContractDetailPage() {
 
       {contract.status !== 'PENDING' && (
         <div className="student-form-actions student-contract-related-actions">
-          <Link className="student-button secondary" to={`/student/complaints/new?contractId=${contract.id}`}>
+          {contract.status === 'COMPLETED' &&
+            (reviewSubmitted ? (
+              <span className="student-contract-review-complete" role="status">
+                <span aria-hidden="true">★</span> Đã đánh giá
+              </span>
+            ) : (
+              <button className="student-button primary" type="button" onClick={openReviewDialog}>
+                <span aria-hidden="true">★</span> Đánh giá gia sư
+              </button>
+            ))}
+          <Link
+            className="student-button student-contract-complaint-action"
+            to={`/student/complaints/new?contractId=${contract.id}`}
+          >
             Khiếu nại hợp đồng
           </Link>
-          <Link className="student-button secondary" to={`/student/contracts/${contract.id}/lessons`}>
+          <Link
+            className="student-button student-contract-lessons-action"
+            to={`/student/contracts/${contract.id}/lessons`}
+          >
             Buổi học và hoàn tiền
           </Link>
         </div>
@@ -280,6 +340,33 @@ export function StudentContractDetailPage() {
       )}
       {contract.status === 'ACTIVE' && (
         <StudentContractRenewalForm contract={contract} loading={busy} onSubmit={proposeRenewal} />
+      )}
+      {contract.status === 'ACTIVE' && (
+        <section className="student-contract-stop-panel">
+          <div>
+            <h2>Dừng hợp đồng</h2>
+            <p>Bạn có thể dừng hợp đồng ngay. Học phí các buổi chưa học sẽ được hoàn lại cho bạn.</p>
+          </div>
+          <button
+            className="student-button danger"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Bạn có chắc muốn dừng hợp đồng ngay không? Học phí các buổi chưa học sẽ được hoàn lại cho bạn.'
+                )
+              ) {
+                void action(
+                  () => cancelContract(contract.id),
+                  'Đã dừng hợp đồng và hoàn lại học phí các buổi chưa học.'
+                );
+              }
+            }}
+          >
+            Dừng hợp đồng
+          </button>
+        </section>
       )}
       {selectedInstallment && (
         <StudentPaymentMethodDialog
@@ -295,8 +382,30 @@ export function StudentContractDetailPage() {
           onPayWallet={() => void payWithWallet()}
         />
       )}
+      {reviewDialogOpen && contract.status === 'COMPLETED' && !reviewSubmitted && (
+        <StudentTutorReviewDialog
+          contract={contract}
+          busy={reviewSubmitting}
+          error={reviewError}
+          onClose={closeReviewDialog}
+          onSubmit={(rating, comment) => void submitReview(rating, comment)}
+        />
+      )}
     </>
   );
+}
+
+function reviewErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    const messages: Record<string, string> = {
+      CONTRACT_NOT_COMPLETED: 'Chỉ có thể đánh giá sau khi hợp đồng đã hoàn tất.',
+      CONTRACT_NOT_FOUND: 'Không tìm thấy hợp đồng cần đánh giá.',
+      VALIDATION_ERROR: 'Thông tin đánh giá chưa hợp lệ. Vui lòng kiểm tra lại.'
+    };
+    return messages[error.code] ?? error.message;
+  }
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return 'Không thể gửi đánh giá. Vui lòng thử lại.';
 }
 
 function studentContractError(error: unknown) {

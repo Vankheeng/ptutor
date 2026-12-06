@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
+import { AssistantWidget } from '../../components/assistant/AssistantWidget';
+import { SupportRequestDialog } from '../../components/assistant/SupportRequestDialog';
 import logo from '../../assets/ptutor-logo.svg';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { useNotificationUnreadCount } from '../../hooks/useNotificationUnreadCount';
@@ -12,6 +14,7 @@ type NavigationItem = { section: Section; to: string; label: string; icon: IconN
 const navigation: NavigationItem[] = [
   { section: 'WORKSPACE', to: '/student/dashboard', label: 'Tổng quan', icon: 'home' },
   { section: 'LEARNING', to: '/student/teaching-requests', label: 'Tìm kiếm gia sư', icon: 'search' },
+  { section: 'LEARNING', to: '/student/favorite-teaching-requests', label: 'Tin dạy đã quan tâm', icon: 'heart' },
   { section: 'LEARNING', to: '/student/studying-requests', label: 'Yêu cầu tìm gia sư', icon: 'book' },
   { section: 'LEARNING', to: '/student/applications', label: 'Ứng tuyển của tôi', icon: 'edit' },
   { section: 'LEARNING', to: '/student/tutor-offers', label: 'Đề nghị từ gia sư', icon: 'send' },
@@ -20,6 +23,7 @@ const navigation: NavigationItem[] = [
   { section: 'LEARNING', to: '/student/refund-requests', label: 'Yêu cầu hoàn tiền', icon: 'refund' },
   { section: 'LEARNING', to: '/student/complaints', label: 'Khiếu nại', icon: 'shield' },
   { section: 'ACCOUNT', to: '/student/notifications', label: 'Thông báo', icon: 'bell' },
+  { section: 'ACCOUNT', to: '/student/support-requests', label: 'Yêu cầu hỗ trợ', icon: 'support' },
   { section: 'ACCOUNT', to: '/student/wallet', label: 'Ví tiền & thanh toán', icon: 'wallet' },
   { section: 'ACCOUNT', to: '/student/wallet/transactions', label: 'Lịch sử giao dịch', icon: 'history' },
   { section: 'ACCOUNT', to: '/student/wallet/analytics', label: 'Phân tích thu chi', icon: 'dashboard' },
@@ -117,6 +121,11 @@ export function CommonUserLayout() {
           <Outlet />
         </div>
       </main>
+      <AssistantWidget
+        renderSupportDialog={(draft, close) => (
+          <SupportRequestDialog draft={draft} basePath="/student" onClose={close} />
+        )}
+      />
     </div>
   );
 }

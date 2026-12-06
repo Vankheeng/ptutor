@@ -4,11 +4,12 @@ interface Props {
   value: LearningMode;
   onChange: (value: LearningMode) => void;
   label?: string;
+  className?: string;
 }
 
-export function RequestModeField({ value, onChange, label = 'Hình thức học' }: Props) {
+export function RequestModeField({ value, onChange, label = 'Hình thức học', className }: Props) {
   return (
-    <label>
+    <label className={className}>
       {label}
       <select value={value} onChange={(event) => onChange(event.target.value as LearningMode)}>
         <option value="ONLINE">Trực tuyến</option>

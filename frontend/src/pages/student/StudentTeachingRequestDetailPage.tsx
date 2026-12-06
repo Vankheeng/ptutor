@@ -135,7 +135,12 @@ export function StudentTeachingRequestDetailPage() {
             <span>
               Đăng bởi{' '}
               <strong>
-                <ProfileNameLink role="tutor" profileId={request.tutorId}>
+                <ProfileNameLink
+                  role="tutor"
+                  profileId={request.tutorId}
+                  returnTo={`/student/teaching-requests/${encodeURIComponent(request.id)}`}
+                  returnLabel="Quay lại trang chi tiết yêu cầu của gia sư"
+                >
                   {request.tutorName || 'Gia sư'}
                 </ProfileNameLink>
               </strong>
@@ -185,7 +190,7 @@ export function StudentTeachingRequestDetailPage() {
               <div className="tutor-availability-list">
                 {request.availabilities.map((slot, index) => (
                   <span key={`${slot.dayOfWeek}-${slot.startTime}-${index}`}>
-                    {weekdays[slot.dayOfWeek] || `Thứ ${slot.dayOfWeek}`} · {slot.startTime.slice(0, 5)}–
+                    {weekdays[slot.dayOfWeek] || `Thứ ${slot.dayOfWeek}`} – {slot.startTime.slice(0, 5)}–
                     {slot.endTime.slice(0, 5)}
                   </span>
                 ))}

@@ -1,7 +1,7 @@
 /* Refund screens for students and tutors; colours follow the app's purple palette. */
 .rf-page {
   --rf-ink: #221c36;
-  --rf-muted: #706b7f;
+  --rf-muted: #000;
   --rf-border: #e9e5f1;
   --rf-soft: #f8f5ff;
   --rf-brand: #6736d6;
@@ -686,7 +686,7 @@
 .student-refund-list-tabs button.active {
   border-color: #8127ea;
   background: linear-gradient(135deg, #7724e4, #9810eb);
-  color: #fff;
+  color: #fff !important;
   box-shadow: 0 7px 15px #7a22df2d;
 }
 .student-refund-list-tabs button span {
@@ -982,6 +982,25 @@
   }
 }
 
+/* Status filters stay on one row and scroll horizontally on narrow screens. */
+.student-refund-list-tabs {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.student-refund-list-tabs button {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+.student-refund-list-tabs button.active,
+.student-refund-list-tabs button.active span {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
 /* Student refund request detail. Namespaced to avoid changing Tutor refund screens. */
 .student-refund-detail-page {
   max-width: none;
@@ -1013,10 +1032,16 @@
   gap: 18px;
 }
 .student-refund-detail-header h1 {
+  flex: 1;
+  order: 1;
   color: #32135f;
   font-size: 27px;
 }
+.student-refund-detail-header > .rf-button {
+  order: 2;
+}
 .student-refund-detail-cancel {
+  min-height: 38px;
   min-height: 38px;
   padding: 0 15px;
   display: inline-flex;
@@ -1031,6 +1056,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  order: 3;
 }
 .student-refund-detail-cancel:disabled {
   opacity: 0.55;
@@ -1056,6 +1082,67 @@
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 8px 25px #4d25800b;
+}
+.rf-response-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rf-response-form .rf-actions {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid #ede6f6;
+}
+.rf-confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #ead8b9;
+  border-radius: 12px;
+  background: #fff8eb;
+  color: #70420f;
+}
+.rf-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #21173866;
+}
+.rf-confirm-dialog {
+  width: min(470px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid #eee5fa;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 70px #20103538;
+}
+.rf-confirm-dialog > strong {
+  color: #32284c;
+  font-size: 18px;
+}
+.rf-confirm-dialog p {
+  margin: 0;
+  color: #514a61;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rf-confirm-box p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rf-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .student-refund-detail-card-title {
   display: flex;
@@ -1353,7 +1440,8 @@
 .student-refund-detail-timeline > div.done > span {
   border-color: #8d20ec;
   background: #8d20ec;
-  color: #fff;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
 }
 .student-refund-detail-timeline > div.active > span {
   border-color: #8d20ec;

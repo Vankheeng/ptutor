@@ -160,6 +160,8 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
     return () => controller.abort();
   }, [state.availabilities]);
 
+  const showLocationFields = mode !== 'create' || state.learningMode === 'OFFLINE';
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -189,12 +191,17 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
       await onSubmit(
         {
           ...(selectedSubject && selectedSubject !== 'OTHER' ? { subjectId: selectedSubject } : {}),
+          ...(mode === 'edit' ? { customSubject: selectedSubject === 'OTHER' } : {}),
           gradeId: state.gradeId,
           title: state.title.trim(),
           description: optional(state.description),
           note: optional(state.note),
-          districtId: state.districtId || undefined,
-          detailAddress: optional(state.detailAddress),
+          ...(showLocationFields
+            ? {
+                districtId: state.districtId || undefined,
+                detailAddress: optional(state.detailAddress)
+              }
+            : {}),
           minPrice,
           maxPrice,
           learningMode: state.learningMode,
@@ -246,9 +253,7 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
             customValue={state.note}
             required={mode === 'create'}
             customLabel={mode === 'create' ? 'Môn học tự nhập' : 'Môn học tự nhập / ghi chú'}
-            onValueChange={(value) =>
-              setState((current) => ({ ...current, subjectId: value, note: value === 'OTHER' ? current.note : '' }))
-            }
+            onValueChange={(value) => setState((current) => ({ ...current, subjectId: value, note: '' }))}
             onCustomValueChange={(value) => set('note', value)}
           />
           <label>
@@ -264,46 +269,54 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
               ))}
             </select>
           </label>
-          <RequestModeField value={state.learningMode} onChange={(value) => set('learningMode', value)} />
-          <label>
-            Tỉnh/thành phố
-            <select
-              value={state.provinceId}
-              onChange={(event) =>
-                setState((current) => ({ ...current, provinceId: event.target.value, districtId: '' }))
-              }
-            >
-              <option value=""></option>
-              {provinces.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Quận/huyện
-            <select
-              value={state.districtId}
-              onChange={(event) => set('districtId', event.target.value)}
-              disabled={!state.provinceId}
-            >
-              <option value=""></option>
-              {districts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="student-field-full">
-            Địa chỉ chi tiết
-            <input
-              value={state.detailAddress}
-              onChange={(event) => set('detailAddress', event.target.value)}
-              maxLength={255}
-            />
-          </label>
+          <RequestModeField
+            value={state.learningMode}
+            onChange={(value) => set('learningMode', value)}
+            className={mode === 'create' ? 'student-field-full' : undefined}
+          />
+          {showLocationFields && (
+            <>
+              <label>
+                Tỉnh/thành phố
+                <select
+                  value={state.provinceId}
+                  onChange={(event) =>
+                    setState((current) => ({ ...current, provinceId: event.target.value, districtId: '' }))
+                  }
+                >
+                  <option value=""></option>
+                  {provinces.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Quận/huyện
+                <select
+                  value={state.districtId}
+                  onChange={(event) => set('districtId', event.target.value)}
+                  disabled={!state.provinceId}
+                >
+                  <option value=""></option>
+                  {districts.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="student-field-full">
+                Địa chỉ chi tiết
+                <input
+                  value={state.detailAddress}
+                  onChange={(event) => set('detailAddress', event.target.value)}
+                  maxLength={255}
+                />
+              </label>
+            </>
+          )}
           <label>
             Học phí tối thiểu (VNĐ)
             <input

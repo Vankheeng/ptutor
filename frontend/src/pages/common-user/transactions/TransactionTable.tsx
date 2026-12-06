@@ -1,6 +1,7 @@
 import type { FinancialTransaction } from '../../../services/studentApi';
 import { useNavigate } from 'react-router-dom';
 import { transactionLabels, transactionStatusLabels } from './transactionLabels';
+import { formatVietnamLocalDateTime } from '../../../utils/dateTime';
 
 const money = (value: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
@@ -75,15 +76,7 @@ export function TransactionTable({
                 <td>
                   <span className="transactions-id">TX-{item.id.slice(0, 8).toUpperCase()}</span>
                 </td>
-                <td>
-                  {new Date(item.occurredAt).toLocaleString('vi-VN', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </td>
+                <td>{formatVietnamLocalDateTime(item.occurredAt)}</td>
                 <td>
                   <span className={`transactions-type ${credit ? 'is-credit' : ''}`}>
                     {isTopUp

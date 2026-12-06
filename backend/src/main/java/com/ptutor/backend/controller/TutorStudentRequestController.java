@@ -1,5 +1,6 @@
 package com.ptutor.backend.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -71,6 +73,49 @@ public class TutorStudentRequestController {
         return ResponseEntity.ok(responseFactory.success(
                 tutorStudentRequestService.findMine(currentUserProvider.getCurrentUserId(), status, pageable),
                 BASE_PATH));
+    }
+
+    @GetMapping("/studying-requests/{studyingRequestId}/tutor-student-requests")
+    public ResponseEntity<ApiResponse<List<TutorStudentRequestResponse>>> findTutorProposalsForStudyingRequest(
+            @PathVariable UUID studyingRequestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                tutorStudentRequestService.findTutorProposalsForStudyingRequest(
+                        currentUserProvider.getCurrentUserId(), studyingRequestId),
+                "/api/v1/tutors/me/studying-requests/" + studyingRequestId + "/tutor-student-requests"));
+    }
+
+    @GetMapping("/tutor-student-requests/{requestId}")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> findTutorProposal(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                tutorStudentRequestService.findTutorProposal(currentUserProvider.getCurrentUserId(), requestId),
+                BASE_PATH + "/" + requestId));
+    }
+
+    @PostMapping("/tutor-student-requests/{requestId}/student-contact-request")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> requestStudentContact(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                tutorStudentRequestService.requestStudentContact(currentUserProvider.getCurrentUserId(), requestId),
+                BASE_PATH + "/" + requestId + "/student-contact-request"));
+    }
+
+    @PatchMapping("/tutor-student-requests/{requestId}/contact-request/approve")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> approveContactRequest(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                "CONTACT_SHARE_APPROVED",
+                "Contact information sharing approved",
+                tutorStudentRequestService.respondToContactRequest(
+                        currentUserProvider.getCurrentUserId(), requestId, true),
+                BASE_PATH + "/" + requestId + "/contact-request/approve"));
+    }
+
+    @PatchMapping("/tutor-student-requests/{requestId}/contact-request/reject")
+    public ResponseEntity<ApiResponse<TutorStudentRequestResponse>> rejectContactRequest(@PathVariable UUID requestId) {
+        return ResponseEntity.ok(responseFactory.success(
+                "CONTACT_SHARE_REJECTED",
+                "Contact information sharing rejected",
+                tutorStudentRequestService.respondToContactRequest(
+                        currentUserProvider.getCurrentUserId(), requestId, false),
+                BASE_PATH + "/" + requestId + "/contact-request/reject"));
     }
 
     @PostMapping("/tutor-student-requests/{requestId}/cancel")

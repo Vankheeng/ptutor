@@ -39,7 +39,7 @@ export function useHomeLanding() {
       setSearchFilters({ subjectId: selectedSubjectId, gradeId: selectedGradeId });
       setSearchMessage(
         subjectName || gradeName
-          ? `Đang tìm lớp ${[subjectName, gradeName].filter(Boolean).join(' · ')}.`
+          ? `Đang tìm lớp ${[subjectName, gradeName].filter(Boolean).join(' – ')}.`
           : 'Đang hiển thị các lớp học mới nhất.'
       );
     },

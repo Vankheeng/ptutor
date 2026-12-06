@@ -9,12 +9,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
 
 import com.ptutor.backend.entity.StudentTutorRequest;
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import jakarta.persistence.LockModeType;
 
 public interface StudentTutorRequestRepository extends JpaRepository<StudentTutorRequest, UUID> {
+
+    @Query("select request.teachingRequest.tutor.id from StudentTutorRequest request where request.id = :requestId")
+    Optional<UUID> findTutorIdByRequestId(@Param("requestId") UUID requestId);
 
     @EntityGraph(attributePaths = {
             "student", "student.user", "grade", "teachingRequest", "teachingRequest.subject",
@@ -104,6 +109,10 @@ public interface StudentTutorRequestRepository extends JpaRepository<StudentTuto
             UUID teachingRequestId, ApplicationStatus status);
 
     Optional<StudentTutorRequest> findByIdAndTeachingRequest_Id(UUID id, UUID teachingRequestId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select request from StudentTutorRequest request where request.id = :id")
+    Optional<StudentTutorRequest> findLockedById(@Param("id") UUID id);
 
     long countByTeachingRequest_IdAndStatus(UUID teachingRequestId, ApplicationStatus status);
 

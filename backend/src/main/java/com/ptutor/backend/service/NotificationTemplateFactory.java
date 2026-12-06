@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.ptutor.backend.entity.enums.NotificationEventType;
+import com.ptutor.backend.entity.enums.NotificationReferenceType;
 import com.ptutor.backend.entity.enums.NotificationType;
 import com.ptutor.backend.event.NotificationDomainEvent;
 
@@ -13,6 +14,14 @@ class NotificationTemplateFactory {
 
     NotificationContent create(NotificationDomainEvent event) {
         Map<String, String> data = event.data();
+        if ((event.referenceType() == NotificationReferenceType.STUDENT_TUTOR_REQUEST
+                || event.referenceType() == NotificationReferenceType.TUTOR_STUDENT_REQUEST)
+                && (event.eventType() == NotificationEventType.CONTACT_SHARE_REQUESTED
+                    || event.eventType() == NotificationEventType.CONTACT_SHARE_APPROVED
+                    || event.eventType() == NotificationEventType.CONTACT_SHARE_REJECTED)) {
+            return studentContactContent(event.eventType(), data,
+                    event.referenceType() == NotificationReferenceType.TUTOR_STUDENT_REQUEST);
+        }
         String name = data.getOrDefault("name", "");
         String reason = data.getOrDefault("reason", "");
         String amount = data.getOrDefault("amount", "");
@@ -28,6 +37,24 @@ class NotificationTemplateFactory {
                     "Đề nghị gia sư được chấp nhận", "Học viên đã chấp nhận đề nghị dạy của bạn.");
             case TUTOR_REQUEST_REJECTED -> content(NotificationType.REQUEST,
                     "Đề nghị gia sư bị từ chối", "Học viên đã từ chối đề nghị dạy của bạn.");
+            case CONTACT_SHARE_REQUESTED -> content(NotificationType.REQUEST,
+                    "Học viên " + data.getOrDefault("studentName", "Học viên") + " yêu cầu liên hệ",
+                    "Học viên " + data.getOrDefault("studentName", "Học viên")
+                            + " muốn liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư")
+                            + "\". Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
+            case CONTACT_SHARE_APPROVED -> content(NotificationType.REQUEST,
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " chấp nhận chia sẻ liên hệ",
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " đã chấp nhận chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư") + "\".");
+            case CONTACT_SHARE_REJECTED -> content(NotificationType.REQUEST,
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " từ chối chia sẻ liên hệ",
+                    "Gia sư " + data.getOrDefault("tutorName", "Gia sư")
+                            + " đã từ chối chia sẻ thông tin liên hệ với bạn về yêu cầu tìm gia sư \""
+                            + data.getOrDefault("requestTitle", "Yêu cầu tìm gia sư") + "\".");
             case STUDENT_REQUEST_RECEIVED -> content(NotificationType.REQUEST,
                     "Đơn ứng tuyển học viên mới", "Một học viên đã gửi đơn ứng tuyển cho yêu cầu dạy của bạn.");
             case STUDENT_REQUEST_ACCEPTED -> content(NotificationType.REQUEST,
@@ -105,6 +132,20 @@ class NotificationTemplateFactory {
             case TEACHING_REQUEST_REVIEW_REQUIRED -> content(NotificationType.REQUEST,
                     "Yêu cầu dạy cần được duyệt",
                     "Yêu cầu dạy \"" + name + "\" đang chờ được duyệt.");
+            case RECOMMENDATION_MATCH_FOUND -> {
+                // A tutor may be named to a student; a student is never named to a tutor before any contact.
+                boolean tutorFound = event.referenceType()
+                        == com.ptutor.backend.entity.enums.NotificationReferenceType.TEACHING_REQUEST;
+                String posting = data.getOrDefault("title", "");
+                String who = tutorFound && !name.isBlank() ? name + (posting.isBlank() ? "" : " — " + posting)
+                        : posting;
+                String why = reason.isBlank()
+                        ? (tutorFound ? "Xem tin dạy để biết thêm" : "Xem tin học để biết thêm") : reason;
+                yield content(NotificationType.REQUEST,
+                        tutorFound ? "Có gia sư mới rất phù hợp với tiêu chí của bạn"
+                                : "Có học viên mới phù hợp với tiêu chí của bạn",
+                        (who.isBlank() ? "" : who + ". ") + why + ".");
+            }
             case LESSON_MARKED_TAUGHT -> content(NotificationType.CONTRACT,
                     "Buổi học chờ xác nhận",
                     "Gia sư đã đánh dấu buổi \"" + name + "\" đã dạy. Vui lòng xác nhận.");
@@ -144,11 +185,17 @@ class NotificationTemplateFactory {
                     "Học viên đã yêu cầu hoàn tiền cho hợp đồng của bạn. Vui lòng phản hồi trước "
                             + data.getOrDefault("deadline", "") + ".");
             case REFUND_REQUEST_TUTOR_RESPONDED -> content(NotificationType.PAYMENT,
-                    "Gia sư đã phản hồi yêu cầu hoàn tiền", "Gia sư đã phản hồi yêu cầu hoàn tiền bạn đang xem xét.");
+                    "Gia sư đã phản hồi yêu cầu hoàn tiền", "Gia sư đã gửi phản hồi cho yêu cầu hoàn tiền.");
             case REFUND_REQUEST_APPROVED -> content(NotificationType.PAYMENT,
                     "Yêu cầu hoàn tiền được duyệt", amount + " VND đã được hoàn vào số dư ví của học viên.");
             case REFUND_REQUEST_REJECTED -> content(NotificationType.PAYMENT,
                     "Yêu cầu hoàn tiền bị từ chối", "Yêu cầu hoàn tiền bị từ chối. Lý do: " + reason);
+            case SUPPORT_REQUEST_ANSWERED -> content(NotificationType.SYSTEM,
+                    "Yêu cầu hỗ trợ đã được trả lời",
+                    "Nhân viên đã trả lời yêu cầu " + data.getOrDefault("code", "") + ".");
+            case SUPPORT_REQUEST_RECEIVED -> content(NotificationType.SYSTEM,
+                    "Yêu cầu hỗ trợ mới",
+                    "Yêu cầu " + data.getOrDefault("code", "") + " đang chờ tiếp nhận.");
         };
     }
 
@@ -156,6 +203,28 @@ class NotificationTemplateFactory {
     private String sentence(String text) {
         String value = text.strip();
         return value.isEmpty() || value.matches(".*[.!?]$") ? value : value + ".";
+    }
+
+    private NotificationContent studentContactContent(
+            NotificationEventType eventType, Map<String, String> data, boolean studyingRequest) {
+        String requestTitle = data.getOrDefault("requestTitle", "Yêu cầu dạy");
+        String requestLabel = studyingRequest ? "yêu cầu tìm gia sư" : "yêu cầu dạy";
+        boolean studentInitiated = "true".equals(data.get("studentInitiated"));
+        if (eventType == NotificationEventType.CONTACT_SHARE_REQUESTED) {
+            String requester = studentInitiated
+                    ? "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển")
+                    : "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy");
+            return content(NotificationType.REQUEST, requester + " yêu cầu liên hệ",
+                    requester + " muốn liên hệ với bạn về " + requestLabel + " “" + requestTitle
+                            + "”. Vui lòng đồng ý hoặc từ chối chia sẻ thông tin liên hệ.");
+        }
+        String responder = studentInitiated
+                ? "Gia sư " + data.getOrDefault("contactActorName", "của yêu cầu dạy")
+                : "Học viên " + data.getOrDefault("contactActorName", "ứng tuyển");
+        String decision = eventType == NotificationEventType.CONTACT_SHARE_APPROVED ? "chấp nhận" : "từ chối";
+        return content(NotificationType.REQUEST, responder + " " + decision + " chia sẻ liên hệ",
+                responder + " đã " + decision + " chia sẻ thông tin liên hệ với bạn về " + requestLabel + " “"
+                        + requestTitle + "”.");
     }
 
     private NotificationContent content(NotificationType type, String title, String text) {

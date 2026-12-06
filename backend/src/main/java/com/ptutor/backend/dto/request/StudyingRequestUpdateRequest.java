@@ -48,7 +48,9 @@ public record StudyingRequestUpdateRequest(
         @Size(max = 500, message = "Preferred schedule must not exceed 500 characters")
         String preferredSchedule,
 
-        List<@Valid Availability> availabilities) {
+        List<@Valid Availability> availabilities,
+
+        Boolean customSubject) {
 
     @AssertTrue(message = "Minimum price must not exceed maximum price")
     public boolean hasValidPriceRange() {
@@ -68,7 +70,8 @@ public record StudyingRequestUpdateRequest(
                 && learningGoals == null
                 && learningMode == null
                 && preferredSchedule == null
-                && availabilities == null;
+                && availabilities == null
+                && customSubject == null;
     }
 
     public record Availability(

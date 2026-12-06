@@ -21,6 +21,11 @@ const statusText: Record<string, string> = {
   CANCELLED: 'Đã hủy'
 };
 
+function eventStatusText(event: CalendarEvent) {
+  if (event.status === 'SCHEDULED' && !event.tuitionPaid) return 'Chờ học viên thanh toán';
+  return statusText[event.status] ?? event.status;
+}
+
 function lessonDateTime(event: CalendarEvent) {
   return new Date(`${event.date}T${event.startTime}`);
 }
@@ -33,18 +38,18 @@ export function StudentCalendarPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
   const { data, error, isLoading } = useLessonCalendarData('STUDENT', revision);
   const actions = useLessonCalendarActions(
     'STUDENT',
-    setNotice,
+    (message, tone = 'success') => setNotice({ message, tone }),
     () => setRevision((value) => value + 1),
     () => setSelectedLessonId(null)
   );
 
   useEffect(() => {
     if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(''), 7000);
+    const timeout = window.setTimeout(() => setNotice(null), 7000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
@@ -110,7 +115,7 @@ export function StudentCalendarPage() {
       <button
         key={event.id}
         type="button"
-        className={`lc-event ${event.status.toLowerCase()}${event.disputed ? ' disputed' : ''}`}
+        className={`lc-event ${event.status === 'SCHEDULED' && !event.tuitionPaid ? 'waiting-payment' : event.status.toLowerCase()}${event.disputed ? ' disputed' : ''}`}
         onClick={() => setSelectedLessonId(event.id)}
       >
         <strong>
@@ -118,24 +123,34 @@ export function StudentCalendarPage() {
         </strong>
         <span>{event.title || contract?.subjectName || 'Buổi học'}</span>
         <small>{tutor || 'Gia sư'}</small>
-        <span className="lc-event-status">
-          {event.disputed ? 'Đang khiếu nại' : (statusText[event.status] ?? event.status)}
-        </span>
+        <span className="lc-event-status">{event.disputed ? 'Đang khiếu nại' : eventStatusText(event)}</span>
       </button>
     );
   };
 
   return (
     <div className="student-lesson-page">
-      <header className="student-lesson-heading">
+      <header className="student-lesson-heading student-calendar-heading">
         <div>
           <h1>Lịch học của tôi</h1>
+        </div>
+        <div className="student-calendar-heading-view" aria-label="Chế độ xem lịch học">
+          <span>Chế độ xem</span>
+          <div className="lc-toggle">
+            <button type="button" className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>
+              Tháng
+            </button>
+            <button type="button" className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>
+              Tuần
+            </button>
+          </div>
         </div>
       </header>
 
       <LessonCalendarToolbar
         role="STUDENT"
         variant="student"
+        hideStudentViewMode
         cursor={cursor}
         view={view}
         contracts={contracts}
@@ -180,8 +195,11 @@ export function StudentCalendarPage() {
       </section>
 
       {notice && (
-        <div className="lc-notice" role="status">
-          {notice}
+        <div
+          className={notice.tone === 'error' ? 'lc-error' : 'lc-notice'}
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+        >
+          {notice.message}
         </div>
       )}
       {error && (

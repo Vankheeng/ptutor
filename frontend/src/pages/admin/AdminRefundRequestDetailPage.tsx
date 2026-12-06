@@ -94,7 +94,16 @@ export function AdminRefundRequestDetailPage() {
     } catch (actionError) {
       setDialog(null);
       setMessage({ tone: 'danger', text: refundErrorMessage(actionError) });
-      if ((actionError as { code?: string }).code === 'REFUND_AMOUNT_CHANGED') reload();
+      if (
+        [
+          'REFUND_AMOUNT_CHANGED',
+          'INVALID_REFUND_REQUEST_STATUS_TRANSITION',
+          'REFUND_REQUEST_ALREADY_ASSIGNED',
+          'REFUND_REQUEST_REVIEW_FORBIDDEN'
+        ].includes((actionError as { code?: string }).code ?? '')
+      ) {
+        reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -135,7 +144,7 @@ export function AdminRefundRequestDetailPage() {
       <div className="admin-section-heading">
         <h1 className="admin-title">Yêu cầu hoàn tiền</h1>
         <span>
-          Gửi lúc {formatLocalDateTime(data.createdAt)} ·{' '}
+          Gửi lúc {formatLocalDateTime(data.createdAt)} –{' '}
           {data.reviewer ? `Người xử lý: ${data.reviewer.name}` : 'Chưa có người xử lý'}
         </span>
       </div>
@@ -157,8 +166,8 @@ export function AdminRefundRequestDetailPage() {
             <h2>Yêu cầu của học viên</h2>
             <DefinitionGrid
               items={[
-                ['Học viên', `${data.student.name} · ${data.student.email}`],
-                ['Gia sư', `${data.tutor.name} · ${data.tutor.email}`]
+                ['Học viên', `${data.student.name} – ${data.student.email}`],
+                ['Gia sư', `${data.tutor.name} – ${data.tutor.email}`]
               ]}
             />
             <p className="admin-prose">{data.description}</p>
@@ -188,7 +197,7 @@ export function AdminRefundRequestDetailPage() {
                     <span>Gia sư báo đã dạy lúc {formatClockTime(lesson.markedTaughtAt)}</span>
                     {lesson.missedMinutes !== null && <span>Học viên báo dạy thiếu: {lesson.missedMinutes} phút</span>}
                     <span>
-                      Học viên: {outcomeLabels[lesson.claimedOutcome].toLowerCase()} · Gia sư:{' '}
+                      Học viên: {outcomeLabels[lesson.claimedOutcome].toLowerCase()} – Gia sư:{' '}
                       {lesson.tutorPosition ? outcomeLabels[lesson.tutorPosition].toLowerCase() : 'chưa phản hồi'}
                     </span>
                   </div>
@@ -219,7 +228,9 @@ export function AdminRefundRequestDetailPage() {
               <span>
                 {data.tutorRespondedAt
                   ? `Phản hồi lúc ${formatClockTime(data.tutorRespondedAt)}`
-                  : `Hạn phản hồi ${formatClockTime(data.tutorResponseDeadline)}`}
+                  : data.status !== 'CANCELLED'
+                    ? `Hạn phản hồi ${formatClockTime(data.tutorResponseDeadline)}`
+                    : null}
               </span>
             </div>
             {data.tutorResponse ? (
@@ -240,10 +251,10 @@ export function AdminRefundRequestDetailPage() {
             <DefinitionGrid
               columns={3}
               items={[
-                ['Môn học', [data.contract.subjectName, data.contract.gradeName].filter(Boolean).join(' · ') || '—'],
+                ['Môn học', [data.contract.subjectName, data.contract.gradeName].filter(Boolean).join(' – ') || '—'],
                 [
                   'Học phí',
-                  `${formatMoney(data.contract.price)} · ${paymentPeriodLabels[data.contract.paymentPeriod]}`
+                  `${formatMoney(data.contract.price)} – ${paymentPeriodLabels[data.contract.paymentPeriod]}`
                 ],
                 ['Tổng số buổi', `${data.contract.totalLessons} buổi`],
                 ['Thời hạn', `${formatDate(data.contract.startDate)} – ${formatDate(data.contract.endDate)}`]
@@ -256,7 +267,7 @@ export function AdminRefundRequestDetailPage() {
                     <span>Đóng lúc {formatLocalDateTime(payment.paidAt)}</span>
                     <strong>
                       {formatMoney(payment.amount)}
-                      {payment.refundedAmount > 0 && ` · đã hoàn ${formatMoney(payment.refundedAmount)}`}
+                      {payment.refundedAmount > 0 && ` – đã hoàn ${formatMoney(payment.refundedAmount)}`}
                     </strong>
                   </div>
                 ))}
@@ -325,6 +336,7 @@ export function AdminRefundRequestDetailPage() {
                 <button
                   className="admin-button danger-outline"
                   type="button"
+                  disabled={busy || blockers.includes('TUTOR_RESPONSE_WINDOW_OPEN')}
                   onClick={() => {
                     setReason('');
                     setReasonTried(false);

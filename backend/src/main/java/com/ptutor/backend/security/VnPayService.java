@@ -150,7 +150,10 @@ public class VnPayService {
     }
 
     private String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.US_ASCII).replace("+", "%20");
+        // VNPay's checksum examples use application/x-www-form-urlencoded encoding,
+        // where spaces are represented by '+'. Keep this identical to the values
+        // used when reconstructing the signed query on the VNPay side.
+        return URLEncoder.encode(value, StandardCharsets.US_ASCII);
     }
 
     private String normalizeIp(String value) {

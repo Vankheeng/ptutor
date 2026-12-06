@@ -130,7 +130,8 @@ class AdminRefundRequestServiceTest {
 
         tutorMissed = lesson();
         studentSkipped = lesson();
-        request = RefundRequest.builder().contract(contract).student(student).employee(reviewer)
+        request = RefundRequest.builder().contract(contract).student(student).lesson(tutorMissed)
+                .claimedOutcome(LessonOutcome.TUTOR_ABSENT).employee(reviewer)
                 .description("Two lessons did not happen").status(RefundRequestStatus.IN_REVIEW)
                 .tutorResponseDeadline(LocalDateTime.of(2026, 10, 26, 10, 20))
                 .tutorRespondedAt(LocalDateTime.of(2026, 10, 24, 22, 47)).build();
@@ -280,6 +281,27 @@ class AdminRefundRequestServiceTest {
         assertThat(request.getRejectionReason()).isEqualTo("Both lessons happened");
         verify(walletService, never()).credit(any());
         verify(eventPublisher, times(2)).publishEvent(any(NotificationDomainEvent.class));
+    }
+
+    @Test
+    void cannotRejectWhileTutorStillHasTimeToRespond() {
+        request.setTutorRespondedAt(null);
+        request.setTutorResponseDeadline(LocalDateTime.of(2026, 10, 28, 9, 40));
+
+        assertError(() -> service.reject(reviewerUserId, request.getId(), "Both lessons happened"),
+                HttpStatus.CONFLICT, "TUTOR_RESPONSE_WINDOW_OPEN");
+        assertThat(request.getStatus()).isEqualTo(RefundRequestStatus.IN_REVIEW);
+        verify(eventPublisher, never()).publishEvent(any(NotificationDomainEvent.class));
+    }
+
+    @Test
+    void canRejectAfterTutorResponseDeadlinePasses() {
+        request.setTutorRespondedAt(null);
+        request.setTutorResponseDeadline(LocalDateTime.of(2026, 10, 26, 9, 40));
+
+        var response = service.reject(reviewerUserId, request.getId(), "Both lessons happened");
+
+        assertThat(response.status()).isEqualTo(RefundRequestStatus.REJECTED);
     }
 
     @Test

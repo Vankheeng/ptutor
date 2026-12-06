@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.ContractStatus;
 import com.ptutor.backend.entity.enums.LearningMode;
 
@@ -14,7 +15,9 @@ public record StudentTutorRequestResponse(
         String studentFirstName,
         String studentLastName,
         String studentEmail,
-        String studentPhone,
+        ContactShareStatus contactShareStatus,
+        ContactShareStatus tutorContactShareStatus,
+        String studentContactUrl,
         UUID gradeId,
         String gradeName,
         UUID teachingRequestId,
@@ -37,7 +40,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withContractId(UUID value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, studentPhone, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, value, previousContractId, previousContractStatus, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);
@@ -45,7 +48,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withPreviousContractId(UUID value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, studentPhone, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, contractId, value, previousContractStatus, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);
@@ -53,7 +56,7 @@ public record StudentTutorRequestResponse(
 
     public StudentTutorRequestResponse withPreviousContractStatus(ContractStatus value) {
         return new StudentTutorRequestResponse(
-                id, studentId, studentFirstName, studentLastName, studentEmail, studentPhone, gradeId, gradeName,
+                id, studentId, studentFirstName, studentLastName, studentEmail, contactShareStatus, tutorContactShareStatus, studentContactUrl, gradeId, gradeName,
                 teachingRequestId, contractId, previousContractId, value, proposedPrice, learningMode, preferredSchedule,
                 preferredProvinceId, preferredProvinceName, preferredDistrictId, preferredDistrictName,
                 detailAddress, message, status, nextStep, createdAt, updatedAt);

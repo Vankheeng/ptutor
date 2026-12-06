@@ -7566,7 +7566,11 @@ components:
         studentEmail:
           type: string
           format: email
-        studentPhone:
+        contactShareStatus:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+          nullable: true
+        studentContactUrl:
           type: string
           nullable: true
         gradeId:
@@ -7636,6 +7640,10 @@ components:
         tutorEmail:
           type: string
           format: email
+        contactShareStatus:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+          nullable: true
         gradeId:
           type: string
           format: uuid

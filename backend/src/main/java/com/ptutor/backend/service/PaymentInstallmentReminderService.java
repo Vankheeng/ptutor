@@ -36,7 +36,7 @@ public class PaymentInstallmentReminderService {
 
     @Scheduled(
             cron = "${app.notification.payment-reminder-cron:0 0 9 * * *}",
-            zone = "${app.notification.time-zone:Asia/Ho_Chi_Minh}")
+            zone = "Asia/Ho_Chi_Minh")
     @Transactional
     public void publishDuePaymentReminders() {
         for (var contract : contractRepository.findAllByStatus(ContractStatus.ACTIVE)) {

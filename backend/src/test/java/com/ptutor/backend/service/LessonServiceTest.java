@@ -50,6 +50,8 @@ import com.ptutor.backend.repository.ComplaintRepository;
 import com.ptutor.backend.repository.LessonRepository;
 import com.ptutor.backend.repository.StudentRepository;
 import com.ptutor.backend.repository.TutorRepository;
+import com.ptutor.backend.repository.RefundRequestRepository;
+import com.ptutor.backend.repository.WalletTransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class LessonServiceTest {
@@ -62,7 +64,8 @@ class LessonServiceTest {
     @Mock ContractPaymentInstallmentService installmentService;
     @Mock LessonPayoutService payoutService;
     @Mock ApplicationEventPublisher eventPublisher;
-    @Mock com.ptutor.backend.repository.RefundRequestLessonRepository refundRequestLessonRepository;
+    @Mock RefundRequestRepository refundRequestRepository;
+    @Mock WalletTransactionRepository walletTransactions;
 
     private LessonService service;
     private UUID userId;
@@ -82,13 +85,19 @@ class LessonServiceTest {
                 tutorRepository,
                 studentRepository,
                 complaintRepository,
-                refundRequestLessonRepository,
+                refundRequestRepository,
                 testMapper(),
                 Clock.fixed(Instant.parse("2026-09-12T21:00:00Z"), ZoneOffset.UTC),
                 installmentService,
                 payoutService,
-                eventPublisher);
+                eventPublisher,
+                walletTransactions);
         lenient().when(installmentService.canCreateLesson(any(Contract.class))).thenReturn(true);
+        lenient().when(walletTransactions
+                .findFirstByReferenceTypeAndReferenceIdAndPurposeAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+                        any(), any(), any(), any(), any())).thenReturn(Optional.empty());
+        lenient().when(refundRequestRepository.findHeldLessonIds(any(), any())).thenReturn(java.util.List.of());
+        lenient().when(refundRequestRepository.existsByLesson_IdAndStatusIn(any(), any())).thenReturn(false);
     }
 
     @Test
@@ -293,7 +302,7 @@ class LessonServiceTest {
         when(studentRepository.findByUser_Id(userId)).thenReturn(Optional.of(student()));
         when(lessonRepository.findById(lessonId)).thenReturn(Optional.of(lesson));
         when(complaintRepository.existsByContract_IdAndStatusIn(eq(contractId), any())).thenReturn(false);
-        when(refundRequestLessonRepository.existsByLesson_IdAndRefundRequest_StatusIn(eq(lessonId), any()))
+        when(refundRequestRepository.existsByLesson_IdAndStatusIn(eq(lessonId), any()))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.confirmByStudent(userId, lessonId))
@@ -306,7 +315,7 @@ class LessonServiceTest {
         Lesson held = lesson(UUID.randomUUID(), LessonStatus.PENDING_CONFIRMATION);
         Lesson free = lesson(UUID.randomUUID(), LessonStatus.PENDING_CONFIRMATION);
         when(lessonRepository.findAllMarkedTaughtBefore(any(), any())).thenReturn(java.util.List.of(held, free));
-        when(refundRequestLessonRepository.findHeldLessonIds(any(), any())).thenReturn(java.util.List.of(held.getId()));
+        when(refundRequestRepository.findHeldLessonIds(any(), any())).thenReturn(java.util.List.of(held.getId()));
         when(complaintRepository.existsByContract_IdAndStatusIn(eq(contractId), any())).thenReturn(false);
 
         int completedCount = service.completeExpiredPendingLessons(3);

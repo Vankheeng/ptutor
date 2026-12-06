@@ -92,7 +92,7 @@ export function ComplaintForm({
   const contractLabel = (contract: Contract) => {
     const subject = contract.subjectName || 'Hợp đồng';
     const code = `HD-${contract.id.slice(0, 8).toUpperCase()}`;
-    return `${code} · ${subject} · ${contract.gradeName || 'Chưa cập nhật lớp'}`;
+    return `${code} – ${subject} – ${contract.gradeName || 'Chưa cập nhật lớp'}`;
   };
 
   return (

@@ -108,7 +108,7 @@ export function NotificationActionDialog({ action, campaign, onClose, onDone }: 
   return (
     <AdminModal
       title={titles[action]}
-      subtitle={`${campaign.title} · ${notificationStatusMeta[campaign.status].label}`}
+      subtitle={`${campaign.title} – ${notificationStatusMeta[campaign.status].label}`}
       size="sm"
       onClose={onClose}
       footer={

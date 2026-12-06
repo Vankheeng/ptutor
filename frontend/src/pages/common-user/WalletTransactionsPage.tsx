@@ -13,6 +13,7 @@ import { TransactionTable } from './transactions/TransactionTable';
 import { transactionLabels, transactionStatusLabels } from './transactions/transactionLabels';
 import './wallet.css';
 import './transactions/transactions.css';
+import { formatVietnamLocalDateTime } from '../../utils/dateTime';
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -116,13 +117,7 @@ export function WalletTransactionsPage() {
             item.description?.toLowerCase().includes('top-up'));
         const credit = (item.source === 'WALLET_TRANSACTION' && item.type === 'CREDIT') || topUp;
         const status = item.status.toUpperCase();
-        const date = new Date(item.occurredAt).toLocaleString('vi-VN', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        });
+        const date = formatVietnamLocalDateTime(item.occurredAt);
         const type = topUp
           ? 'Nạp tiền'
           : (transactionLabels[item.type.toUpperCase()] ?? item.type.replaceAll('_', ' '));
@@ -142,7 +137,7 @@ export function WalletTransactionsPage() {
           maximumFractionDigits: 0
         }).format(Number(item.amount));
         return [
-          `TX-${item.id.slice(0, 8).toUpperCase()} · ${item.source.replaceAll('_', ' ')}`,
+          `TX-${item.id.slice(0, 8).toUpperCase()} – ${item.source.replaceAll('_', ' ')}`,
           date,
           type,
           description,

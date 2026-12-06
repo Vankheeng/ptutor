@@ -30,7 +30,7 @@ export const modeLabels: Record<TeachingMode, string> = {
 const weekdays = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 
 export function formatAvailability({ dayOfWeek, startTime, endTime }: Availability) {
-  return `${weekdays[dayOfWeek - 1] ?? `Ngày ${dayOfWeek}`} · ${formatTime(startTime)}–${formatTime(endTime)}`;
+  return `${weekdays[dayOfWeek - 1] ?? `Ngày ${dayOfWeek}`} – ${formatTime(startTime)}–${formatTime(endTime)}`;
 }
 
 export function formatPriceRange(min: number | null, max: number | null) {

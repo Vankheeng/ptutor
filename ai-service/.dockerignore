@@ -1,0 +1,12 @@
+models/
+.venv/
+tests/
+__pycache__/
+.pytest_cache/
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks

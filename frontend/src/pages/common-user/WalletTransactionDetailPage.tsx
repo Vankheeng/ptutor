@@ -4,6 +4,7 @@ import { cancelMyWithdrawal, getFinancialTransaction } from '../../services/stud
 import { ApiError } from '../../services/httpClient';
 import { useResource } from '../../hooks/useResource';
 import { referenceNavigation } from '../../utils/referenceNavigation';
+import { formatVietnamLocalDateTime } from '../../utils/dateTime';
 import './wallet.css';
 import './transactions/transactions.css';
 
@@ -126,7 +127,7 @@ export function WalletTransactionDetailPage() {
                 </div>
                 <div>
                   <dt>Thời gian</dt>
-                  <dd>{new Date(transaction.data.occurredAt).toLocaleString('vi-VN')}</dd>
+                  <dd>{formatVietnamLocalDateTime(transaction.data.occurredAt)}</dd>
                 </div>
                 <div>
                   <dt>Liên kết liên quan</dt>

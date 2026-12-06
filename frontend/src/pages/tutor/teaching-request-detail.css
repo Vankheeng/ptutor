@@ -1,6 +1,5 @@
 .teaching-detail-top-actions { display:flex; justify-content:space-between; gap:10px; margin:0 0 14px; }
 .teaching-detail-actions-right { display:flex; align-items:center; gap:8px; }
-.teaching-detail-layout { align-items:start; }
 .teaching-detail-info h1 { margin:0 0 18px; color:#252a3d; font-size:20px; }
 .teaching-detail-info dl { display:grid; gap:0; margin:0; }
 .teaching-detail-info dl > div { display:grid; grid-template-columns:minmax(105px,.75fr) minmax(0,1.4fr); gap:14px; padding:12px 0; border-bottom:1px solid #f0f1f5; font-size:11px; }
@@ -21,6 +20,16 @@
 .teaching-application-modal { width:min(760px,100%); }
 .teaching-application-modal-footer .teaching-application-actions { flex:1 1 auto; }
 .teaching-application-modal-footer .teaching-application-closed-note { margin-right:auto; }
+.student-offer-modal-actions > .teaching-application-contact-response {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  margin-right: auto;
+  min-width: 0;
+  max-width: 100%;
+}
 .teaching-contract-backdrop { position:fixed; z-index:100; inset:0; display:grid; place-items:center; padding:18px; background:#15152a66; }
 .teaching-contract-form { width:min(560px,100%); display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .teaching-contract-form h2,.teaching-contract-form p,.teaching-contract-form .student-form-actions { grid-column:1/-1; }

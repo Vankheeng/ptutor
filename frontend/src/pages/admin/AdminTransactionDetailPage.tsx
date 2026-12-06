@@ -54,7 +54,7 @@ export function AdminTransactionDetailPage() {
               </div>
             </div>
             <div className="admin-transaction-amount">
-              <span>{flowLabels[data.flow]}</span>
+              {data.flow !== 'INTERNAL' && <span>{flowLabels[data.flow]}</span>}
               <strong>{formatCurrency(data.transaction.amount)}</strong>
             </div>
           </header>
@@ -79,10 +79,10 @@ export function AdminTransactionDetailPage() {
                   <dt>Phương thức</dt>
                   <dd>{transactionMethodLabels[data.transaction.method] ?? data.transaction.method}</dd>
                 </div>
-                <div>
+                {data.flow !== 'INTERNAL' && <div>
                   <dt>Phân loại dòng tiền</dt>
                   <dd>{flowLabels[data.flow]}</dd>
-                </div>
+                </div>}
               </dl>
             </section>
 

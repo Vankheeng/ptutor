@@ -70,7 +70,7 @@ export function SharedProfileContracts({
             <thead>
               <tr>
                 <th>{viewerRole === 'student' ? 'Gia sư' : 'Học viên'}</th>
-                <th>Môn · Lớp</th>
+                <th>Môn – Lớp</th>
                 <th>Hình thức</th>
                 <th>Học phí</th>
                 <th>Số buổi</th>
@@ -99,7 +99,7 @@ export function SharedProfileContracts({
                       <span>{viewerRole === 'student' ? contract.tutorEmail : contract.studentEmail}</span>
                     </div>
                   </td>
-                  <td>{[contract.subjectName, contract.gradeName].filter(Boolean).join(' · ')}</td>
+                  <td>{[contract.subjectName, contract.gradeName].filter(Boolean).join(' – ')}</td>
                   <td>{teachingModeLabels[contract.teachingMode]}</td>
                   <td className="admin-nowrap">
                     {formatCurrency(contract.price)} {paymentPeriodLabels[contract.paymentPeriod]}

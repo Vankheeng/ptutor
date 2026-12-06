@@ -78,7 +78,7 @@ export function StudentLessonRefundDialog({ lesson, contract, onClose, onSubmitt
         <div className="student-lesson-refund-summary">
           <strong>{lesson.title || contract?.subjectName || 'Buổi học'}</strong>
           <span>
-            {formatDate(lesson.date)} · {lesson.startTime.slice(0, 5)} – {lesson.endTime.slice(0, 5)}
+            {formatDate(lesson.date)} – {lesson.startTime.slice(0, 5)} – {lesson.endTime.slice(0, 5)}
           </span>
           <span>Hợp đồng: {contract?.subjectName || lesson.contractId.slice(0, 8)}</span>
         </div>

@@ -6,6 +6,7 @@ import org.mapstruct.Mapping;
 import com.ptutor.backend.dto.response.StudentTutorOfferResponse;
 import com.ptutor.backend.dto.response.TutorStudentRequestResponse;
 import com.ptutor.backend.entity.TutorStudentRequest;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 
 @Mapper(componentModel = "spring")
 public interface TutorStudentRequestMapper {
@@ -14,6 +15,7 @@ public interface TutorStudentRequestMapper {
     @Mapping(target = "tutorFirstName", source = "tutor.user.firstName")
     @Mapping(target = "tutorLastName", source = "tutor.user.lastName")
     @Mapping(target = "tutorEmail", source = "tutor.user.email")
+    @Mapping(target = "contactShareStatus", source = "contactShareStatus")
     @Mapping(target = "studyingRequestId", source = "studyingRequest.id")
     @Mapping(target = "studyingRequestTitle", source = "studyingRequest.title")
     @Mapping(target = "studentId", source = "studyingRequest.student.id")
@@ -32,13 +34,23 @@ public interface TutorStudentRequestMapper {
     @Mapping(
             target = "nextStep",
             expression = "java(request.getStatus() == com.ptutor.backend.entity.enums.ApplicationStatus.ACCEPTED ? \"CONTRACT_SIGNING\" : null)")
+    @Mapping(target = "studentContactUrl", expression = "java(studentContactUrl(request))")
     TutorStudentRequestResponse toResponse(TutorStudentRequest request);
+
+    default String studentContactUrl(TutorStudentRequest request) {
+        if (request.getStudentContactShareStatus() != ContactShareStatus.APPROVED) return null;
+        return StudentTutorRequestMapper.zaloUrl(request.getStudyingRequest().getStudent().getUser().getPhone());
+    }
 
     @Mapping(target = "tutorId", source = "tutor.id")
     @Mapping(target = "tutorFirstName", source = "tutor.user.firstName")
     @Mapping(target = "tutorLastName", source = "tutor.user.lastName")
     @Mapping(target = "tutorEmail", source = "tutor.user.email")
-    @Mapping(target = "tutorPhone", source = "tutor.user.phone")
+    @Mapping(target = "tutorPhone", ignore = true)
+    @Mapping(target = "contactShareStatus", source = "contactShareStatus")
+    @Mapping(
+            target = "tutorContactUrl",
+            expression = "java(contactUrl(request))")
     @Mapping(target = "studyingRequestId", source = "studyingRequest.id")
     @Mapping(target = "studyingRequestTitle", source = "studyingRequest.title")
     @Mapping(target = "studentId", source = "studyingRequest.student.id")
@@ -58,4 +70,15 @@ public interface TutorStudentRequestMapper {
             target = "nextStep",
             expression = "java(request.getStatus() == com.ptutor.backend.entity.enums.ApplicationStatus.ACCEPTED ? \"CONTRACT_SIGNING\" : null)")
     StudentTutorOfferResponse toStudentOfferResponse(TutorStudentRequest request);
+
+    default String contactUrl(TutorStudentRequest request) {
+        if (request == null || request.getContactShareStatus() != ContactShareStatus.APPROVED
+                || request.getTutor() == null || request.getTutor().getUser() == null) {
+            return null;
+        }
+        String phone = request.getTutor().getUser().getPhone();
+        if (phone == null || phone.isBlank()) return null;
+        String digits = phone.replaceAll("\\D", "");
+        return digits.isBlank() ? null : "https://zalo.me/" + digits;
+    }
 }

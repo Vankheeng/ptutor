@@ -1,22 +1,27 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ProfileNameLink } from '../../components/common-user/ProfileNameLink';
-import { useStudyingRequests } from '../../hooks/useStudyingRequests';
+import {
+  DashboardBook,
+  StateNotice,
+  Stat,
+  WeeklyChart,
+  type DashboardState
+} from '../../components/common-user/DashboardOverviewParts';
+import type { Contract } from '../../services/studentApi';
+import { dashboardProgress, dashboardWeeks, dashboardWindow, isUpcoming } from '../student/studentDashboardData';
 import { useTutorDashboard } from '../../hooks/useTutorWorkspace';
 import { useAuth } from '../../auth/useAuth';
 import { setTutorLessonStatus, updateTutorLesson, type TutorLesson } from '../../services/tutorApi';
 import '../common-user/lesson-calendar.css';
+import '../student/student-dashboard.css';
 import { TutorLessonCancellationDialog } from '../../components/tutor/TutorLessonCancellationDialog';
 import { TimeSelect } from '../../components/ui/TimeSelect';
 
 export function TutorDashboardPage() {
   const { user } = useAuth();
   const [lessonRevision, setLessonRevision] = useState(0);
-  const requestQuery = useStudyingRequests({ page: 0, size: 1 });
   const dashboardQuery = useTutorDashboard(lessonRevision);
-  const contracts = dashboardQuery.data?.contracts ?? [];
-  const activeContracts = contracts.filter((contract) => contract.status === 'ACTIVE');
-  const upcomingLessons = dashboardQuery.data?.upcomingLessons ?? [];
+  const contracts = dashboardQuery.contracts.data ?? [];
   const [selectedLesson, setSelectedLesson] = useState<TutorLesson | null>(null);
   const [editingLesson, setEditingLesson] = useState(false);
   const [lessonBusy, setLessonBusy] = useState(false);
@@ -30,7 +35,7 @@ export function TutorDashboardPage() {
   };
   const markLessonTaught = async () => {
     if (!selectedLesson) return;
-    if (!selectedLesson.paidAt) {
+    if (!selectedLesson.tuitionPaid) {
       setLessonActionError('Buổi học đang chờ thanh toán, chưa thể đánh dấu đã dạy.');
       return;
     }
@@ -82,149 +87,15 @@ export function TutorDashboardPage() {
   };
   return (
     <>
-      <section className="tutor-welcome-card">
-        <div>
-          <span className="tutor-eyebrow">GÓC GIẢNG DẠY CỦA BẠN</span>
-          <h1>Chào mừng trở lại, {user?.profile?.lastName || 'gia sư'}.</h1>
-          <p>Theo dõi lớp đang dạy, lịch học sắp tới và những học viên đang tìm gia sư.</p>
-          <a className="tutor-hero-link" href="#active-contracts">
-            Xem hợp đồng đang dạy <span>→</span>
-          </a>
-        </div>
-        <div className="tutor-welcome-art" aria-hidden="true">
-          <span>✦</span>
-          <i />
-          <b />
-        </div>
-      </section>
-      <section className="tutor-dashboard-stats" aria-label="Tổng quan giảng dạy">
-        <Stat icon="✦" tone="violet" label="Hợp đồng đang dạy" value={activeContracts.length} />
-        <Stat icon="✦" tone="violet" label="Buổi học trong 7 ngày tới" value={upcomingLessons.length} />
-        <Stat icon="✦" tone="violet" label="Yêu cầu học đang mở" value={requestQuery.data?.totalElements ?? '—'} />
-        <Stat
-          icon="✦"
-          tone="violet"
-          label="Hợp đồng chờ xử lý"
-          value={contracts.filter((c) => c.status === 'PENDING').length}
-        />
-      </section>
-      {dashboardQuery.error && (
-        <div className="tutor-error" role="alert">
-          {dashboardQuery.error}
-        </div>
-      )}
-      <section id="active-contracts" className="tutor-active-contracts" aria-label="Hợp đồng đang dạy">
-        <div className="tutor-section-heading">
-          <div>
-            <span className="tutor-eyebrow">TRUY CẬP NHANH</span>
-            <h2>Tiếp tục giảng dạy</h2>
-          </div>
-          <Link className="tutor-button secondary tutor-contract-button" to="/tutor/sections/contracts">
-            Xem tất cả hợp đồng →
-          </Link>
-        </div>
-        {activeContracts.length === 0 ? (
-          <div className="tutor-empty tutor-empty-short">
-            <h3>Chưa có hợp đồng đang dạy</h3>
-            <p>Các hợp đồng đã được kích hoạt sẽ hiển thị tại đây.</p>
-          </div>
-        ) : (
-          <div className="tutor-contract-grid">
-            {activeContracts.slice(0, 3).map((contract) => (
-              <article className="tutor-contract-card" key={contract.id}>
-                <div className="tutor-card-top">
-                  <span className="tutor-subject-tag">{contract.subjectName || 'Môn học'}</span>
-                  <span>Đang dạy</span>
-                </div>
-                <h3>
-                  {contract.subjectName || 'Lớp học'} {contract.gradeName ? `· ${contract.gradeName}` : ''}
-                </h3>
-                <p>
-                  Học viên:{' '}
-                  {[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'} ·{' '}
-                  {contract.teachingMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
-                </p>
-                <div className="tutor-contract-footer">
-                  <span>Đang thực hiện</span>
-                  <Link
-                    className="tutor-button secondary tutor-contract-button"
-                    to={`/tutor/sections/contracts/${contract.id}`}
-                  >
-                    Xem hợp đồng →
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      <section className="tutor-next-lessons">
-        <div className="tutor-section-heading">
-          <div>
-            <span className="tutor-eyebrow">THỜI KHÓA BIỂU</span>
-            <h2>Lịch dạy trong 7 ngày tới</h2>
-            <p className="tutor-section-description">Hôm nay, {formatToday()}</p>
-          </div>
-          <span className="tutor-count">7 ngày tới</span>
-        </div>
-        {upcomingLessons.length === 0 ? (
-          <div className="tutor-empty tutor-empty-short">
-            <span>◷</span>
-            <h3>Tuần tới chưa có buổi học nào</h3>
-            <p>Lịch học trong các hợp đồng đang hoạt động sẽ hiển thị tại đây.</p>
-          </div>
-        ) : (
-          <div className="tutor-lesson-grid">
-            {upcomingLessons.map((lesson) => {
-              const contract = contracts.find((item) => item.id === lesson.contractId);
-              return (
-                <article
-                  className={`tutor-lesson-card tutor-lesson-card-wide ${isToday(lesson.date) ? 'is-today' : ''}`}
-                  key={lesson.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => setSelectedLesson(lesson)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setSelectedLesson(lesson);
-                    }
-                  }}
-                >
-                  <span className="tutor-lesson-date">
-                    <small>{lessonDayLabel(lesson.date)}</small>
-                    <strong>
-                      {lesson.startTime.slice(0, 5)} – {lesson.endTime.slice(0, 5)}
-                    </strong>
-                  </span>
-                  <div className="tutor-lesson-content">
-                    <div className="tutor-lesson-tags">
-                      <span>{contract?.subjectName || 'Lớp học'}</span>
-                      <span className={lesson.teachingMode === 'ONLINE' ? 'online' : 'offline'}>
-                        {lesson.teachingMode === 'ONLINE' ? '▣ Trực tuyến' : '⌖ Trực tiếp'}
-                      </span>
-                    </div>
-                    <h3>{lesson.title}</h3>
-                    <div className="tutor-lesson-meta">
-                      <span>
-                        ♙ Học viên:{' '}
-                        <ProfileNameLink role="student" profileId={contract?.studentId}>
-                          {[contract?.studentFirstName, contract?.studentLastName].filter(Boolean).join(' ') ||
-                            'Học viên'}
-                        </ProfileNameLink>
-                      </span>
-                      <span>♢ Học phí: {formatLessonFee(contract?.price, contract?.totalLessons)}</span>
-                      {lesson.teachingMode === 'OFFLINE' && contract?.studentDetailAddress && (
-                        <span className="tutor-lesson-location">⌖ Địa chỉ: {contract.studentDetailAddress}</span>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <TutorDashboardOverview
+        dashboard={dashboardQuery}
+        viewerId={user?.userId}
+        name={[user?.profile?.firstName, user?.profile?.lastName]
+          .map((part) => part?.trim())
+          .filter(Boolean)
+          .join(' ')}
+        onOpenLesson={setSelectedLesson}
+      />
       {selectedLesson && (
         <div className="lc-overlay" role="presentation" onClick={closeLessonModal}>
           <section
@@ -236,7 +107,7 @@ export function TutorDashboardPage() {
           >
             <header>
               <div>
-                <small>BUỔI DẠY · {lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</small>
+                <small>BUỔI DẠY · {lessonStatusLabel(selectedLesson.status, selectedLesson.tuitionPaid)}</small>
                 <h2 id="dashboard-lesson-title">{selectedLesson.title}</h2>
               </div>
               <button type="button" aria-label="Đóng" onClick={closeLessonModal}>
@@ -328,7 +199,7 @@ export function TutorDashboardPage() {
                   </p>
                   <p>
                     <span>Trạng thái</span>
-                    <strong>{lessonStatusLabel(selectedLesson.status, selectedLesson.paidAt)}</strong>
+                    <strong>{lessonStatusLabel(selectedLesson.status, selectedLesson.tuitionPaid)}</strong>
                   </p>
                   {selectedLesson.teachingMode === 'OFFLINE' && selectedContract?.studentDetailAddress && (
                     <p>
@@ -352,7 +223,7 @@ export function TutorDashboardPage() {
                   <Link className="lc-action-link" to={`/tutor/sections/contracts/${selectedLesson.contractId}`}>
                     Xem hợp đồng
                   </Link>
-                  {selectedLesson.status === 'SCHEDULED' && selectedLesson.paidAt && (
+                  {selectedLesson.status === 'SCHEDULED' && selectedLesson.tuitionPaid && (
                     <>
                       <button
                         className="lc-primary"
@@ -404,56 +275,240 @@ export function TutorDashboardPage() {
   );
 }
 
-function Stat({ icon, tone, label, value }: { icon: string; tone: string; label: string; value: string | number }) {
-  return (
-    <article className="tutor-stat-card">
-      <span className={`tutor-stat-icon ${tone}`}>{icon}</span>
-      <div>
-        <small>{label}</small>
-        <strong>{value}</strong>
-      </div>
-    </article>
-  );
-}
-function formatToday() {
-  return new Intl.DateTimeFormat('vi-VN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  }).format(new Date());
+const weekOptions = [4, 8, 12] as const;
+
+function dashboardState(loaded: boolean, failed: boolean): DashboardState {
+  return failed ? 'error' : loaded ? 'ready' : 'loading';
 }
 
-function isToday(date: string) {
+function tutorContractLabel(contract: Contract) {
+  return [contract.subjectName, contract.gradeName].filter(Boolean).join(' · ') || 'Hợp đồng giảng dạy';
+}
+
+function studentLabel(contract: Contract) {
+  const name = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ');
+  return name ? `Học viên ${name}` : 'Chưa có thông tin học viên';
+}
+
+function TutorDashboardOverview({
+  dashboard,
+  viewerId,
+  name,
+  onOpenLesson
+}: {
+  dashboard: ReturnType<typeof useTutorDashboard>;
+  viewerId?: string;
+  name: string;
+  onOpenLesson: (lesson: TutorLesson) => void;
+}) {
+  const [weekCount, setWeekCount] = useState<(typeof weekOptions)[number]>(4);
+  const contracts = dashboard.contracts.data ?? [];
+  const activeContracts = contracts.filter((contract) => contract.status === 'ACTIVE');
+  const waitingToSign = viewerId
+    ? contracts.filter(
+        (contract) =>
+          contract.status === 'PENDING' && !!contract.createdByUserId && contract.createdByUserId !== viewerId
+      )
+    : [];
+  const lessons = dashboard.lessons.data?.entries ?? [];
+  const activeLessons = lessons.filter(({ contract }) => contract.status === 'ACTIVE');
+  const contractState = dashboardState(dashboard.contracts.data !== null, Boolean(dashboard.contracts.error));
+  const lessonError = Boolean(dashboard.contracts.error || dashboard.lessons.error);
+  const activeLessonState = dashboardState(
+    dashboard.lessons.data !== null,
+    lessonError || activeContracts.some((contract) => dashboard.lessons.data?.failedContractIds.has(contract.id))
+  );
+  const chartState = dashboardState(
+    dashboard.lessons.data !== null,
+    lessonError || Boolean(dashboard.lessons.data?.failedContractIds.size)
+  );
+
   const now = new Date();
+  const { endExclusive } = dashboardWindow(now);
+  const startOrder = (left: TutorLesson, right: TutorLesson) =>
+    `${left.date}T${left.startTime}`.localeCompare(`${right.date}T${right.startTime}`);
+  const upcoming = activeLessons
+    .filter(({ item }) => item.status === 'SCHEDULED' && isUpcoming(item, now, endExclusive))
+    .sort((left, right) => startOrder(left.item, right.item));
+  const awaitingReport = activeLessons
+    .filter(
+      ({ item }) => item.status === 'SCHEDULED' && item.tuitionPaid && new Date(`${item.date}T${item.endTime}`) <= now
+    )
+    .sort((left, right) => startOrder(left.item, right.item));
+  const tasksState = activeLessonState === 'ready' ? contractState : activeLessonState;
+  const weeks = dashboardWeeks(
+    lessons.map(({ item }) => item),
+    now,
+    weekCount
+  );
+
   return (
-    date ===
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    <div className="tutor-teaching-dashboard">
+      <section className="sld-banner">
+        <div>
+          <span>GÓC GIẢNG DẠY CỦA BẠN</span>
+          <h1>Chào mừng trở lại{name ? `, ${name}` : ''}!</h1>
+        </div>
+        <DashboardBook />
+      </section>
+
+      <section className="sld-panel sld-stats" aria-label="Chỉ số giảng dạy">
+        <Stat label="Hợp đồng đang dạy" value={activeContracts.length} state={contractState} icon="contract" />
+        <Stat label="Buổi dạy trong 7 ngày tới" value={upcoming.length} state={activeLessonState} icon="calendar" />
+        <Stat label="Buổi chờ đánh dấu đã dạy" value={awaitingReport.length} state={activeLessonState} icon="history" />
+        <Stat label="Hợp đồng chờ bạn ký" value={waitingToSign.length} state={contractState} icon="edit" />
+      </section>
+
+      <section className="sld-panel sld-chart-panel" aria-labelledby="tld-chart-heading">
+        <header className="sld-heading">
+          <h2 id="tld-chart-heading">Buổi đã dạy theo tuần</h2>
+          <div className="sld-week-picker" role="group" aria-label="Khoảng thời gian biểu đồ">
+            {weekOptions.map((count) => (
+              <button key={count} type="button" aria-pressed={count === weekCount} onClick={() => setWeekCount(count)}>
+                {count} tuần
+              </button>
+            ))}
+          </div>
+        </header>
+        {chartState === 'ready' ? (
+          <WeeklyChart weeks={weeks} label="Buổi đã dạy theo tuần" />
+        ) : (
+          <StateNotice state={chartState} />
+        )}
+      </section>
+
+      <div className="sld-work">
+        <section className="sld-panel" aria-labelledby="tld-tasks-heading">
+          <header className="sld-heading">
+            <h2 id="tld-tasks-heading">Cần xử lý</h2>
+          </header>
+          {(awaitingReport.length > 0 || waitingToSign.length > 0) && (
+            <ul className="sld-list">
+              {awaitingReport.map(({ contract, item }) => (
+                <li key={item.id}>
+                  <div className="sld-row-text">
+                    <strong>{item.title || tutorContractLabel(contract)}</strong>
+                    <small>Chờ đánh dấu đã dạy · {item.date.slice(5).split('-').reverse().join('/')}</small>
+                  </div>
+                  <button className="sld-link" type="button" aria-haspopup="dialog" onClick={() => onOpenLesson(item)}>
+                    Xem buổi dạy →
+                  </button>
+                </li>
+              ))}
+              {waitingToSign.map((contract) => (
+                <li key={contract.id}>
+                  <div className="sld-row-text">
+                    <strong>{tutorContractLabel(contract)}</strong>
+                    <small>Chờ bạn ký · {studentLabel(contract)}</small>
+                  </div>
+                  <Link className="sld-link" to={`/tutor/sections/contracts/${contract.id}`}>
+                    Xem hợp đồng →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(tasksState !== 'ready' || (!awaitingReport.length && !waitingToSign.length)) && (
+            <StateNotice state={tasksState} empty="Không có việc cần xử lý." />
+          )}
+        </section>
+
+        <section className="sld-panel" aria-labelledby="tld-upcoming-heading">
+          <header className="sld-heading">
+            <h2 id="tld-upcoming-heading">Lịch dạy sắp tới</h2>
+            <Link className="sld-link" to="/tutor/sections/calendar">
+              Xem lịch dạy →
+            </Link>
+          </header>
+          {activeLessonState !== 'ready' || !upcoming.length ? (
+            <StateNotice state={activeLessonState} empty="Chưa có buổi dạy sắp tới." />
+          ) : (
+            <ul className="sld-list sld-upcoming">
+              {upcoming.slice(0, 3).map(({ contract, item }, index) => (
+                <li key={item.id}>
+                  <time className={`sld-date ${index === 0 ? 'is-next' : ''}`} dateTime={item.date}>
+                    <strong>{item.date.slice(8, 10)}</strong>
+                    <small>THG {item.date.slice(5, 7)}</small>
+                  </time>
+                  <div className="sld-row-text">
+                    <button
+                      className="sld-link"
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => onOpenLesson(item)}
+                    >
+                      {item.title || tutorContractLabel(contract)}
+                    </button>
+                    <small>{studentLabel(contract)}</small>
+                  </div>
+                  <strong className="sld-hours">
+                    {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section className="sld-panel" aria-labelledby="tld-progress-heading">
+        <header className="sld-heading">
+          <h2 id="tld-progress-heading">Tiến độ từng hợp đồng</h2>
+          <Link className="sld-link" to="/tutor/sections/contracts">
+            Xem tất cả hợp đồng →
+          </Link>
+        </header>
+        {contractState !== 'ready' || !activeContracts.length ? (
+          <StateNotice state={contractState} empty="Chưa có hợp đồng đang dạy." />
+        ) : (
+          <ul className="sld-list sld-progress">
+            {activeContracts.map((contract) => {
+              const state = dashboardState(
+                dashboard.lessons.data !== null,
+                lessonError || Boolean(dashboard.lessons.data?.failedContractIds.has(contract.id))
+              );
+              const progress = dashboardProgress(
+                lessons.filter((entry) => entry.contract.id === contract.id).map(({ item }) => item),
+                contract.totalLessons
+              );
+              return (
+                <li key={contract.id}>
+                  <div className="sld-row-text">
+                    <Link to={`/tutor/sections/contracts/${contract.id}`}>{tutorContractLabel(contract)}</Link>
+                    <small>{studentLabel(contract)}</small>
+                  </div>
+                  {state !== 'ready' ? (
+                    <StateNotice state={state} />
+                  ) : (
+                    <>
+                      {progress.percentage === null ? (
+                        <small>Chưa có số buổi dự kiến</small>
+                      ) : (
+                        <progress
+                          max={100}
+                          value={progress.percentage}
+                          aria-label={`Tiến độ ${tutorContractLabel(contract)}`}
+                        />
+                      )}
+                      <strong>
+                        {progress.percentage === null
+                          ? `${progress.studied} buổi đã dạy`
+                          : `${progress.studied}/${contract.totalLessons} buổi`}
+                      </strong>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 
-function lessonDayLabel(date: string) {
-  if (isToday(date)) return 'Hôm nay';
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-  if (date === tomorrowDate) return `Ngày mai (${formatNumericDate(tomorrow)})`;
-  return new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' }).format(
-    new Date(`${date}T12:00:00`)
-  );
-}
-
-function formatNumericDate(date: Date) {
-  return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
-}
-
-function formatLessonFee(price?: number, totalLessons?: number | null) {
-  if (!price || !totalLessons) return 'Đang cập nhật';
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(price / totalLessons))} đ/buổi`;
-}
-
-function lessonStatusLabel(status: TutorLesson['status'], paidAt?: string | null) {
-  if (status === 'SCHEDULED' && !paidAt) return 'Chờ thanh toán';
+function lessonStatusLabel(status: TutorLesson['status'], tuitionPaid?: boolean) {
+  if (status === 'SCHEDULED' && !tuitionPaid) return 'Chờ thanh toán';
   return (
     {
       SCHEDULED: 'Đã lên lịch',

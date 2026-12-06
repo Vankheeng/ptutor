@@ -4,6 +4,25 @@
 .admin-contracts-table .admin-stack span {
   overflow-wrap: anywhere;
 }
+.admin-contract-detail-page { max-width: 1280px; }
+.admin-contract-hero {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  padding: 28px 30px; border: 1px solid var(--admin-border); border-radius: 18px;
+  background: linear-gradient(110deg, var(--admin-brand-soft), var(--admin-surface) 68%);
+}
+.admin-contract-hero h1 { margin: 6px 0 8px; color: var(--admin-ink); font-size: clamp(23px, 2.4vw, 30px); }
+.admin-contract-hero p { margin: 0; color: var(--admin-muted); }
+.admin-contract-eyebrow { color: var(--admin-brand-ink); font-size: 13px; font-weight: 700; }
+.admin-contract-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 330px); gap: 20px; align-items: start; }
+.admin-contract-detail-main { display: grid; gap: 20px; min-width: 0; }
+.admin-contract-overview h2, .admin-contract-timeline h2 { margin: 0 0 20px; font-size: 19px; }
+.admin-contract-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; margin: 0; }
+.admin-contract-timeline .admin-contract-facts { grid-template-columns: 1fr; }
+.admin-contract-facts .wide { grid-column: 1 / -1; }
+.admin-contract-facts dt { color: var(--admin-muted); font-size: 12px; margin-bottom: 5px; }
+.admin-contract-facts dd { margin: 0; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+@media (max-width: 850px) { .admin-contract-detail-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .admin-contract-hero { padding: 20px; flex-direction: column; } .admin-contract-facts { grid-template-columns: 1fr; } }
 .admin-contract-detail {
   display: grid;
   gap: 20px;

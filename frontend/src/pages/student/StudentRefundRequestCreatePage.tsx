@@ -131,7 +131,7 @@ export function StudentRefundRequestCreatePage() {
               <option value="">Chọn hợp đồng</option>
               {(contracts?.content ?? []).map((contract: Contract) => (
                 <option key={contract.id} value={contract.id}>
-                  {contract.subjectName} · {contract.gradeName} · {contract.tutorFirstName} {contract.tutorLastName}
+                  {contract.subjectName} – {contract.gradeName} – {contract.tutorFirstName} {contract.tutorLastName}
                 </option>
               ))}
             </select>
@@ -146,7 +146,6 @@ export function StudentRefundRequestCreatePage() {
         <h2>
           Buổi học cần hoàn tiền <span className="rf-required">*</span>
         </h2>
-        <p className="rf-kicker">Mỗi yêu cầu chỉ áp dụng cho một buổi học.</p>
         {activeContractId && isLoading && !pending && <div className="rf-state">Đang tải…</div>}
         {activeContractId && pending && pending.length === 0 && (
           <div className="rf-state">Không có buổi nào đang chờ xác nhận.</div>
@@ -161,7 +160,7 @@ export function StudentRefundRequestCreatePage() {
                     <strong>{formatLessonDate(lesson.date, lesson.startTime, lesson.endTime)}</strong>
                     <small>
                       Gia sư báo đã dạy lúc {formatClockTime(lesson.markedTaughtAt)}
-                      {deadline && ` · ${timeLeft(deadline)}`}
+                      {deadline && ` – ${timeLeft(deadline)}`}
                     </small>
                   </div>
                   <div className="rf-seg" role="group" aria-label={`Nguyên nhân buổi ${lesson.date}`}>

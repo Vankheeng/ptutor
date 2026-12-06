@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 export type IconName =
   | 'search'
+  | 'heart'
   | 'location'
   | 'arrow'
   | 'check'
@@ -24,6 +25,7 @@ export type IconName =
   | 'complaint'
   | 'refund'
   | 'award'
+  | 'graduation'
   | 'user'
   | 'home'
   | 'logout';
@@ -34,6 +36,7 @@ interface IconProps {
 }
 
 const paths: Record<IconName, ReactNode> = {
+  heart: <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />,
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -170,6 +173,14 @@ const paths: Record<IconName, ReactNode> = {
       <path d="m10 8 1.4 1.4L14.5 6" />
     </>
   ),
+  graduation: (
+    <>
+      <path d="m2.5 9.2 9.5-5 9.5 5-9.5 5-9.5-5Z" />
+      <path d="M6.5 11.3v4.2c2.9 2.4 8.1 2.4 11 0v-4.2" />
+      <path d="M21.5 9.2v6.1" />
+      <circle cx="21.5" cy="16.8" r="1" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -183,8 +194,8 @@ const paths: Record<IconName, ReactNode> = {
   ),
   logout: (
     <>
-      <path d="M10 17l5-5-5-5M15 12H3" />
-      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      <path d="m14 8 4 4-4 4M18 12H4" />
+      <path d="M20 4v16" />
     </>
   )
 };

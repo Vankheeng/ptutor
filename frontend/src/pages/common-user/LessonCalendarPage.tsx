@@ -23,8 +23,10 @@ const statusText: Record<string, string> = {
   CANCELLED: 'Đã hủy'
 };
 
-function eventStatusText(event: Event) {
-  if (event.status === 'SCHEDULED' && !event.paidAt) return 'Chờ thanh toán';
+function eventStatusText(event: Event, role: CalendarRole) {
+  if (event.status === 'SCHEDULED' && !event.tuitionPaid) {
+    return role === 'STUDENT' ? 'Chờ học viên thanh toán' : 'Chờ thanh toán';
+  }
   return statusText[event.status] ?? event.status;
 }
 
@@ -36,7 +38,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [editingEvent, setEditingEvent] = useState(false);
   const [cancellationEvent, setCancellationEvent] = useState<Event | null>(null);
@@ -44,13 +46,13 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
   const { data, error, isLoading } = useLessonCalendarData(role, revision);
   const actions = useLessonCalendarActions(
     role,
-    setNotice,
+    (message, tone = 'success') => setNotice({ message, tone }),
     () => setRevision((value) => value + 1),
     () => setSelectedEvent(null)
   );
   useEffect(() => {
     if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(''), 7000);
+    const timeout = window.setTimeout(() => setNotice(null), 7000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
   const events = useMemo(
@@ -109,7 +111,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
       <button
         key={event.id}
         type="button"
-        className={`lc-event ${event.status === 'SCHEDULED' && !event.paidAt ? 'waiting-payment' : event.status.toLowerCase()}${event.disputed ? ' disputed' : ''}`}
+        className={`lc-event ${event.status === 'SCHEDULED' && !event.tuitionPaid ? 'waiting-payment' : event.status.toLowerCase()}${event.disputed ? ' disputed' : ''}`}
         onClick={() => {
           actions.setActionError('');
           setSelectedEvent(event);
@@ -119,11 +121,21 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
           {event.startTime.slice(0, 5)}–{event.endTime.slice(0, 5)}
         </strong>
         <span>{event.title}</span>
-        <small>{person}</small>
+        <small>
+          {role === 'TUTOR' ? (
+            <ProfileNameLink role="student" profileId={contract?.studentId}>
+              {person}
+            </ProfileNameLink>
+          ) : (
+            <ProfileNameLink role="tutor" profileId={contract?.tutorId}>
+              {person}
+            </ProfileNameLink>
+          )}
+        </small>
         {contract?.teachingMode === 'OFFLINE' && contract.studentDetailAddress && (
           <small className="lc-event-location">⌖ {contract.studentDetailAddress}</small>
         )}
-        <span className="lc-event-status">{event.disputed ? 'Đang khiếu nại' : eventStatusText(event)}</span>
+        <span className="lc-event-status">{event.disputed ? 'Đang khiếu nại' : eventStatusText(event, role)}</span>
       </button>
     );
   };
@@ -153,9 +165,11 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
         onCreate={() => setShowCreate(true)}
       />
       {notice && (
-        <p className="lc-notice" role="status">
-          {notice}
-          <button onClick={() => setNotice('')}>Đóng</button>
+        <p
+          className={`${notice.tone === 'error' ? 'lc-error' : 'lc-notice'} tutor-toast-source`}
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+        >
+          {notice.message}
         </p>
       )}
       {error && (
@@ -216,7 +230,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                   <div>
                     <small>
                       {role === 'TUTOR' ? 'BUỔI DẠY' : 'BUỔI HỌC'} ·{' '}
-                      {editingEvent ? 'S\u1eeda L\u1ecbch h\u1ecdc' : eventStatusText(selectedEvent)}
+                      {editingEvent ? 'S\u1eeda L\u1ecbch h\u1ecdc' : eventStatusText(selectedEvent, role)}
                     </small>
                     <h2 id="lc-lesson-title">{selectedEvent.title}</h2>
                   </div>
@@ -320,7 +334,9 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                     </p>
                     <p>
                       <span>Trạng thái</span>
-                      <strong>{selectedEvent.disputed ? 'Đang khiếu nại' : eventStatusText(selectedEvent)}</strong>
+                      <strong>
+                        {selectedEvent.disputed ? 'Đang khiếu nại' : eventStatusText(selectedEvent, role)}
+                      </strong>
                     </p>
                     {contract?.teachingMode === 'OFFLINE' && contract.studentDetailAddress && (
                       <p>
@@ -345,7 +361,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                   {role === 'TUTOR' &&
                     selectedEvent.contractStatus === 'ACTIVE' &&
                     selectedEvent.status === 'SCHEDULED' &&
-                    selectedEvent.paidAt &&
+                    selectedEvent.tuitionPaid &&
                     !editingEvent && (
                       <button
                         className="lc-primary"
@@ -407,6 +423,18 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                   {role === 'TUTOR' && selectedEvent.disputed && (
                     <Link className="lc-action-link" to="/tutor/complaints/received">
                       Phản hồi giải trình
+                    </Link>
+                  )}
+                  {selectedEvent.complaint && (
+                    <Link
+                      className="lc-action-link"
+                      to={
+                        role === 'TUTOR'
+                          ? `/tutor/complaints/received/${selectedEvent.complaint.id}`
+                          : `/student/complaints/${selectedEvent.complaint.id}`
+                      }
+                    >
+                      Xem khiếu nại
                     </Link>
                   )}
                   {!editingEvent && (

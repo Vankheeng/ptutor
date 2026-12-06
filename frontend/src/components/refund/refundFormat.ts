@@ -6,13 +6,14 @@ import type {
   RefundCalculation,
   RefundRequestStatus
 } from '../../services/refundApi';
+import { formatVietnamLocalDateTime } from '../../utils/dateTime';
 
 export function refundRequestTitle(request: { subjectName: string | null; gradeName: string | null }) {
-  return [request.subjectName, request.gradeName].filter(Boolean).join(' · ') || 'Hợp đồng';
+  return [request.subjectName, request.gradeName].filter(Boolean).join(' – ') || 'Hợp đồng';
 }
 
 export const refundStatusMeta: Record<RefundRequestStatus, { label: string; tone: string }> = {
-  PENDING: { label: 'Chờ tiếp nhận', tone: 'pending' },
+  PENDING: { label: 'Chờ gia sư phản hồi', tone: 'pending' },
   IN_REVIEW: { label: 'Đang xử lý', tone: 'info' },
   REFUNDED: { label: 'Đã hoàn tiền', tone: 'success' },
   REJECTED: { label: 'Đã từ chối', tone: 'danger' },
@@ -89,7 +90,9 @@ export function parseClockTime(value: string | null | undefined): Date | null {
 }
 
 export function formatDateTimeValue(date: Date | null) {
-  return date ? date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  return date
+    ? date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
+    : '—';
 }
 
 export function formatClockTime(value: string | null | undefined) {
@@ -97,9 +100,7 @@ export function formatClockTime(value: string | null | undefined) {
 }
 
 export function formatLocalDateTime(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : formatDateTimeValue(date);
+  return formatVietnamLocalDateTime(value);
 }
 
 export function formatLessonDate(date: string, startTime: string, endTime: string) {
@@ -107,7 +108,7 @@ export function formatLessonDate(date: string, startTime: string, endTime: strin
   const label = Number.isNaN(day.getTime())
     ? date
     : day.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-  return `${label} · ${startTime.slice(0, 5)}–${endTime.slice(0, 5)}`;
+  return `${label} – ${startTime.slice(0, 5)}–${endTime.slice(0, 5)}`;
 }
 
 export function confirmationDeadline(markedTaughtAt: string | null | undefined) {
@@ -167,8 +168,8 @@ const errorMessages: Record<string, string> = {
   NOTHING_TO_REFUND: 'Không có buổi nào cần hoàn. Hãy từ chối yêu cầu nếu mọi buổi đều đã dạy.',
   USER_INACTIVE: 'Tài khoản học viên hoặc gia sư đang bị khoá, chưa thể hoàn tiền.',
   REFUND_REQUEST_REVIEW_FORBIDDEN: 'Chỉ người đang phụ trách mới xử lý được yêu cầu này.',
-  REFUND_REQUEST_ALREADY_ASSIGNED: 'Yêu cầu đã được người khác tiếp nhận.',
-  INVALID_REFUND_REQUEST_STATUS_TRANSITION: 'Yêu cầu đã được xử lý. Vui lòng tải lại trang.',
+  REFUND_REQUEST_ALREADY_ASSIGNED: 'Yêu cầu đã được người khác tiếp nhận. Dữ liệu đang được cập nhật.',
+  INVALID_REFUND_REQUEST_STATUS_TRANSITION: 'Trạng thái yêu cầu đã thay đổi. Dữ liệu đang được cập nhật.',
   LESSON_COMPLETION_ON_HOLD: 'Buổi học đang bị tạm giữ vì có khiếu nại hoặc yêu cầu hoàn tiền đang được xử lý.'
 };
 

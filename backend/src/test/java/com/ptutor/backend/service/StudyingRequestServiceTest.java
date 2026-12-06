@@ -1,5 +1,7 @@
 package com.ptutor.backend.service;
 
+import com.ptutor.backend.entity.enums.RecommendationEntityType;
+import com.ptutor.backend.event.EmbeddingRefreshRequestedEvent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
@@ -140,6 +143,7 @@ class StudyingRequestServiceTest {
                 });
 
         StudyingRequestResponse response = service.create(userId, request());
+        verify(eventPublisher).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
 
         assertThat(response.status()).isEqualTo(RequestStatus.DRAFT);
         assertThat(response.subjectId()).isEqualTo(subjectId);
@@ -286,11 +290,13 @@ class StudyingRequestServiceTest {
 
         StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
                 null, null, "Updated title", null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
 
         StudyingRequestResponse response = service.update(userId, request.getId(), update);
+        verify(eventPublisher).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
 
         assertThat(request.getTitle()).isEqualTo("Updated title");
+        assertThat(request.getSubject()).isEqualTo(subject);
         assertThat(request.getDescription()).isEqualTo("Keep this description");
         assertThat(request.getMaxPrice()).isEqualByComparingTo("200");
         assertThat(response.title()).isEqualTo("Updated title");
@@ -298,10 +304,134 @@ class StudyingRequestServiceTest {
     }
 
     @Test
+    void updateDraftToCustomSubjectKeepsDraftAndClearsCatalogueSubject() {
+        StudyingRequest request = existingRequest(RequestStatus.DRAFT);
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                null, null, "Updated title", null, "  Korean  ", null, null, null,
+                null, null, null, null, null, true);
+
+        StudyingRequestResponse response = service.update(userId, request.getId(), update);
+
+        assertThat(request.getSubject()).isNull();
+        assertThat(request.getNote()).isEqualTo("Korean");
+        assertThat(response.status()).isEqualTo(RequestStatus.DRAFT);
+        verify(employeeRepository, never()).findAllUserIds();
+    }
+
+    @Test
+    void updateOpenToCustomSubjectQueuesReviewAndNotifiesEmployees() {
+        StudyingRequest request = existingRequest(RequestStatus.OPEN);
+        request.setReviewedAt(NOW_LOCAL);
+        request.setRejectionReason("Old review");
+        UUID employeeUserId = UUID.randomUUID();
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+        when(employeeRepository.findAllUserIds()).thenReturn(List.of(employeeUserId));
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                null, null, "Updated title", null, "Korean", null, null, null,
+                null, null, null, null, null, true);
+
+        StudyingRequestResponse response = service.update(userId, request.getId(), update);
+
+        assertThat(request.getSubject()).isNull();
+        assertThat(request.getNote()).isEqualTo("Korean");
+        assertThat(request.getReviewedAt()).isNull();
+        assertThat(request.getRejectionReason()).isNull();
+        assertThat(response.status()).isEqualTo(RequestStatus.PENDING_REVIEW);
+        verify(eventPublisher).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(event ->
+                event instanceof NotificationDomainEvent notification
+                        && notification.recipientUserId().equals(employeeUserId)
+                        && notification.eventType() == NotificationEventType.STUDYING_REQUEST_REVIEW_REQUIRED
+                        && notification.referenceId().equals(request.getId().toString())));
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
+    void updateOpenToCatalogueSubjectKeepsOpenAndClearsCustomName() {
+        StudyingRequest request = customSubjectRequest(RequestStatus.OPEN);
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                subjectId, null, "Updated title", null, null, null, null, null,
+                null, null, null, null, null, false);
+
+        StudyingRequestResponse response = service.update(userId, request.getId(), update);
+
+        assertThat(request.getSubject()).isEqualTo(subject);
+        assertThat(request.getNote()).isNull();
+        assertThat(response.status()).isEqualTo(RequestStatus.OPEN);
+        verify(eventPublisher).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+        verify(employeeRepository, never()).findAllUserIds();
+    }
+
+    @Test
+    void updateKeepingSameCatalogueSubjectPreservesExistingNote() {
+        StudyingRequest request = existingRequest(RequestStatus.OPEN);
+        request.setNote("Keep this note");
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                subjectId, null, "Updated title", null, null, null, null, null,
+                null, null, null, null, null, false);
+
+        StudyingRequestResponse response = service.update(userId, request.getId(), update);
+
+        assertThat(request.getSubject()).isEqualTo(subject);
+        assertThat(request.getNote()).isEqualTo("Keep this note");
+        assertThat(response.status()).isEqualTo(RequestStatus.OPEN);
+    }
+
+    @Test
+    void updateRejectsCustomSubjectWithoutName() {
+        StudyingRequest request = existingRequest(RequestStatus.OPEN);
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                null, null, "Updated title", null, "  ", null, null, null,
+                null, null, null, null, null, true);
+
+        assertThatThrownBy(() -> service.update(userId, request.getId(), update))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(exception.getCode()).isEqualTo("INVALID_STUDYING_REQUEST");
+                });
+        verify(studyingRequestRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateRejectsCatalogueSelectionWithoutSubjectId() {
+        StudyingRequest request = existingRequest(RequestStatus.OPEN);
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+
+        StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
+                null, null, "Updated title", null, null, null, null, null,
+                null, null, null, null, null, false);
+
+        assertThatThrownBy(() -> service.update(userId, request.getId(), update))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(exception.getCode()).isEqualTo("INVALID_SUBJECT_SOURCE");
+                });
+        verify(studyingRequestRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void updateRejectsEmptyPatch() {
         StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
                 null, null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
 
         assertThatThrownBy(() -> service.update(userId, UUID.randomUUID(), update))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
@@ -312,7 +442,9 @@ class StudyingRequestServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = RequestStatus.class, names = {"MATCHED", "CLOSED", "CANCELLED"})
+    @EnumSource(value = RequestStatus.class, names = {
+            "PENDING_REVIEW", "MATCHED", "CLOSED", "CANCELLED", "REJECTED"
+    })
     void updateRejectsNonEditableStatuses(RequestStatus status) {
         StudyingRequest request = existingRequest(status);
         when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
@@ -320,7 +452,7 @@ class StudyingRequestServiceTest {
 
         StudyingRequestUpdateRequest update = new StudyingRequestUpdateRequest(
                 null, null, "Updated title", null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
 
         assertThatThrownBy(() -> service.update(userId, request.getId(), update))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
@@ -342,6 +474,54 @@ class StudyingRequestServiceTest {
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.CLOSED);
         assertThat(response.status()).isEqualTo(RequestStatus.CLOSED);
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
+    void updateStatusChangesPendingReviewToClosed() {
+        StudyingRequest request = existingRequest(RequestStatus.PENDING_REVIEW);
+        request.setSubject(null);
+        request.setNote("Môn học chuyên đề tự chọn");
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestResponse response = service.updateStatus(userId, request.getId(), RequestStatus.CLOSED);
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.CLOSED);
+        assertThat(response.status()).isEqualTo(RequestStatus.CLOSED);
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
+    void reopeningClosedCustomSubjectReturnsToPendingReview() {
+        StudyingRequest request = existingRequest(RequestStatus.CLOSED);
+        request.setSubject(null);
+        request.setNote("Môn học chuyên đề tự chọn");
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+        when(employeeRepository.findAllUserIds()).thenReturn(List.of());
+
+        StudyingRequestResponse response = service.updateStatus(userId, request.getId(), RequestStatus.OPEN);
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.PENDING_REVIEW);
+        assertThat(response.status()).isEqualTo(RequestStatus.PENDING_REVIEW);
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
+    }
+
+    @Test
+    void reopeningClosedRequestQueuesItsEmbedding() {
+        StudyingRequest request = existingRequest(RequestStatus.CLOSED);
+        when(studyingRequestRepository.findByIdAndStudent_Id(request.getId(), studentId))
+                .thenReturn(Optional.of(request));
+        when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
+
+        StudyingRequestResponse response = service.updateStatus(userId, request.getId(), RequestStatus.OPEN);
+
+        assertThat(response.status()).isEqualTo(RequestStatus.OPEN);
+        verify(eventPublisher).publishEvent(
+                new EmbeddingRefreshRequestedEvent(RecommendationEntityType.STUDYING_REQUEST, request.getId()));
     }
 
     @Test
@@ -405,13 +585,14 @@ class StudyingRequestServiceTest {
     }
 
     @Test
-    void activateAfterPaymentChangesDraftToOpen() {
+    void activateAfterPaymentChangesDraftToOpenAndQueuesTagsAndVector() {
         StudyingRequest request = existingRequest(RequestStatus.DRAFT);
         when(studyingRequestRepository.findById(request.getId())).thenReturn(Optional.of(request));
         when(studyingRequestRepository.saveAndFlush(request)).thenReturn(request);
 
         assertThat(service.activateAfterPayment(request.getId()).status()).isEqualTo(RequestStatus.OPEN);
-        verify(eventPublisher, never()).publishEvent(any());
+        verify(eventPublisher).publishEvent(new EmbeddingRefreshRequestedEvent(
+                RecommendationEntityType.STUDYING_REQUEST, request.getId()));
     }
 
     @Test
@@ -430,6 +611,8 @@ class StudyingRequestServiceTest {
                         && notification.recipientUserId().equals(employeeUserId)
                         && notification.eventType() == NotificationEventType.STUDYING_REQUEST_REVIEW_REQUIRED
                         && notification.referenceId().equals(request.getId().toString())));
+        // Not live yet: nothing is sent to the AI service, and the posting cannot be recommended.
+        verify(eventPublisher, never()).publishEvent(any(EmbeddingRefreshRequestedEvent.class));
     }
 
     private StudyingRequestRequest request() {

@@ -1,6 +1,8 @@
 package com.ptutor.backend.service;
 
 import java.net.URI;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +25,7 @@ import com.ptutor.backend.dto.request.LessonRequest;
 import com.ptutor.backend.dto.command.WalletTransactionCommand;
 import com.ptutor.backend.dto.response.LessonResponse;
 import com.ptutor.backend.dto.response.LessonResponse.RefundSummary;
+import com.ptutor.backend.dto.response.LessonResponse.ComplaintSummary;
 import com.ptutor.backend.dto.response.PageResponse;
 import com.ptutor.backend.entity.Contract;
 import com.ptutor.backend.entity.Lesson;
@@ -39,22 +42,69 @@ import com.ptutor.backend.entity.enums.PaymentStatus;
 import com.ptutor.backend.entity.enums.PaymentInstallmentStatus;
 import com.ptutor.backend.entity.enums.ReferenceType;
 import com.ptutor.backend.entity.enums.WalletTransactionPurpose;
+import com.ptutor.backend.entity.enums.WalletTransactionStatus;
+import com.ptutor.backend.entity.enums.WalletTransactionType;
 import com.ptutor.backend.event.NotificationDomainEvent;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.mapper.LessonMapper;
 import com.ptutor.backend.repository.ComplaintRepository;
-import com.ptutor.backend.repository.RefundRequestLessonRepository;
+import com.ptutor.backend.repository.RefundRequestRepository;
 import com.ptutor.backend.repository.ContractRepository;
 import com.ptutor.backend.repository.LessonRepository;
 import com.ptutor.backend.repository.StudentRepository;
 import com.ptutor.backend.repository.TutorRepository;
 import com.ptutor.backend.repository.PaymentRepository;
+import com.ptutor.backend.repository.WalletTransactionRepository;
+import com.ptutor.backend.repository.RefundRequestLessonRepository;
 
-import lombok.RequiredArgsConstructor;
 
 @Service
-@RequiredArgsConstructor
 public class LessonService {
+
+    /** Compatibility constructor for tests from the pre-single-lesson refund model. */
+    public LessonService(
+            LessonRepository lessonRepository,
+            ContractRepository contractRepository,
+            TutorRepository tutorRepository,
+            StudentRepository studentRepository,
+            ComplaintRepository complaintRepository,
+            RefundRequestLessonRepository ignoredLegacyRepository,
+            LessonMapper lessonMapper,
+            Clock clock,
+            ContractPaymentInstallmentService installmentService,
+            LessonPayoutService payoutService,
+            ApplicationEventPublisher eventPublisher) {
+        this(lessonRepository, contractRepository, tutorRepository, studentRepository, complaintRepository, null,
+                lessonMapper, clock, installmentService, payoutService, eventPublisher, null);
+    }
+
+    @Autowired
+    public LessonService(
+            LessonRepository lessonRepository,
+            ContractRepository contractRepository,
+            TutorRepository tutorRepository,
+            StudentRepository studentRepository,
+            ComplaintRepository complaintRepository,
+            RefundRequestRepository refundRequestRepository,
+            LessonMapper lessonMapper,
+            Clock clock,
+            ContractPaymentInstallmentService installmentService,
+            LessonPayoutService payoutService,
+            ApplicationEventPublisher eventPublisher,
+            WalletTransactionRepository walletTransactions) {
+        this.lessonRepository = lessonRepository;
+        this.contractRepository = contractRepository;
+        this.tutorRepository = tutorRepository;
+        this.studentRepository = studentRepository;
+        this.complaintRepository = complaintRepository;
+        this.refundRequestRepository = refundRequestRepository;
+        this.lessonMapper = lessonMapper;
+        this.clock = clock;
+        this.installmentService = installmentService;
+        this.payoutService = payoutService;
+        this.eventPublisher = eventPublisher;
+        this.walletTransactions = walletTransactions;
+    }
 
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -68,12 +118,13 @@ public class LessonService {
     private final TutorRepository tutorRepository;
     private final StudentRepository studentRepository;
     private final ComplaintRepository complaintRepository;
-    private final RefundRequestLessonRepository refundRequestLessonRepository;
+    private final RefundRequestRepository refundRequestRepository;
     private final LessonMapper lessonMapper;
     private final Clock clock;
     private final ContractPaymentInstallmentService installmentService;
     private final LessonPayoutService payoutService;
     private final ApplicationEventPublisher eventPublisher;
+    private final WalletTransactionRepository walletTransactions;
 
     @Autowired(required = false)
     private ContractLessonProvisioningService lessonProvisioningService;
@@ -241,7 +292,7 @@ public class LessonService {
                     "A lesson can only be confirmed after it ends");
         }
         ensureNoBlockingComplaint(lesson.getContract());
-        if (refundRequestLessonRepository.existsByLesson_IdAndRefundRequest_StatusIn(
+        if (refundRequestRepository.existsByLesson_IdAndStatusIn(
                 lesson.getId(), OPEN_REFUND_STATUSES)) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_COMPLETION_ON_HOLD",
                     "Lesson completion is on hold while it is disputed in a refund request");
@@ -250,6 +301,22 @@ public class LessonService {
         lesson.setStatus(LessonStatus.CONFIRMED);
         payoutService.release(lesson);
         return toResponse(lessonRepository.saveAndFlush(lesson));
+    }
+
+    /** Cancel future lessons when either contract participant stops an active contract. */
+    @Transactional
+    public java.math.BigDecimal cancelUnstartedLessons(Contract contract) {
+        java.math.BigDecimal refunded = java.math.BigDecimal.ZERO;
+        List<Lesson> lessons = lessonRepository.findAllByContract_IdOrderByDateAscStartTimeAsc(contract.getId());
+        for (Lesson lesson : lessons) {
+            if (lesson.getStatus() != LessonStatus.SCHEDULED) continue;
+            java.math.BigDecimal amount = refundPaidLesson(lesson);
+            if (amount != null) refunded = refunded.add(amount);
+            lesson.setStatus(LessonStatus.CANCELLED);
+            installmentService.releasePendingLessonInstallment(lesson);
+        }
+        lessonRepository.saveAllAndFlush(lessons);
+        return refunded;
     }
 
     @Transactional
@@ -261,7 +328,7 @@ public class LessonService {
                 LessonStatus.PENDING_CONFIRMATION, deadline);
         // Lessons disputed in an open refund request wait for the reviewer's decision.
         java.util.Set<UUID> heldLessonIds = candidates.isEmpty() ? java.util.Set.of()
-                : java.util.Set.copyOf(refundRequestLessonRepository.findHeldLessonIds(
+                : java.util.Set.copyOf(refundRequestRepository.findHeldLessonIds(
                         candidates.stream().map(Lesson::getId).toList(), OPEN_REFUND_STATUSES));
         List<Lesson> completedLessons = candidates.stream()
                 .filter(lesson -> !heldLessonIds.contains(lesson.getId()))
@@ -459,12 +526,13 @@ public class LessonService {
         if (paymentRepository == null || walletService == null) {
             return null;
         }
-        return installmentService.findByLesson(lesson)
+        return installmentService.findForLesson(lesson)
                 .filter(installment -> installment.getStatus() == PaymentInstallmentStatus.PAID)
                 .flatMap(installment -> paymentRepository.findFirstByPaymentInstallment_IdAndStatusOrderByPaidAtDesc(
                         installment.getId(), PaymentStatus.PAID))
                 .map(payment -> {
-                    java.math.BigDecimal amount = payment.getAmount();
+                    BigDecimal amount = refundAmountForLesson(lesson, payment);
+                    if (amount.signum() <= 0) return null;
                     walletService.credit(new WalletTransactionCommand(
                             lesson.getContract().getStudent().getUser().getId(),
                             amount,
@@ -473,17 +541,34 @@ public class LessonService {
                             lesson.getId(),
                             "Hoàn tiền buổi học đã hủy",
                             "lesson-cancel-refund-" + lesson.getId()));
-                    payment.setStatus(PaymentStatus.REFUNDED);
-                    payment.setRefundedAmount(amount);
+                    BigDecimal refunded = payment.getRefundedAmount() == null
+                            ? BigDecimal.ZERO : payment.getRefundedAmount();
+                    BigDecimal totalRefunded = refunded.add(amount);
+                    payment.setRefundedAmount(totalRefunded);
+                    if (totalRefunded.compareTo(payment.getAmount()) >= 0) {
+                        payment.setStatus(PaymentStatus.REFUNDED);
+                    }
                     paymentRepository.saveAndFlush(payment);
                     return amount;
                 })
                 .orElse(null);
     }
 
+    private BigDecimal refundAmountForLesson(Lesson lesson, Payment payment) {
+        Contract contract = lesson.getContract();
+        BigDecimal unitPrice = contract.getPrice() == null
+                ? BigDecimal.ZERO
+                : contract.getPrice().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal alreadyRefunded = payment.getRefundedAmount() == null
+                ? BigDecimal.ZERO : payment.getRefundedAmount();
+        BigDecimal remaining = payment.getAmount().subtract(alreadyRefunded).max(BigDecimal.ZERO);
+        return unitPrice.min(remaining).setScale(2, RoundingMode.HALF_UP);
+    }
+
     private LessonResponse toResponse(Lesson lesson) {
         java.time.LocalDateTime paidAt = findPaidAt(lesson);
-        return toResponse(lesson, paidAt);
+        java.time.LocalDateTime tutorPaidAt = findTutorPaidAt(lesson);
+        return toResponse(lesson, paidAt, tutorPaidAt);
     }
 
     private List<LessonResponse> toResponses(List<Lesson> lessons, Contract contract) {
@@ -508,7 +593,7 @@ public class LessonService {
                     java.time.LocalDateTime paidAt = installmentService.findForLesson(lesson, installments)
                             .map(item -> paidAtByInstallment.get(item.getId()))
                             .orElse(null);
-                    return toResponse(lesson, paidAt);
+                    return toResponse(lesson, paidAt, findTutorPaidAt(lesson));
                 })
                 .toList();
     }
@@ -523,16 +608,55 @@ public class LessonService {
                 .orElse(null);
     }
 
-    private LessonResponse toResponse(Lesson lesson, java.time.LocalDateTime paidAt) {
-        RefundSummary refund = refundRequestLessonRepository.findFirstByLesson_IdOrderByCreatedAtDesc(lesson.getId())
-                .map(dispute -> new RefundSummary(
-                        dispute.getRefundRequest().getId(),
-                        dispute.getRefundRequest().getStatus(),
-                        dispute.getRefundRequest().getRefundAmount(),
-                        dispute.getRefundRequest().getDescription(),
-                        dispute.getRefundRequest().getCreatedAt()))
+    private java.time.LocalDateTime findTutorPaidAt(Lesson lesson) {
+        return walletTransactions
+                .findFirstByReferenceTypeAndReferenceIdAndPurposeAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+                        ReferenceType.LESSON, lesson.getId(), WalletTransactionPurpose.TUTOR_EARNING,
+                        WalletTransactionType.CREDIT, WalletTransactionStatus.COMPLETED)
+                .map(transaction -> transaction.getCreatedAt())
                 .orElse(null);
-        return lessonMapper.toResponse(lesson, paidAt, refund);
+    }
+
+    private LessonResponse toResponse(Lesson lesson, java.time.LocalDateTime paidAt,
+            java.time.LocalDateTime tutorPaidAt) {
+        RefundSummary refund = refundRequestRepository.findFirstByLesson_IdOrderByCreatedAtDesc(lesson.getId())
+                .map(request -> new RefundSummary(
+                        request.getId(), request.getStatus(), request.getRefundAmount(), request.getDescription(),
+                        request.getCreatedAt(), request.getStatus() == RefundRequestStatus.REFUNDED
+                                ? request.getReviewedAt() : null))
+                .orElse(null);
+        ComplaintSummary complaint = complaintRepository.findAllByContract_IdOrderByCreatedAtDesc(lesson.getContract().getId())
+                .stream()
+                .findFirst()
+                .map(item -> new ComplaintSummary(item.getId(), item.getTitle(), item.getStatus(),
+                        item.getUser() == null ? null : item.getUser().getId()))
+                .orElse(null);
+        var refundTransaction = findRefundTransaction(lesson);
+        return lessonMapper.toResponse(lesson, paidAt, tutorPaidAt, isTuitionPaid(lesson), refund, complaint,
+                refundTransaction == null ? null : refundTransaction.getAmount(),
+                refundTransaction == null ? null : refundTransaction.getCreatedAt());
+    }
+
+    private com.ptutor.backend.entity.WalletTransaction findRefundTransaction(Lesson lesson) {
+        if (walletTransactions == null) return null;
+        return walletTransactions
+                .findFirstByReferenceTypeAndReferenceIdAndPurposeAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+                        ReferenceType.LESSON, lesson.getId(), WalletTransactionPurpose.CONTRACT_REFUND,
+                        WalletTransactionType.CREDIT, WalletTransactionStatus.COMPLETED)
+                .orElse(null);
+    }
+
+    private boolean isTuitionPaid(Lesson lesson) {
+        if (installmentService.findForLesson(lesson)
+                .map(item -> item.getStatus() == PaymentInstallmentStatus.PAID)
+                .orElse(false)) {
+            return true;
+        }
+        if (paymentRepository == null) return false;
+        return installmentService.findForLesson(lesson)
+                .flatMap(item -> paymentRepository.findFirstByPaymentInstallment_IdAndStatusOrderByPaidAtDesc(
+                        item.getId(), PaymentStatus.PAID))
+                .isPresent();
     }
 
     private String normalize(String value) {

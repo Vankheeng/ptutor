@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
+import { AssistantWidget } from '../../components/assistant/AssistantWidget';
+import { SupportRequestDialog } from '../../components/assistant/SupportRequestDialog';
 import logo from '../../assets/ptutor-logo.svg';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { useNotificationUnreadCount } from '../../hooks/useNotificationUnreadCount';
@@ -14,8 +16,10 @@ const navigation = [
   { section: 'TEACHING', to: '/tutor/applications', label: 'Ứng tuyển của tôi', icon: 'edit' },
   { section: 'TEACHING', to: '/tutor/sections/contracts', label: 'Hợp đồng', icon: 'contract' },
   { section: 'TEACHING', to: '/tutor/sections/calendar', label: 'Lịch dạy', icon: 'calendar' },
+  { section: 'TEACHING', to: '/tutor/refund-requests', label: 'Yêu cầu hoàn tiền', icon: 'refund' },
   { section: 'TEACHING', to: '/tutor/complaints', label: 'Khiếu nại', icon: 'support' },
   { section: 'ACCOUNT', to: '/tutor/notifications', label: 'Thông báo', icon: 'bell' },
+  { section: 'ACCOUNT', to: '/tutor/support-requests', label: 'Yêu cầu hỗ trợ', icon: 'support' },
   { section: 'ACCOUNT', to: '/tutor/wallet', label: 'Ví tiền', icon: 'wallet' },
   { section: 'ACCOUNT', to: '/tutor/wallet/transactions', label: 'Lịch sử giao dịch', icon: 'history' },
   { section: 'ACCOUNT', to: '/tutor/wallet/analytics', label: 'Phân tích thu chi', icon: 'dashboard' },
@@ -98,7 +102,10 @@ export function TutorLayout() {
                 navigate('/');
               }}
             >
-              <span aria-hidden="true">⇥</span>Đăng xuất
+              <span aria-hidden="true">
+                <Icon name="logout" size={18} />
+              </span>
+              Đăng xuất
             </button>
           </div>
         </nav>
@@ -108,6 +115,9 @@ export function TutorLayout() {
           <Outlet />
         </div>
       </main>
+      <AssistantWidget
+        renderSupportDialog={(draft, close) => <SupportRequestDialog draft={draft} basePath="/tutor" onClose={close} />}
+      />
     </div>
   );
 }

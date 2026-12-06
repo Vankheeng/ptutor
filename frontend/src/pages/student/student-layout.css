@@ -83,7 +83,7 @@
 }
 .student-identity small {
   font-size: 10px;
-  color: #84889a;
+  color: #000;
 }
 .student-nav {
   display: grid;
@@ -100,7 +100,7 @@
 }
 .student-nav-label {
   padding: 0 12px 6px;
-  color: #a1a5b5;
+  color: #000;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -114,7 +114,7 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #666b7e;
+  color: #000;
   text-decoration: none;
   font: inherit;
   font-size: 11px;
@@ -127,7 +127,7 @@
 }
 .student-nav-link > span {
   width: 18px;
-  color: #85899b;
+  color: #000;
   text-align: center;
   font-size: 16px;
 }

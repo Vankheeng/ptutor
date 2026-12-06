@@ -47,6 +47,14 @@
   border-top: 1px solid #eff0f5;
 }
 
+/* Các nhãn và mục sidebar vốn dùng màu xám được hiển thị màu đen. */
+.tutor-identity small,
+.tutor-nav-label,
+.tutor-nav-link:not(.active),
+.tutor-nav-link:not(.active) > span {
+  color: #000;
+}
+
 .tutor-sidebar::-webkit-scrollbar {
   width: 5px;
 }

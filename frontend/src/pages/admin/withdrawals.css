@@ -1,5 +1,5 @@
 .admin-withdrawal-page {
-  max-width: 1100px;
+  max-width: none;
 }
 .admin-withdrawal-page .admin-back {
   min-height: 28px;
@@ -44,7 +44,8 @@
   flex-basis: 560px;
 }
 .admin-withdrawal-page .admin-column-side {
-  flex: 0 1 300px;
+  flex: 1 1 300px;
+  max-width: 380px;
 }
 .admin-withdrawal-help {
   margin: 0;

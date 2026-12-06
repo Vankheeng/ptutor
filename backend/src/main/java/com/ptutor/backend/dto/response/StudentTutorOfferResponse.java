@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.RequestStatus;
 import com.ptutor.backend.entity.enums.TeachingMode;
 
@@ -16,6 +17,9 @@ public record StudentTutorOfferResponse(
         String tutorLastName,
         String tutorEmail,
         String tutorPhone,
+        ContactShareStatus contactShareStatus,
+        ContactShareStatus studentContactShareStatus,
+        String tutorContactUrl,
         UUID studyingRequestId,
         String studyingRequestTitle,
         UUID studentId,

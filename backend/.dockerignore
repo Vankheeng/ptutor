@@ -1,0 +1,11 @@
+target
+*.iml
+.idea
+src/main/resources/application.yml
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks

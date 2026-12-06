@@ -13,6 +13,7 @@ import {
 } from '../../services/studentApi';
 import { RequestOfferActions } from '../../components/common-user/RequestOfferActions';
 import '../tutor/tutor.css';
+import './student-received-offers.css';
 
 type OfferWithRequest = TutorOffer & { request: StudyingRequest };
 const statuses: Array<'ALL' | ApplicationStatus> = ['ALL', 'PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'];
@@ -72,7 +73,7 @@ export function OffersPage() {
     }
   };
   return (
-    <>
+    <div className="student-offers-page">
       <div className="tutor-page-heading tutor-proposals-heading">
         <div>
           <h1>Đề nghị từ gia sư</h1>
@@ -123,15 +124,14 @@ export function OffersPage() {
         </div>
       ) : (
         <section className="tutor-proposals-table-wrap">
-          <table className="tutor-proposals-table">
+          <table className="tutor-proposals-table student-received-offers-table">
             <thead>
               <tr>
                 <th>Gia sư</th>
                 <th>Yêu cầu / Môn học</th>
-                <th>Nội dung đề nghị</th>
-                <th>Thời gian gửi</th>
+                <th className="student-received-offers-date">Thời gian gửi</th>
                 <th>Trạng thái</th>
-                <th>Thao tác</th>
+                <th className="student-received-offers-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -148,24 +148,19 @@ export function OffersPage() {
                   <td>
                     <strong>{offer.request.title || offer.studyingRequestTitle || 'Yêu cầu tìm gia sư'}</strong>
                     <small>
-                      {offer.subjectName} · {offer.gradeName}
+                      {offer.subjectName} – {offer.gradeName}
                     </small>
                   </td>
-                  <td>
-                    <span className="tutor-proposal-message">
-                      {offer.message || offer.preferredSchedule || 'Không có lời nhắn'}
-                    </span>
-                  </td>
-                  <td>{formatDateTime(offer.createdAt)}</td>
+                  <td className="student-received-offers-date">{formatDateTime(offer.createdAt)}</td>
                   <td>
                     <span className={`tutor-proposal-status status-${offer.status.toLowerCase()}`}>
                       {statusLabel(offer.status)}
                     </span>
                   </td>
-                  <td>
+                  <td className="student-received-offers-actions">
                     <div className="tutor-proposal-row-actions">
                       <button
-                        className="tutor-button secondary small"
+                        className="tutor-button secondary small student-offer-view-button"
                         type="button"
                         onClick={() => navigate(`/student/studying-requests/${offer.request.id}`)}
                       >
@@ -187,7 +182,7 @@ export function OffersPage() {
           </table>
         </section>
       )}
-    </>
+    </div>
   );
 }
 

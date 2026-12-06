@@ -148,7 +148,31 @@ class ContractServiceTest {
         assertThat(saved.getTeachingMode()).isEqualTo(TeachingMode.ONLINE);
         assertThat(saved.getCreatedBy()).isSameAs(student.getUser());
         assertThat(saved.getTutorStudentRequest()).isSameAs(tutorRequest);
+        assertThat(studyingRequest.getStatus()).isEqualTo(RequestStatus.OPEN);
+        assertThat(tutorRequest.getStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
+        verify(lessonProvisioningService).validateScheduleConflicts(saved, false);
         verify(lessonProvisioningService).provision(saved);
+    }
+
+    @Test
+    void studentSchedulePreviewChecksOnlyActiveContractLessons() {
+        StudyingRequest studyingRequest = studyingRequest(RequestStatus.OPEN);
+        TutorStudentRequest tutorRequest = TutorStudentRequest.builder()
+                .tutor(tutor)
+                .studyingRequest(studyingRequest)
+                .grade(grade)
+                .teachingMode(TeachingMode.ONLINE)
+                .status(ApplicationStatus.ACCEPTED)
+                .build();
+        tutorRequest.setId(tutorRequestId);
+        when(studentRepository.findByUser_Id(studentUserId)).thenReturn(Optional.of(student));
+        when(tutorStudentRequestRepository.findByIdAndStudyingRequest_Id(tutorRequestId, studyingRequestId))
+                .thenReturn(Optional.of(tutorRequest));
+
+        service.checkStudentContractSchedule(studentUserId, studyingRequestId, tutorRequestId, terms());
+
+        verify(lessonProvisioningService)
+                .findScheduleConflictMessages(any(Contract.class), eq(false), eq(false));
     }
 
     @Test
@@ -441,6 +465,7 @@ class ContractServiceTest {
         Contract contract = studentOriginContract(ContractStatus.PENDING);
         Contract activeContract = studentOriginContract(ContractStatus.ACTIVE);
         activeContract.setId(contract.getId());
+        activeContract.getTutorStudentRequest().getStudyingRequest().setStatus(RequestStatus.OPEN);
         when(contractTimeProvider.today()).thenReturn(LocalDate.of(2026, 9, 1));
         when(contractTimeProvider.now()).thenReturn(java.time.LocalDateTime.of(2026, 9, 1, 10, 0));
         when(contractRepository.findDetailedByIdAndParticipantUserId(contract.getId(), tutorUserId))
@@ -456,6 +481,11 @@ class ContractServiceTest {
                 eq(ContractStatus.ACTIVE), any(), any());
         verify(installmentService).ensureForActiveContract(activeContract);
         verify(lessonProvisioningService).provision(activeContract);
+        verify(lessonProvisioningService)
+                .findScheduleConflictMessages(contract, true, false);
+        assertThat(activeContract.getTutorStudentRequest().getStatus()).isEqualTo(ApplicationStatus.CONNECTED);
+        assertThat(activeContract.getTutorStudentRequest().getStudyingRequest().getStatus())
+                .isEqualTo(RequestStatus.MATCHED);
     }
 
     @Test

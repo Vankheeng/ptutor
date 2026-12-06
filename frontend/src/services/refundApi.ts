@@ -72,7 +72,21 @@ export interface ContractLesson {
   status: LessonStatus;
   note: string | null;
   markedTaughtAt: string | null;
+  tuitionPaid?: boolean;
   paidAt: string | null;
+  complaint: {
+    id: string;
+    title: string;
+    status: string;
+    complainantUserId: string | null;
+  } | null;
+  refundedAmount?: number | null;
+  refundedAt?: string | null;
+  refund: {
+    id: string;
+    status: RefundRequestStatus;
+    refundAmount: number | null;
+  } | null;
 }
 
 export interface AdminRefundSummary {
@@ -162,6 +176,7 @@ export interface TutorResponseInput {
   message: string;
   lessonPositions: { lessonId: string; position: LessonOutcome }[];
   evidences: EvidenceInput[];
+  acceptRefund: boolean;
 }
 
 export interface RefundApprovalInput {
@@ -190,6 +205,12 @@ export const uploadRefundEvidence = (file: File) => {
   const body = new FormData();
   body.append('file', file);
   return post<RefundEvidenceUploadResponse>('/api/v1/students/me/refund-requests/evidence-upload', body);
+};
+
+export const uploadTutorRefundEvidence = (file: File) => {
+  const body = new FormData();
+  body.append('file', file);
+  return post<RefundEvidenceUploadResponse>('/api/v1/tutors/me/refund-requests/evidence-upload', body);
 };
 
 export const confirmContractLesson = (lessonId: string) =>

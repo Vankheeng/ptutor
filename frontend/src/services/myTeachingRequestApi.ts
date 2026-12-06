@@ -2,7 +2,13 @@ import { ApiError, get, patch, post, put } from './httpClient';
 import type { TeachingRequest } from '../types/api';
 import type { ContractTerms, PaymentInitiation, ScheduleConflictCheckResponse } from './studentApi';
 
-export const TEACHING_REQUEST_FEE_PER_STUDENT = 50_000;
+export interface PostingFees {
+  studyingRequestFee: number;
+  teachingRequestFeePerStudent: number;
+}
+
+export const getPostingFees = (signal?: AbortSignal) =>
+  get<PostingFees>('/api/v1/users/me/posting-fees', { signal });
 
 export interface TeachingRequestInput {
   subjectId?: string;
@@ -26,7 +32,9 @@ export interface StudentTeachingApplication {
   studentFirstName: string;
   studentLastName: string;
   studentEmail: string;
-  studentPhone?: string | null;
+  contactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  tutorContactShareStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  studentContactUrl: string | null;
   gradeId: string;
   gradeName: string;
   teachingRequestId: string;
@@ -49,6 +57,12 @@ export const getMyTeachingRequest = (id: string, signal?: AbortSignal) =>
   get<TeachingRequest>(`${base}/${id}`, { signal });
 export const getTeachingRequestApplications = (id: string, signal?: AbortSignal) =>
   get<StudentTeachingApplication[]>(`${base}/${id}/student-requests`, { signal });
+export const requestStudentContact = (teachingRequestId: string, applicationId: string) =>
+  post<StudentTeachingApplication>(`${base}/${teachingRequestId}/student-requests/${applicationId}/contact-request`);
+export const respondToApplicationTutorContact = (teachingRequestId: string, applicationId: string, approve: boolean) =>
+  patch<StudentTeachingApplication>(
+    `${base}/${teachingRequestId}/student-requests/${applicationId}/tutor-contact-request/${approve ? 'approve' : 'reject'}`
+  );
 export const updateTeachingRequestApplication = (
   teachingRequestId: string,
   requestId: string,

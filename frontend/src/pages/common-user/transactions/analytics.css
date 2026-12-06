@@ -37,8 +37,8 @@
 .expense-bar { background: linear-gradient(180deg, #ffbd58, #f29417); }
 .withdrawal-bar { background: linear-gradient(180deg, #f3486a, #df1742); }
 .analytics-lower-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, .8fr); gap: 12px; }
-.analytics-donut-layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 18px; }
-.analytics-donut { width: 140px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
+.analytics-donut-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 22px; }
+.analytics-donut { width: 180px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
 .analytics-donut > div { width: 68%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: #fff; text-align: center; }
 .analytics-donut strong { max-width: 100%; overflow: hidden; color: #6335d7; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .analytics-donut span { margin-top: 4px; color: #8a8095; font-size: 8px; }

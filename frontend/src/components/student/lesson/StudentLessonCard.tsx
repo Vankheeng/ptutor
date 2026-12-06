@@ -1,7 +1,7 @@
 import type { Contract } from '../../../services/studentApi';
 import { ProfileNameLink } from '../../common-user/ProfileNameLink';
 import type { ContractLesson } from '../../../services/refundApi';
-import { confirmationDeadline, formatDateTimeValue, timeLeft } from '../../refund/refundFormat';
+import { confirmationDeadline, formatDateTimeValue, formatMoney, timeLeft } from '../../refund/refundFormat';
 import { Icon } from '../../ui/Icon';
 import { isLessonFinished } from './studentLessonUtils';
 
@@ -10,6 +10,7 @@ type Props = {
   contract?: Contract | null;
   held?: boolean;
   busy?: boolean;
+  onOpen: () => void;
   onConfirm: () => void;
   onRefund: () => void;
 };
@@ -34,7 +35,7 @@ function dateParts(value: string) {
   };
 }
 
-export function StudentLessonCard({ lesson, contract, held = false, busy, onConfirm, onRefund }: Props) {
+export function StudentLessonCard({ lesson, contract, held = false, busy, onOpen, onConfirm, onRefund }: Props) {
   const waitingForPayment = !lesson.paidAt;
   const finished = isLessonFinished(lesson);
   const canAct = lesson.status === 'PENDING_CONFIRMATION' && finished && !held;
@@ -42,11 +43,31 @@ export function StudentLessonCard({ lesson, contract, held = false, busy, onConf
   const tutorName =
     [contract?.tutorFirstName, contract?.tutorLastName].filter(Boolean).join(' ') || 'Chưa có thông tin';
   const date = dateParts(lesson.date);
-  const paymentLabel = held ? 'Đang xử lý hoàn tiền' : waitingForPayment ? 'Chưa thanh toán' : 'Đã thanh toán';
-  const paymentTone = held ? 'pending' : waitingForPayment ? 'waiting-payment' : 'success';
+  const paymentLabel =
+    lesson.refundedAmount && lesson.refundedAmount > 0
+      ? `Đã hoàn tiền: ${formatMoney(lesson.refundedAmount)}`
+      : held
+        ? 'Đang xử lý hoàn tiền'
+        : waitingForPayment
+          ? 'Chờ học viên thanh toán'
+          : 'Đã thanh toán';
+  const paymentTone =
+    lesson.refundedAmount && lesson.refundedAmount > 0
+      ? 'success'
+      : held
+        ? 'pending'
+        : waitingForPayment
+          ? 'waiting-payment'
+          : 'success';
 
   return (
     <article className={`student-lesson-card ${waitingForPayment ? 'waiting-payment' : tone[lesson.status]}`}>
+      <button
+        className="student-lesson-card-open"
+        type="button"
+        aria-label={`Xem chi tiết buổi học ${lesson.title || contract?.subjectName || ''}, ${date.weekday} ${date.day}/${date.monthYear}`}
+        onClick={onOpen}
+      />
       <div className="student-lesson-card-summary">
         <div className="student-lesson-card-date" aria-label={`Ngày học ${date.weekday} ${date.day}/${date.monthYear}`}>
           <span>{date.weekday}</span>
@@ -108,7 +129,7 @@ export function StudentLessonCard({ lesson, contract, held = false, busy, onConf
           {lesson.status === 'SCHEDULED' && finished && <small>Đang chờ gia sư xác nhận buổi học.</small>}
           {deadline && (
             <small>
-              Hạn xác nhận: {formatDateTimeValue(deadline)} · {timeLeft(deadline)}
+              Hạn xác nhận: {formatDateTimeValue(deadline)} – {timeLeft(deadline)}
             </small>
           )}
         </div>

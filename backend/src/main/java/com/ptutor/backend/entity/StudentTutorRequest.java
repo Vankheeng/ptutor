@@ -1,8 +1,10 @@
 package com.ptutor.backend.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLRestriction;
 
 import jakarta.persistence.Column;
@@ -23,10 +25,12 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 
 import com.ptutor.backend.entity.enums.ApplicationStatus;
+import com.ptutor.backend.entity.enums.ContactShareStatus;
 import com.ptutor.backend.entity.enums.LearningMode;
 
 @Entity
 @Table(name = "student_tutor_requests")
+@DynamicUpdate
 @SQLDelete(sql = "UPDATE student_tutor_requests SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
 @SQLRestriction("deleted_at IS NULL")
 @Getter
@@ -88,4 +92,30 @@ public class StudentTutorRequest extends BaseEntity {
     @NonFinal
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status;
+
+    @Column(name = "responded_at")
+    @NonFinal
+    private LocalDateTime respondedAt;
+
+    @Column(name = "contact_share_status", length = 30)
+    @Enumerated(EnumType.STRING)
+    @NonFinal
+    private ContactShareStatus contactShareStatus;
+
+    @Column(name = "contact_share_requested_at")
+    @NonFinal
+    private LocalDateTime contactShareRequestedAt;
+
+    @Column(name = "contact_share_responded_at")
+    @NonFinal
+    private LocalDateTime contactShareRespondedAt;
+
+    @Column(name = "tutor_contact_share_status", length = 30)
+    @Enumerated(EnumType.STRING)
+    @NonFinal
+    private ContactShareStatus tutorContactShareStatus;
+
+    @Column(name = "tutor_contact_share_requested_at")
+    @NonFinal
+    private LocalDateTime tutorContactShareRequestedAt;
 }
