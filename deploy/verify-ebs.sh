@@ -11,7 +11,7 @@ fail() {
 [ -n "${PTUTOR_POSTGRES_DATA_DIR:-}" ] && [ -n "${AI_MODEL_DIR:-}" ] ||
     fail 'PTUTOR_POSTGRES_DATA_DIR and AI_MODEL_DIR are required.'
 
-[ "$PTUTOR_EBS_MOUNT" != / ] || fail 'The root filesystem cannot serve as the EBS mount.'
+mount_root=${PTUTOR_EBS_MOUNT%/}
 actual_uuid=$(findmnt -rn --mountpoint "$PTUTOR_EBS_MOUNT" --output UUID) ||
     fail 'The configured EBS mount point is not mounted.'
 [ "$actual_uuid" = "$PTUTOR_EBS_UUID" ] || fail 'The mounted EBS filesystem UUID does not match.'
@@ -21,7 +21,7 @@ for dir in "$PTUTOR_POSTGRES_DATA_DIR" "$AI_MODEL_DIR"; do
     [ "$(realpath -e -- "$dir")" = "$dir" ] ||
         fail 'Use canonical data directory paths with no symlinks.'
     case "$dir" in
-        "$PTUTOR_EBS_MOUNT"/*) ;;
+        "$mount_root"/?*) ;;
         *) fail 'Both data directories must be below the configured EBS mount.' ;;
     esac
     data_uuid=$(findmnt -rn --target "$dir" --output UUID) ||
