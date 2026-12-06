@@ -809,6 +809,37 @@
 .student-rec-layout .rec-results {
   order: 3;
 }
+.tutor-student-recommendations.student-rec-layout {
+  gap: 18px;
+}
+.tutor-rec-empty {
+  min-height: 180px;
+  padding: 30px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  background: #fff;
+  border: 1px dashed #dcdeea;
+  border-radius: 14px;
+  color: #777c8e;
+}
+.tutor-rec-empty h3 {
+  margin: 12px 0 3px;
+  color: #34384a;
+  font-size: 14px;
+}
+.tutor-rec-empty p {
+  margin: 4px 0;
+  font-size: 11px;
+}
+.tutor-rec-empty .tutor-button {
+  margin-top: 10px;
+}
+.tutor-student-recommendations .rec-interest-button.is-interested:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .student-rec-layout > .tutor-marketplace {
   order: 2;
 }
@@ -918,6 +949,12 @@
 .rec-search-form .rec-topic {
   order: 12;
   grid-column: span 2;
+}
+.rec-search-form.tutor-student-recommendations .rec-criteria-panel:not([hidden]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rec-search-form.tutor-student-recommendations :is(.rec-saved-request, .rec-price, .tutor-segment-field) {
+  grid-column: span 1;
 }
 .rec-search-form .rec-schedule {
   order: 13;
@@ -1040,6 +1077,12 @@
   .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .rec-search-form.tutor-student-recommendations .rec-criteria-panel:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rec-search-form.tutor-student-recommendations .tutor-segment-field {
+    grid-column: 1 / -1;
+  }
   .rec-search-form .rec-keyword {
     grid-column: span 2;
   }
@@ -1057,6 +1100,12 @@
 @media (max-width: 600px) {
   .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .rec-search-form.tutor-student-recommendations .rec-criteria-panel:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rec-search-form.tutor-student-recommendations .tutor-segment-field {
+    grid-column: 1;
   }
   .rec-search-form .rec-advanced-toggle {
     margin-top: 0;

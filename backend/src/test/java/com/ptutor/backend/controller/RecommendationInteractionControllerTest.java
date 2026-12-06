@@ -39,6 +39,7 @@ class RecommendationInteractionControllerTest {
 
     @Mock RecommendationEventService eventService;
     @Mock TeachingRequestService teachingRequestService;
+    @Mock com.ptutor.backend.service.FavoriteStudyingRequestService favoriteStudyingRequests;
     @Mock RefineService refineService;
     @Mock PreferenceProfileService profileService;
     @Mock com.ptutor.backend.service.QueryParseService queryParseService;
@@ -51,7 +52,7 @@ class RecommendationInteractionControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new RecommendationInteractionController(
-                eventService, teachingRequestService, refineService, profileService, queryParseService,
+                eventService, teachingRequestService, favoriteStudyingRequests, refineService, profileService, queryParseService,
                 new ApiResponseFactory(Clock.systemUTC()),
                 currentUserProvider)).build();
     }

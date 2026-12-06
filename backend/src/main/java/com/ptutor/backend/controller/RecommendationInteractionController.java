@@ -17,6 +17,7 @@ import com.ptutor.backend.dto.request.QueryParseRequest;
 import com.ptutor.backend.dto.request.RecommendationEventRequest;
 import com.ptutor.backend.dto.request.RecommendationRefineRequest;
 import com.ptutor.backend.dto.response.QueryParseResponse;
+import com.ptutor.backend.dto.response.StudyingRequestSearchResponse;
 import com.ptutor.backend.dto.response.TeachingRequestResponse;
 import com.ptutor.backend.response.ApiResponse;
 import com.ptutor.backend.response.ApiResponseFactory;
@@ -26,6 +27,7 @@ import com.ptutor.backend.service.QueryParseService;
 import com.ptutor.backend.service.RecommendationEventService;
 import com.ptutor.backend.service.RefineService;
 import com.ptutor.backend.service.TeachingRequestService;
+import com.ptutor.backend.service.FavoriteStudyingRequestService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class RecommendationInteractionController {
 
     private final RecommendationEventService eventService;
     private final TeachingRequestService teachingRequestService;
+    private final FavoriteStudyingRequestService favoriteStudyingRequests;
     private final RefineService refineService;
     private final PreferenceProfileService profileService;
     private final QueryParseService queryParseService;
@@ -64,6 +67,36 @@ public class RecommendationInteractionController {
         return ResponseEntity.ok(responseFactory.success(
                 "RECOMMENDATION_EVENT_RECORDED", "Event recorded", null,
                 "/api/v1/recommendations/" + logId + "/events"));
+    }
+
+    @GetMapping("/tutors/me/favorite-studying-requests/ids")
+    public ResponseEntity<ApiResponse<List<UUID>>> favoriteStudyingRequestIds() {
+        return ResponseEntity.ok(responseFactory.success(
+                favoriteStudyingRequests.ids(currentUserProvider.getCurrentUserId()),
+                "/api/v1/tutors/me/favorite-studying-requests/ids"));
+    }
+
+    @GetMapping("/tutors/me/favorite-studying-requests")
+    public ResponseEntity<ApiResponse<List<StudyingRequestSearchResponse>>> favoriteStudyingRequests() {
+        return ResponseEntity.ok(responseFactory.success(
+                favoriteStudyingRequests.openRequests(currentUserProvider.getCurrentUserId()),
+                "/api/v1/tutors/me/favorite-studying-requests"));
+    }
+
+    @PostMapping("/tutors/me/favorite-studying-requests/{requestId}")
+    public ResponseEntity<ApiResponse<Void>> addFavoriteStudyingRequest(@PathVariable UUID requestId) {
+        favoriteStudyingRequests.add(currentUserProvider.getCurrentUserId(), requestId);
+        return ResponseEntity.ok(responseFactory.success(
+                "FAVORITE_STUDYING_REQUEST_ADDED", "Favorite studying request added", null,
+                "/api/v1/tutors/me/favorite-studying-requests/" + requestId));
+    }
+
+    @DeleteMapping("/tutors/me/favorite-studying-requests/{requestId}")
+    public ResponseEntity<ApiResponse<Void>> removeFavoriteStudyingRequest(@PathVariable UUID requestId) {
+        favoriteStudyingRequests.remove(currentUserProvider.getCurrentUserId(), requestId);
+        return ResponseEntity.ok(responseFactory.success(
+                "FAVORITE_STUDYING_REQUEST_REMOVED", "Favorite studying request removed", null,
+                "/api/v1/tutors/me/favorite-studying-requests/" + requestId));
     }
 
     @GetMapping("/students/me/favorite-tutors")

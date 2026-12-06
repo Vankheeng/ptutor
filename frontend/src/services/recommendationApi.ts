@@ -1,5 +1,6 @@
 import { del, get, post, put } from './httpClient';
 import type { Availability, TeachingMode, TeachingRequest } from '../types/api';
+import type { StudyingRequestSearchResponse } from './studyingRequestApi';
 
 export type ModePreference = 'ONLINE' | 'OFFLINE' | 'ANY';
 export type AreaScope = 'DISTRICTS' | 'PROVINCE' | 'ANY';
@@ -147,6 +148,22 @@ export function addFavoriteTutorRequest(requestId: string) {
 
 export function removeFavoriteTeachingRequest(requestId: string) {
   return del<null>(`/api/v1/students/me/favorite-tutors/teaching-requests/${encodeURIComponent(requestId)}`);
+}
+
+export function getFavoriteStudyingRequestIds(signal?: AbortSignal) {
+  return get<string[]>('/api/v1/tutors/me/favorite-studying-requests/ids', { signal });
+}
+
+export function getFavoriteStudyingRequests(signal?: AbortSignal) {
+  return get<StudyingRequestSearchResponse[]>('/api/v1/tutors/me/favorite-studying-requests', { signal });
+}
+
+export function addFavoriteStudyingRequest(requestId: string) {
+  return post<null>(`/api/v1/tutors/me/favorite-studying-requests/${encodeURIComponent(requestId)}`);
+}
+
+export function removeFavoriteStudyingRequest(requestId: string) {
+  return del<null>(`/api/v1/tutors/me/favorite-studying-requests/${encodeURIComponent(requestId)}`);
 }
 
 const tagRequests = new Map<string, Promise<RecommendationTag[]>>();
