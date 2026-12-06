@@ -33,7 +33,7 @@ import com.ptutor.backend.exception.ApiException;
  * Administrators look at the learned weights, roll back to an older version and set a model's mode at runtime.
  * Rows are rolled back; the shared weight provider loads again afterwards.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.recommendation.learning.models.B_T2S.mode=SHADOW")
 @Transactional
 class AdminRecommendationWeightIntegrationTest {
 
