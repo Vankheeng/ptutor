@@ -11,8 +11,13 @@ docs
 assistant-service/models
 assistant-service/eval/reports
 assistant-service/eval/.cache
-assistant-service/.env
-.env
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
 .git
 tmp
 worktrees

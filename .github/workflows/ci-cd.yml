@@ -1,0 +1,189 @@
+name: PTutor CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --runInBand
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: ptutor_test
+          POSTGRES_USER: ptutor_test
+          POSTGRES_PASSWORD: ptutor_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ptutor_test -d ptutor_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Test and package Backend
+        working-directory: backend
+        env:
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/ptutor_test
+          DB_USERNAME: ptutor_test
+          DB_PASSWORD: ptutor_test
+          SPRING_PROFILES_INCLUDE: prod
+          CORS_ALLOWED_ORIGINS: http://localhost:5173
+          AI_SERVICE_ENABLED: 'false'
+          PAYMENT_STUDYING_REQUEST_FEE: '100000'
+          PAYMENT_TEACHING_REQUEST_FEE: '50000'
+          VNPAY_TMN_CODE: ''
+          VNPAY_HASH_SECRET: ''
+          VNPAY_PAYMENT_URL: ''
+          VNPAY_RETURN_URL: ''
+          VNPAY_FRONTEND_RETURN_URL: ''
+          VNPAY_IPN_URL: ''
+        run: |
+          export DB_URL="$TEST_DB_URL"
+          export JWT_SECRET="$(openssl rand -base64 48)"
+          export CITIZEN_ID_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          export BANK_ACCOUNT_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  python:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - directory: ai-service
+            version: '3.11'
+          - directory: assistant-service
+            version: '3.12'
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ptutor_test
+          POSTGRES_PASSWORD: ptutor_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ptutor_test -d postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.version }}
+          cache: pip
+          cache-dependency-path: |
+            ${{ matrix.directory }}/requirements.txt
+            ${{ matrix.directory }}/requirements-dev.txt
+      - name: Run Python tests
+        working-directory: ${{ matrix.directory }}
+        env:
+          ASSISTANT_TEST_ADMIN_DATABASE_URL: postgresql+psycopg://ptutor_test:ptutor_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest
+
+  deploy:
+    needs: [frontend, backend, python]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PTUTOR_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    concurrency:
+      group: ptutor-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-southeast-1
+      INSTANCE_ID: ${{ vars.PTUTOR_EC2_INSTANCE_ID }}
+      CHECKOUT_DIR: ${{ vars.PTUTOR_CHECKOUT_DIR }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate deployment target
+        run: |
+          [[ "$INSTANCE_ID" =~ ^i-([0-9a-f]{8}|[0-9a-f]{17})$ ]] || {
+            echo 'Set PTUTOR_EC2_INSTANCE_ID in the production environment.' >&2
+            exit 1
+          }
+          [[ "$CHECKOUT_DIR" =~ ^/[A-Za-z0-9._/-]+$ && "$CHECKOUT_DIR" != / ]] || {
+            echo 'Set PTUTOR_CHECKOUT_DIR to the absolute checkout path on EC2.' >&2
+            exit 1
+          }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.PTUTOR_AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: ptutor-${{ github.run_id }}
+      - name: Deploy over AWS Systems Manager
+        run: |
+          script=$(base64 -w 0 deploy/release.sh)
+          printf -v command 'printf %%s %q | base64 -d | bash -s -- %q %q' \
+            "$script" "$GITHUB_SHA" "$CHECKOUT_DIR"
+          parameters=$(jq -cn --arg command "$command" \
+            '{commands: [$command], executionTimeout: ["2400"]}')
+
+          command_id=$(aws ssm send-command --document-name AWS-RunShellScript \
+            --instance-ids "$INSTANCE_ID" --parameters "$parameters" --timeout-seconds 120 \
+            --query Command.CommandId --output text)
+          echo "SSM command $command_id"
+
+          deadline=$((SECONDS + 2700))
+          while (( SECONDS < deadline )); do
+            if status=$(aws ssm get-command-invocation --command-id "$command_id" \
+              --instance-id "$INSTANCE_ID" --query Status --output text 2>&1); then
+              case "$status" in
+                Success) echo "Deployment completed."; exit 0 ;;
+                Pending|InProgress|Delayed|Cancelling) ;;
+                *) echo "SSM command ended with status $status. See Run Command for details." >&2; exit 1 ;;
+              esac
+            elif [[ "$status" != *InvocationDoesNotExist* ]]; then
+              printf '%s\n' "$status" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for SSM command $command_id. Check its status in Run Command." >&2
+          exit 1
