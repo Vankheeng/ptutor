@@ -43,6 +43,7 @@ public class RecommendationEventService {
     private final RecommendationLogRepository logRepository;
     private final RecommendationClickLogRepository clickLogRepository;
     private final FavoriteTutorRepository favoriteTutorRepository;
+    private final FavoriteStudyingRequestService favoriteStudyingRequestService;
     private final StudentRepository studentRepository;
     private final AiEnrichmentJobRepository jobRepository;
     private final EntityManager entityManager;
@@ -80,6 +81,11 @@ public class RecommendationEventService {
                 throw gone();
             }
             clickLogRepository.save(click.candidateStudyingRequest(posting).clickedStudent(posting.getStudent()).build());
+            if (request.action() == RecommendationAction.FAVORITED) {
+                favoriteStudyingRequestService.add(userId, posting.getId());
+            } else if (request.action() == RecommendationAction.DISMISSED) {
+                favoriteStudyingRequestService.remove(userId, posting.getId());
+            }
             jobRepository.enqueue(AiJobType.PROFILE_UPDATE.name(), RecommendationEntityType.TUTOR.name(),
                     log.getSearcherTutor().getId(), now);
         }

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/useAuth';
 import { AreaPicker } from '../../components/recommendation/AreaPicker';
 import { AvailabilityEditor } from '../../components/recommendation/AvailabilityEditor';
 import {
@@ -13,12 +14,14 @@ import '../../components/recommendation/recommendation.css';
 import { getGrades } from '../../services/gradeApi';
 import { errorMessage } from '../../services/errorMessages';
 import { ApiError } from '../../services/httpClient';
-import { getProvinces } from '../../services/locationApi';
 import {
+  addFavoriteStudyingRequest,
+  getFavoriteStudyingRequestIds,
   getRecommendationTags,
   getStudentPage,
   parseQuery,
   recordEvent,
+  removeFavoriteStudyingRequest,
   refineStudents,
   searchStudents,
   type ModePreference,
@@ -31,53 +34,91 @@ import {
   type StudentSearchFilters
 } from '../../services/recommendationApi';
 import { getSubjects } from '../../services/subjectApi';
-import { getMyTeachingRequests, getTutorProfile } from '../../services/tutorApi';
+import { getMyTeachingRequests } from '../../services/tutorApi';
 import type { Grade, Subject, TeachingRequest } from '../../types/api';
-import { formatCurrency } from '../../utils/formatters';
-import { TutorStudentSearchPage } from './TutorStudentSearchPage';
-import type { TutorStudentFilters } from './components/TutorStudentSearchFilters';
+import { formatCurrency, getInitials } from '../../utils/formatters';
 import { MultiSelectDropdown } from '../common-user/components/MultiSelectDropdown';
-import { initialTutorStudentFilters } from './tutorStudentFilterDefaults';
 
 const PAGE_SIZE = 20;
 const NEEDS_INPUT: Record<string, string> = { subjectId: 'môn dạy', gradeIds: 'lớp' };
 
+interface SearchSnapshot {
+  filters: StudentSearchFilters;
+  activeSmartFilters: StudentSearchFilters;
+  budget: { min: string; max: string };
+  showAdvanced: boolean;
+  filterTab: RecommendationFilterTab;
+  usePostingId: string;
+  sentence: string;
+  fromSentence: string[];
+  notes: string[];
+  result: StudentRecommendationResponse | null;
+  items: StudentRecommendationItem[];
+  pagesLoaded: number;
+  allLoaded: boolean;
+  hasNewSignal: boolean;
+}
+
+const searchSnapshots = new Map<string, SearchSnapshot>();
+
 /** Shared tutor search: ordinary request list and ranked student recommendations. */
 export function TutorStudentRecommendationsPage() {
+  const { user } = useAuth();
+  return <TutorStudentRecommendationsForUser key={user?.userId} userId={user?.userId ?? ''} />;
+}
+
+function TutorStudentRecommendationsForUser({ userId }: { userId: string }) {
   const navigate = useNavigate();
+  const [snapshot] = useState(() => searchSnapshots.get(userId));
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [segmentTags, setSegmentTags] = useState<RecommendationTag[]>([]);
   const [myPostings, setMyPostings] = useState<TeachingRequest[]>([]);
 
-  const [filters, setFilters] = useState<StudentSearchFilters>({});
-  const [activeSmartFilters, setActiveSmartFilters] = useState<StudentSearchFilters>({});
-  const [keyword, setKeyword] = useState('');
-  const [budget, setBudget] = useState({ min: '', max: '' });
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [filterTab, setFilterTab] = useState<RecommendationFilterTab>('criteria');
+  const [filters, setFilters] = useState<StudentSearchFilters>(snapshot?.filters ?? {});
+  const [activeSmartFilters, setActiveSmartFilters] = useState<StudentSearchFilters>(snapshot?.activeSmartFilters ?? {});
+  const [budget, setBudget] = useState(snapshot?.budget ?? { min: '', max: '' });
+  const [showAdvanced, setShowAdvanced] = useState(snapshot?.showAdvanced ?? false);
+  const [filterTab, setFilterTab] = useState<RecommendationFilterTab>(snapshot?.filterTab ?? 'criteria');
   const filterTabsId = useId();
-  const [appliedRegularFilters, setAppliedRegularFilters] = useState<TutorStudentFilters>(initialTutorStudentFilters);
-  const [regularSearchVersion, setRegularSearchVersion] = useState(0);
-  const [resultsMode, setResultsMode] = useState<'regular' | 'smart'>('regular');
-  const [usePostingId, setUsePostingId] = useState('');
-  const [sentence, setSentence] = useState('');
-  const [fromSentence, setFromSentence] = useState<Set<string>>(new Set());
-  const [notes, setNotes] = useState<string[]>([]);
+  const [usePostingId, setUsePostingId] = useState(snapshot?.usePostingId ?? '');
+  const [sentence, setSentence] = useState(snapshot?.sentence ?? '');
+  const [fromSentence, setFromSentence] = useState<Set<string>>(() => new Set(snapshot?.fromSentence ?? []));
+  const [notes, setNotes] = useState<string[]>(snapshot?.notes ?? []);
   const [isParsing, setIsParsing] = useState(false);
-  const [isFiltering, setIsFiltering] = useState(false);
 
-  const [result, setResult] = useState<StudentRecommendationResponse | null>(null);
-  const [items, setItems] = useState<StudentRecommendationItem[]>([]);
-  const [pagesLoaded, setPagesLoaded] = useState(0);
-  const [allLoaded, setAllLoaded] = useState(false);
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [result, setResult] = useState<StudentRecommendationResponse | null>(snapshot?.result ?? null);
+  const [items, setItems] = useState<StudentRecommendationItem[]>(snapshot?.items ?? []);
+  const [pagesLoaded, setPagesLoaded] = useState(snapshot?.pagesLoaded ?? 0);
+  const [allLoaded, setAllLoaded] = useState(snapshot?.allLoaded ?? false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
-  const [hasNewSignal, setHasNewSignal] = useState(false);
+  const [favoritePending, setFavoritePending] = useState<Set<string>>(new Set());
+  const [hasNewSignal, setHasNewSignal] = useState(snapshot?.hasNewSignal ?? false);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [notVerified, setNotVerified] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!userId) return;
+    searchSnapshots.set(userId, {
+      filters,
+      activeSmartFilters,
+      budget,
+      showAdvanced,
+      filterTab,
+      usePostingId,
+      sentence,
+      fromSentence: [...fromSentence],
+      notes,
+      result,
+      items,
+      pagesLoaded,
+      allLoaded,
+      hasNewSignal
+    });
+  }, [userId, filters, activeSmartFilters, budget, showAdvanced, filterTab, usePostingId, sentence,
+    fromSentence, notes, result, items, pagesLoaded, allLoaded, hasNewSignal]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,6 +133,9 @@ export function TutorStudentRecommendationsPage() {
       .catch(() => undefined);
     getMyTeachingRequests('OPEN', controller.signal)
       .then(setMyPostings)
+      .catch(() => undefined);
+    getFavoriteStudyingRequestIds(controller.signal)
+      .then((ids) => setFavorites(new Set(ids)))
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
@@ -117,7 +161,6 @@ export function TutorStudentRecommendationsPage() {
         return;
       }
       setError('');
-      setResultsMode('smart');
       setActiveSmartFilters(searchFilters);
       setResult(null);
       setNotVerified(false);
@@ -132,8 +175,6 @@ export function TutorStudentRecommendationsPage() {
         setItems(response.items);
         setPagesLoaded(1);
         setAllLoaded(response.items.length >= response.totalElements);
-        setDismissed(new Set());
-        setFavorites(new Set());
         setHasNewSignal(false);
       } catch (caught) {
         if (caught instanceof ApiError && caught.code === 'TUTOR_PROFILE_NOT_VERIFIED') {
@@ -149,55 +190,8 @@ export function TutorStudentRecommendationsPage() {
     [usePostingId]
   );
 
-  const runRegular = async () => {
-    const slots = filters.availabilities ?? [];
-    if (hasInvalidSlot(slots)) {
-      setError('Khung giờ chưa hợp lệ: giờ kết thúc phải sau giờ bắt đầu.');
-      return;
-    }
-    setIsFiltering(true);
-    setError('');
-    try {
-      const area = filters.learningMode === 'ONLINE' ? undefined : filters.area;
-      let provinceName = '';
-      let districtIds = area?.scope === 'DISTRICTS' ? area.districtIds : undefined;
-      if (area?.scope === 'PROVINCE' && area.provinceId) {
-        const province = (await getProvinces()).find(({ id }) => id === area.provinceId);
-        if (!province) {
-          setError('Không tìm thấy tỉnh/thành đã chọn.');
-          return;
-        }
-        provinceName = province.name;
-      } else if (area?.scope === null) {
-        const districtId = (await getTutorProfile()).address?.districtId;
-        if (districtId) districtIds = [districtId];
-      }
-      setAppliedRegularFilters({
-        ...initialTutorStudentFilters,
-        search: keyword,
-        subjectId: filters.subjectId ?? '',
-        gradeIds: filters.gradeIds,
-        learningMode: !filters.learningMode || filters.learningMode === 'ANY' ? 'ALL' : filters.learningMode,
-        provinceName,
-        districtIds,
-        minBudget: budget.min,
-        maxBudget: budget.max,
-        scheduleSlots: slots.map((slot) => ({ ...slot, dayOfWeek: String(slot.dayOfWeek) }))
-      });
-      setRegularSearchVersion((version) => version + 1);
-      setResultsMode('regular');
-    } catch (caught) {
-      setError(errorMessage(caught, 'Không tải được khu vực tìm kiếm. Vui lòng thử lại.'));
-    } finally {
-      setIsFiltering(false);
-    }
-  };
-
   const clearAll = () => {
-    setKeyword('');
     setBudget({ min: '', max: '' });
-    setAppliedRegularFilters(initialTutorStudentFilters);
-    setRegularSearchVersion((version) => version + 1);
     setFilters({});
     setActiveSmartFilters({});
     setFromSentence(new Set());
@@ -208,7 +202,6 @@ export function TutorStudentRecommendationsPage() {
     setFilterTab('criteria');
     setResult(null);
     setError('');
-    setResultsMode('regular');
   };
 
   const runSmart = async () => {
@@ -254,15 +247,31 @@ export function TutorStudentRecommendationsPage() {
     });
   };
 
-  const favorite = (item: StudentRecommendationItem) => {
-    if (favorites.has(item.studyingRequestId)) return;
-    setFavorites((previous) => new Set(previous).add(item.studyingRequestId));
-    send(item, 'FAVORITED');
-  };
-
-  const dismiss = (item: StudentRecommendationItem) => {
-    setDismissed((previous) => new Set(previous).add(item.studyingRequestId));
-    send(item, 'DISMISSED');
+  const favorite = async (item: StudentRecommendationItem) => {
+    const requestId = item.studyingRequestId;
+    if (favoritePending.has(requestId)) return;
+    const wasFavorite = favorites.has(requestId);
+    setFavoritePending((previous) => new Set(previous).add(requestId));
+    setError('');
+    try {
+      if (wasFavorite) await removeFavoriteStudyingRequest(requestId);
+      else await addFavoriteStudyingRequest(requestId);
+      setFavorites((previous) => {
+        const next = new Set(previous);
+        if (wasFavorite) next.delete(requestId);
+        else next.add(requestId);
+        return next;
+      });
+      send(item, wasFavorite ? 'DISMISSED' : 'FAVORITED');
+    } catch (caught) {
+      setError(errorMessage(caught, 'Chưa cập nhật được yêu cầu đã quan tâm. Vui lòng thử lại.'));
+    } finally {
+      setFavoritePending((previous) => {
+        const next = new Set(previous);
+        next.delete(requestId);
+        return next;
+      });
+    }
   };
 
   const loadMore = async () => {
@@ -308,14 +317,12 @@ export function TutorStudentRecommendationsPage() {
     void run(next);
   };
 
-  const visible = useMemo(() => items.filter((item) => !dismissed.has(item.studyingRequestId)), [items, dismissed]);
   const mark = (key: string) => (fromSentence.has(key) ? <em className="rec-from-sentence">từ câu của bạn</em> : null);
   const isOnline = filters.learningMode === 'ONLINE';
   const isDescriptionSearch = showAdvanced && filterTab === 'description';
-  const busy = isParsing || isSearching || isFiltering;
+  const busy = isParsing || isSearching;
   const slots = filters.availabilities ?? [];
   const activeAdvancedCount = [
-    keyword.trim(),
     usePostingId,
     budget.min,
     budget.max,
@@ -324,12 +331,15 @@ export function TutorStudentRecommendationsPage() {
   ].filter(Boolean).length;
 
   return (
-    <section className="tutor-student-recommendations rec-search-form">
-      <div className="tutor-page-heading">
+    <section className="rec-layout student-rec-layout tutor-student-recommendations rec-search-form">
+      <header className="tutor-page-heading">
         <div>
           <h1>Tìm yêu cầu học viên</h1>
         </div>
-      </div>
+        <Link className="student-button rec-favorites-toggle" to="/tutor/favorite-studying-requests">
+          <span aria-hidden="true">♥</span> Yêu cầu đã quan tâm
+        </Link>
+      </header>
 
       <form
         className="tutor-panel rec-filters"
@@ -414,21 +424,23 @@ export function TutorStudentRecommendationsPage() {
           aria-labelledby={`${filterTabsId}-criteria-tab`}
           hidden={!showAdvanced || isDescriptionSearch}
         >
-          {myPostings.length > 0 && (
-            <label className="rec-field rec-saved-request">
-              <span>
-                Yêu cầu của tôi <small className="rec-hint">(Ô để trống sẽ được điền từ yêu cầu này)</small>
-              </span>
-              <select value={usePostingId} onChange={(event) => setUsePostingId(event.target.value)}>
-                <option value="">Không dùng</option>
-                {myPostings.map((posting) => (
-                  <option key={posting.id} value={posting.id}>
-                    {posting.title || posting.subjectName || 'Yêu cầu dạy'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label className="rec-field rec-saved-request">
+            <span>
+              Yêu cầu của tôi <small className="rec-hint">(Ô để trống sẽ được điền từ yêu cầu này)</small>
+            </span>
+            <select
+              value={usePostingId}
+              onChange={(event) => setUsePostingId(event.target.value)}
+              disabled={myPostings.length === 0}
+            >
+              <option value="">{myPostings.length ? 'Không dùng' : 'Chưa có yêu cầu dạy đang mở'}</option>
+              {myPostings.map((posting) => (
+                <option key={posting.id} value={posting.id}>
+                  {posting.title || posting.subjectName || 'Yêu cầu dạy'}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="rec-field rec-price">
             <span>Học phí mỗi buổi {mark('expectedPrice')}</span>
             <div className="rec-row">
@@ -456,21 +468,7 @@ export function TutorStudentRecommendationsPage() {
               />
             </div>
           </div>
-          <label className="rec-field rec-topic">
-            <span>Từ khóa</span>
-            <input
-              type="search"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Tìm theo tên, môn học hoặc lớp"
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                if (!busy) void runRegular();
-              }}
-            />
-          </label>
-          <div className="rec-field rec-topic">
+          <div className="rec-field rec-topic tutor-segment-field">
             <span>Đối tượng muốn dạy {mark('targetSegmentCodes')}</span>
             <TagChips
               tags={segmentTags}
@@ -525,12 +523,7 @@ export function TutorStudentRecommendationsPage() {
           </button>
         </div>
       </form>
-      {error && (
-        <div className="tutor-error" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="tutor-student-saved-searches">
+      {(showAdvanced || result) && <div className="rec-saved-controls-row">
         <SavedSearchControls
           direction="TUTOR_TO_STUDENT"
           filters={activeSmartFilters}
@@ -543,29 +536,22 @@ export function TutorStudentRecommendationsPage() {
           ]
             .filter(Boolean)
             .join(' – ')}
-          canSave={Boolean(resultsMode === 'smart' && result && result.needsInput.length === 0)}
+          canSave={Boolean(result && result.needsInput.length === 0)}
           onRun={runSaved}
           variant="tutor"
         />
-      </div>
-      {resultsMode === 'regular' ? (
-        <TutorStudentSearchPage
-          key={regularSearchVersion}
-          embedded
-          appliedFilters={appliedRegularFilters}
-          hasSearched={regularSearchVersion > 0}
-        />
-      ) : (
+      </div>}
         <section className="rec-results" aria-live="polite">
-          <div className="rec-toolbar">
-            <strong>
-              {result && result.needsInput.length === 0
-                ? `Gợi ý thông minh – ${result.totalElements} yêu cầu phù hợp`
-                : 'Gợi ý thông minh'}
-            </strong>
+          <div className="rec-section-title">
+            <h2>Gợi ý học viên phù hợp</h2>
+            <span className="rec-result-kind rec-result-kind-ai">AI đề xuất</span>
+            {result && result.needsInput.length === 0 && (
+              <strong className="rec-result-count">{result.totalElements} yêu cầu phù hợp</strong>
+            )}
           </div>
+          {error && <div className="tutor-error" role="alert">{error}</div>}
           {notVerified && (
-            <div className="tutor-empty">
+            <div className="tutor-rec-empty">
               <h3>Hồ sơ của bạn chưa được duyệt</h3>
               <p>Gợi ý học viên mở khi hồ sơ gia sư đã được xác minh.</p>
               <Link className="tutor-button" to="/tutor/profile">
@@ -574,17 +560,19 @@ export function TutorStudentRecommendationsPage() {
             </div>
           )}
 
-          {isSearching && <div className="tutor-empty">Đang tìm học viên phù hợp…</div>}
+          {isSearching && <div className="tutor-rec-empty">Đang tìm gợi ý phù hợp…</div>}
 
           {!result && !isSearching && !notVerified && !error && (
-            <div className="tutor-empty">
-              <h3>Chọn môn và lớp rồi bấm “Gợi ý thông minh”</h3>
+            <div className="tutor-rec-empty">
+              <h3>Chọn môn học và lớp để xem gợi ý</h3>
+              <p>Các tiêu chí nâng cao giúp gợi ý sát hơn với nhu cầu của bạn.</p>
             </div>
           )}
 
           {result && result.needsInput.length > 0 && (
-            <div className="tutor-empty">
+            <div className="tutor-rec-empty">
               <h3>Cần thêm {result.needsInput.map((field) => NEEDS_INPUT[field] ?? field).join(' và ')}</h3>
+              <p>Chọn trong bộ lọc, hoặc dùng một yêu cầu dạy của bạn để điền sẵn.</p>
             </div>
           )}
 
@@ -618,13 +606,38 @@ export function TutorStudentRecommendationsPage() {
               )}
 
               <div className="rec-list">
-                {visible.map((item) => (
+                {items.map((item) => (
                   <article
                     className={item.isExploration ? 'tutor-panel rec-card exploration' : 'tutor-panel rec-card'}
                     key={item.studyingRequestId}
                   >
+                    <a
+                      className="rec-card-hit-area"
+                      href={`/tutor/studying-requests/${item.studyingRequestId}`}
+                      aria-label={`Xem chi tiết ${item.title || 'yêu cầu học viên'} của ${item.student.displayName}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        open(item);
+                      }}
+                    />
+                    <button
+                      className={favorites.has(item.studyingRequestId) ? 'rec-interest-button is-interested' : 'rec-interest-button'}
+                      type="button"
+                      aria-label={favorites.has(item.studyingRequestId) ? 'Bỏ quan tâm yêu cầu này' : 'Quan tâm yêu cầu này'}
+                      aria-pressed={favorites.has(item.studyingRequestId)}
+                      title={favorites.has(item.studyingRequestId) ? 'Bỏ quan tâm' : 'Quan tâm'}
+                      disabled={favoritePending.has(item.studyingRequestId)}
+                      onClick={() => void favorite(item)}
+                    >
+                      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                        <path d="M20.8 8.2c0 4.2-5.5 8.3-8.8 11-3.3-2.7-8.8-6.8-8.8-11a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z" />
+                      </svg>
+                    </button>
+                    <div className="rec-posting-top">
+                      <span className="rec-posting-subject">Yêu cầu học viên</span>
+                    </div>
                     <div className="rec-card-head">
-                      <span className="rec-avatar">HS</span>
+                      <span className="rec-avatar">{getInitials(item.student.displayName)}</span>
                       <div>
                         <h3>{item.student.displayName}</h3>
                         <small>{item.student.district ?? (item.learningMode === 'ONLINE' ? 'Học online' : '')}</small>
@@ -634,15 +647,16 @@ export function TutorStudentRecommendationsPage() {
                         <small>điểm phù hợp</small>
                       </span>
                     </div>
-                    <button className="rec-title rec-title-button" type="button" onClick={() => open(item)}>
+                    <h3 className="rec-title">
                       {item.title || 'Yêu cầu tìm gia sư'}
-                    </button>
-                    {item.learningGoals && <p className="rec-hint">{item.learningGoals}</p>}
-                    <div className="rec-facts">
-                      <span>{priceText(item.priceRange)}</span>
-                      <span>{item.learningMode === 'ONLINE' ? 'Online' : 'Trực tiếp'}</span>
-                      {item.isExploration && <span className="rec-badge">Gợi ý mới</span>}
+                    </h3>
+                    {item.learningGoals && <p className="rec-posting-description">{item.learningGoals}</p>}
+                    <div className="rec-posting-details">
+                      <span><small>Học phí dự kiến</small><strong>{priceText(item.priceRange)}</strong></span>
+                      <span><small>Hình thức</small><strong>{item.learningMode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</strong></span>
+                      <span><small>Khu vực</small><strong>{item.learningMode === 'ONLINE' ? 'Trực tuyến' : item.student.district || 'Chưa cung cấp'}</strong></span>
                     </div>
+                    {item.isExploration && <span className="rec-badge">Gợi ý mới</span>}
                     {item.reasons.length > 0 && (
                       <ul className="rec-reasons">
                         {item.reasons.map((reason) => (
@@ -652,20 +666,6 @@ export function TutorStudentRecommendationsPage() {
                     )}
                     {item.caution && <p className="rec-caution">{item.caution}</p>}
                     <div className="rec-card-actions">
-                      <button className="rec-link" type="button" onClick={() => open(item)}>
-                        Xem chi tiết yêu cầu
-                      </button>
-                      <button className="rec-link" type="button" onClick={() => dismiss(item)}>
-                        Không quan tâm
-                      </button>
-                      <button
-                        className={favorites.has(item.studyingRequestId) ? 'rec-link active' : 'rec-link'}
-                        type="button"
-                        aria-pressed={favorites.has(item.studyingRequestId)}
-                        onClick={() => favorite(item)}
-                      >
-                        {favorites.has(item.studyingRequestId) ? '♥ Đã lưu' : '♡ Lưu học viên'}
-                      </button>
                       <button className="tutor-button" type="button" onClick={() => open(item)}>
                         Xem và gửi đề nghị
                       </button>
@@ -674,9 +674,10 @@ export function TutorStudentRecommendationsPage() {
                 ))}
               </div>
 
-              {!visible.length && (
-                <div className="tutor-empty">
+              {!items.length && (
+                <div className="tutor-rec-empty">
                   <h3>Chưa có yêu cầu nào khớp các tiêu chí này</h3>
+                  <p>Thử nới khu vực, học phí hoặc lịch học.</p>
                 </div>
               )}
 
@@ -695,7 +696,6 @@ export function TutorStudentRecommendationsPage() {
             </>
           )}
         </section>
-      )}
     </section>
   );
 }

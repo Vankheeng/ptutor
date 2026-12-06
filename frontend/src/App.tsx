@@ -13,6 +13,7 @@ import { TutorDashboardPage } from './pages/tutor/TutorDashboardPage';
 import { TutorLayout } from './pages/tutor/TutorLayout';
 import { TutorComingSoonPage } from './pages/tutor/TutorComingSoonPage';
 import { TutorStudyingRequestPage } from './pages/tutor/TutorStudyingRequestPage';
+import { TutorFavoriteStudyingRequestsPage } from './pages/tutor/TutorFavoriteStudyingRequestsPage';
 import { TutorProposalsPage } from './pages/tutor/TutorProposalsPage';
 import { TutorMyApplicationsPage } from './pages/tutor/TutorMyApplicationsPage';
 import { TutorContractsPage } from './pages/tutor/TutorContractsPage';
@@ -319,6 +320,7 @@ export default function App() {
                   <Route path="certificates" element={<Navigate replace to="/tutor/profile?tab=certificates" />} />
                   <Route path="students/:profileId/profile" element={<ProfileWorkspacePage subjectRole="student" />} />
                   <Route path="students" element={<TutorStudentRecommendationsPage />} />
+                  <Route path="favorite-studying-requests" element={<TutorFavoriteStudyingRequestsPage />} />
                   <Route path="studying-requests/:requestId" element={<TutorStudyingRequestPage />} />
                   <Route path="proposals" element={<TutorProposalsPage />} />
                   <Route path="applications" element={<TutorMyApplicationsPage />} />

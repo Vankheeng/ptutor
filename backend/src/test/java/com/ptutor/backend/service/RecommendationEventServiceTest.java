@@ -39,10 +39,11 @@ class RecommendationEventServiceTest {
     private final RecommendationLogRepository logs = mock(RecommendationLogRepository.class);
     private final RecommendationClickLogRepository clicks = mock(RecommendationClickLogRepository.class);
     private final FavoriteTutorRepository favorites = mock(FavoriteTutorRepository.class);
+    private final FavoriteStudyingRequestService favoriteStudyingRequests = mock(FavoriteStudyingRequestService.class);
     private final StudentRepository students = mock(StudentRepository.class);
     private final AiEnrichmentJobRepository jobs = mock(AiEnrichmentJobRepository.class);
     private final EntityManager entityManager = mock(EntityManager.class);
-    private final RecommendationEventService service = new RecommendationEventService(logs, clicks, favorites, students, jobs,
+    private final RecommendationEventService service = new RecommendationEventService(logs, clicks, favorites, favoriteStudyingRequests, students, jobs,
             entityManager);
 
     @Test
