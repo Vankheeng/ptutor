@@ -866,7 +866,7 @@
 }
 .rec-search-form .rec-criteria-panel:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) repeat(2, minmax(0, 0.975fr));
   align-items: start;
   gap: 14px 16px;
 }
@@ -887,14 +887,31 @@
 .rec-search-form .rec-core-selects {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1fr) repeat(2, minmax(0, 1.075fr)) auto;
   align-items: start;
   gap: 14px 16px;
 }
+.rec-search-form .rec-core-selects > .rec-field > span,
+.rec-search-form .rec-criteria-panel > :is(.rec-style, .rec-goal, .rec-topic) > span {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.rec-search-form .rec-core-selects > .rec-field > span,
+.rec-search-form .rec-core-selects > .multi-select-field > .multi-select-label,
+.rec-search-form .rec-criteria-panel > .rec-field > span {
+  min-height: 38px;
+  align-content: flex-start;
+}
+.rec-search-form .rec-core-selects > .multi-select-field > .multi-select-label {
+  display: block;
+}
+.rec-search-form .rec-core-selects > .multi-select-field {
+  gap: 6px;
+}
 .rec-search-form .rec-advanced-toggle {
-  align-self: start;
+  align-self: end;
   justify-self: start;
-  margin-top: 22px;
+  margin-top: 0;
   border-color: #cdbcf3;
   background: #f7f3ff;
   color: #6736d6;
@@ -1073,6 +1090,30 @@
 .rec-tag-options label:hover {
   background: #f6f2ff;
 }
+@media (max-width: 1280px) {
+  .rec-search-form .rec-from-sentence {
+    display: inline-grid;
+    flex: 0 0 20px;
+    position: relative;
+    overflow: hidden;
+    width: 20px;
+    height: 18px;
+    padding: 0;
+    place-items: center;
+    font-size: 0;
+    color: transparent;
+    white-space: nowrap;
+  }
+  .rec-search-form .rec-from-sentence::after {
+    content: 'AI';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 9px;
+    color: #6736d6;
+  }
+}
 @media (max-width: 900px) {
   .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1098,6 +1139,11 @@
   }
 }
 @media (max-width: 600px) {
+  .rec-search-form .rec-core-selects > .rec-field > span,
+  .rec-search-form .rec-core-selects > .multi-select-field > .multi-select-label,
+  .rec-search-form .rec-criteria-panel > .rec-field > span {
+    min-height: 0;
+  }
   .rec-search-form .rec-criteria-panel:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }

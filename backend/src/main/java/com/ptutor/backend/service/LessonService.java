@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,9 @@ import com.ptutor.backend.repository.RefundRequestLessonRepository;
 
 @Service
 public class LessonService {
+
+    /** Lesson dates and times are entered in the platform's Vietnam local time. */
+    private static final ZoneId LESSON_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     /** Compatibility constructor for tests from the pre-single-lesson refund model. */
     public LessonService(
@@ -246,8 +250,7 @@ public class LessonService {
 
         if (targetStatus == LessonStatus.PENDING_CONFIRMATION) {
             ensureScheduled(lesson, "marked as taught");
-            LocalDateTime lessonEnd = LocalDateTime.of(lesson.getDate(), lesson.getEndTime());
-            if (lessonEnd.isAfter(LocalDateTime.now(clock))) {
+            if (lessonEndsInFuture(lesson)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "LESSON_NOT_FINISHED",
                         "A lesson can only be marked as taught after it ends");
             }
@@ -286,8 +289,7 @@ public class LessonService {
         Student student = findStudentByUserId(userId);
         Lesson lesson = findStudentLesson(lessonId, student.getId());
         ensurePendingConfirmation(lesson, "confirmed");
-        LocalDateTime lessonEnd = LocalDateTime.of(lesson.getDate(), lesson.getEndTime());
-        if (lessonEnd.isAfter(LocalDateTime.now(clock))) {
+        if (lessonEndsInFuture(lesson)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "LESSON_NOT_FINISHED",
                     "A lesson can only be confirmed after it ends");
         }
@@ -657,6 +659,11 @@ public class LessonService {
                 .flatMap(item -> paymentRepository.findFirstByPaymentInstallment_IdAndStatusOrderByPaidAtDesc(
                         item.getId(), PaymentStatus.PAID))
                 .isPresent();
+    }
+
+    private boolean lessonEndsInFuture(Lesson lesson) {
+        return LocalDateTime.of(lesson.getDate(), lesson.getEndTime())
+                .atZone(LESSON_ZONE).toInstant().isAfter(clock.instant());
     }
 
     private String normalize(String value) {

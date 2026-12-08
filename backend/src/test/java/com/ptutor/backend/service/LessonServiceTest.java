@@ -203,6 +203,24 @@ class LessonServiceTest {
     }
 
     @Test
+    void marksLessonFinishedInVietnamEvenWhenUtcDateIsStillYesterday() {
+        stubTutor();
+        UUID lessonId = UUID.randomUUID();
+        Lesson lesson = lesson(lessonId, LessonStatus.SCHEDULED);
+        // The fixed clock is 04:00 on September 13 in Vietnam, but 21:00 on September 12 in UTC.
+        lesson.setDate(LocalDate.of(2026, 9, 13));
+        lesson.setStartTime(LocalTime.of(1, 0));
+        lesson.setEndTime(LocalTime.of(2, 0));
+        when(lessonRepository.findById(lessonId)).thenReturn(Optional.of(lesson));
+        when(lessonRepository.saveAndFlush(lesson)).thenReturn(lesson);
+
+        LessonResponse response = service.updateStatus(userId, lessonId,
+                new LessonRequest(null, null, null, null, null, LessonStatus.PENDING_CONFIRMATION));
+
+        assertThat(response.status()).isEqualTo(LessonStatus.PENDING_CONFIRMATION);
+    }
+
+    @Test
     void cancellingLessonNotifiesStudent() {
         stubTutor();
         UUID lessonId = UUID.randomUUID();
@@ -263,7 +281,8 @@ class LessonServiceTest {
     void studentCannotConfirmPendingLessonBeforeItEnds() {
         UUID lessonId = UUID.randomUUID();
         Lesson lesson = lesson(lessonId, LessonStatus.PENDING_CONFIRMATION);
-        lesson.setEndTime(LocalTime.of(22, 0));
+        lesson.setDate(LocalDate.of(2026, 9, 13));
+        lesson.setEndTime(LocalTime.of(5, 0));
         when(studentRepository.findByUser_Id(userId)).thenReturn(Optional.of(student()));
         when(lessonRepository.findById(lessonId)).thenReturn(Optional.of(lesson));
 
