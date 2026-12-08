@@ -434,7 +434,9 @@ function StudentTutorRecommendationsForUser({ userId }: { userId: string }) {
   };
 
   const visible = items;
-  const mark = (key: string) => (fromSentence.has(key) ? <em className="rec-from-sentence">từ câu của bạn</em> : null);
+  const mark = (key: string) => (
+    fromSentence.has(key) ? <em className="rec-from-sentence" title="Từ câu của bạn">từ câu của bạn</em> : null
+  );
   const slots = filters.availabilities ?? [];
   const isOnline = filters.learningMode === 'ONLINE';
   const isDescriptionSearch = showAdvanced && filterTab === 'description';

@@ -317,7 +317,9 @@ function TutorStudentRecommendationsForUser({ userId }: { userId: string }) {
     void run(next);
   };
 
-  const mark = (key: string) => (fromSentence.has(key) ? <em className="rec-from-sentence">từ câu của bạn</em> : null);
+  const mark = (key: string) => (
+    fromSentence.has(key) ? <em className="rec-from-sentence" title="Từ câu của bạn">từ câu của bạn</em> : null
+  );
   const isOnline = filters.learningMode === 'ONLINE';
   const isDescriptionSearch = showAdvanced && filterTab === 'description';
   const busy = isParsing || isSearching;

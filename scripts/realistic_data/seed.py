@@ -1102,10 +1102,8 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
                 if i%15==5 or i==10:
                     refund=uid("refund",i)
                     refund_created = f"CURRENT_TIMESTAMP - INTERVAL '{1 + i % 4} days'"
-                    out.append(insert("refund_requests",["id","contract_id","student_id","description","status","tutor_response_deadline","unit_price","created_at"],
-                        [q(refund),q(contract),q(student),q("Gia sư vắng mặt ở buổi học đã thu học phí, gia đình đề nghị hoàn đủ tiền buổi này." if i==10 else "Buổi học kết thúc sớm khoảng 30 phút, gia đình đề nghị kiểm tra phần học phí tương ứng."),q("PENDING"),"CURRENT_TIMESTAMP + INTERVAL '3 days'",price,refund_created]))
-                    out.append(insert("refund_request_lessons",["id","refund_request_id","lesson_id","claimed_outcome","missed_minutes","created_at"],
-                        [sql_id("refund-lesson",i),q(refund),sql_id("lesson",i,0),q("TUTOR_ABSENT" if i==10 else "TUTOR_LATE_OR_SHORT"),"NULL" if i==10 else 30,refund_created]))
+                    out.append(insert("refund_requests",["id","contract_id","student_id","lesson_id","claimed_outcome","missed_minutes","description","status","tutor_response_deadline","unit_price","created_at"],
+                        [q(refund),q(contract),q(student),sql_id("lesson",i,0),q("TUTOR_ABSENT" if i==10 else "TUTOR_LATE_OR_SHORT"),"NULL" if i==10 else 30,q("Gia sư vắng mặt ở buổi học đã thu học phí, gia đình đề nghị hoàn đủ tiền buổi này." if i==10 else "Buổi học kết thúc sớm khoảng 30 phút, gia đình đề nghị kiểm tra phần học phí tương ứng."),q("PENDING"),"CURRENT_TIMESTAMP + INTERVAL '3 days'",price,refund_created]))
         out.append(insert("notifications",["id","user_id","title","content","type","is_read"],[sql_id("notification",i),q(user),q("Cập nhật yêu cầu học"),q("Yêu cầu học của bạn đã được ghi nhận. Bạn có thể xem tiến độ trong tài khoản."),q("SYSTEM"),"true" if i%3 else "false"]))
         if i%4==0:
             wallet=uid("wallet",i)
@@ -1372,7 +1370,6 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
     # Old refund fixtures disputed already-completed lessons. Keep only the four active-contract
     # cases above and restore their actual awaiting-confirmation state on repeat loads.
     for old_index in (0, 40, 60):
-        out.append(f"DELETE FROM refund_request_lessons WHERE refund_request_id={sql_id('refund', old_index)};")
         out.append(f"DELETE FROM refund_requests WHERE id={sql_id('refund', old_index)};")
     for refund_index in (5, 10, 20, 35, 50):
         out.append(f"UPDATE lessons SET status='PENDING_CONFIRMATION' "
@@ -1600,8 +1597,6 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
             refund_id = uid("refund", refund_index)
             out.append(f"UPDATE refund_requests SET created_at=CURRENT_TIMESTAMP - INTERVAL '{1 + refund_index % 4} days' "
                        f"WHERE id={q(refund_id)}::uuid;")
-            out.append(f"UPDATE refund_request_lessons SET created_at=CURRENT_TIMESTAMP - INTERVAL '{1 + refund_index % 4} days' "
-                       f"WHERE refund_request_id={q(refund_id)}::uuid;")
             if refund_index == 20:
                 out.append(f"UPDATE refund_requests SET status='IN_REVIEW', "
                            f"employee_id={sql_id('employee', 'staff-0')}, "
@@ -1623,10 +1618,8 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
                                          "Hoàn toàn bộ học phí buổi gia sư vắng mặt",
                                          "CURRENT_TIMESTAMP - INTERVAL '1 day'"))
                 lesson_id = uid("lesson", refund_index, 0)
-                out.append(f"UPDATE refund_request_lessons SET decision='TUTOR_ABSENT' "
-                           f"WHERE refund_request_id={q(refund_id)}::uuid;")
                 out.append(f"UPDATE lessons SET status='CANCELLED' WHERE id={q(lesson_id)}::uuid;")
-                out.append(f"UPDATE refund_requests SET status='REFUNDED', "
+                out.append(f"UPDATE refund_requests SET status='REFUNDED', decision='TUTOR_ABSENT', "
                            f"employee_id={sql_id('employee', 'staff-0')}, "
                            "tutor_response_deadline=CURRENT_TIMESTAMP - INTERVAL '2 days', "
                            "reviewed_at=CURRENT_TIMESTAMP - INTERVAL '1 day', "
@@ -1648,10 +1641,8 @@ def generate(include_ai=False, include_chatbot=False, finance_key=None):
                                          "TUTOR_EARNING", "LESSON", lesson_id,
                                          "Thu nhập phần buổi học đã dạy sau khi xử lý hoàn tiền",
                                          "CURRENT_TIMESTAMP - INTERVAL '1 day'"))
-                out.append(f"UPDATE refund_request_lessons SET decision='TUTOR_LATE_OR_SHORT' "
-                           f"WHERE refund_request_id={q(refund_id)}::uuid;")
                 out.append(f"UPDATE lessons SET status='COMPLETED' WHERE id={q(lesson_id)}::uuid;")
-                out.append(f"UPDATE refund_requests SET status='REFUNDED', "
+                out.append(f"UPDATE refund_requests SET status='REFUNDED', decision='TUTOR_LATE_OR_SHORT', "
                            f"employee_id={sql_id('employee', 'staff-0')}, "
                            "tutor_response_deadline=CURRENT_TIMESTAMP - INTERVAL '3 days', "
                            "reviewed_at=CURRENT_TIMESTAMP - INTERVAL '1 day', "

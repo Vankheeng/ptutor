@@ -141,9 +141,9 @@ SELECT 'final_paid_lesson_unsettled', count(*) FROM lessons l
       AND NOT EXISTS (SELECT 1 FROM wallet_transactions wt WHERE wt.deleted_at IS NULL
                       AND wt.reference_type='LESSON' AND wt.reference_id=l.id
                       AND wt.purpose='TUTOR_EARNING' AND wt.status='COMPLETED')
-      AND NOT EXISTS (SELECT 1 FROM refund_request_lessons rrl
-                      JOIN refund_requests r ON r.id=rrl.refund_request_id
-                      WHERE rrl.lesson_id=l.id AND r.status='REFUNDED')
+      AND NOT EXISTS (SELECT 1 FROM refund_requests r
+                      WHERE r.lesson_id=l.id AND r.status='REFUNDED'
+                        AND r.deleted_at IS NULL)
 UNION ALL
 SELECT 'invalid_refund_amount', count(*) FROM payments p
     WHERE p.deleted_at IS NULL AND (p.refunded_amount<0 OR p.refunded_amount>p.amount)
