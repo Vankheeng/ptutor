@@ -1,6 +1,7 @@
 .teaching-request-card { overflow: hidden; border: 1px solid #e8e2f0; border-radius: 20px; background: #fff; box-shadow: 0 10px 24px rgb(61 33 114 / 5%); transition: transform .2s ease, box-shadow .2s ease; }
 .teaching-request-card:hover { transform: translateY(-4px); box-shadow: 0 20px 42px rgb(61 33 114 / 12%); }
 .request-card-header { display: flex; min-height: 116px; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px; color: #fff; background: linear-gradient(135deg, #7a48dd, #a378f4); }
+.request-card-header, .request-card-header * { color: #fff !important; }
 .request-tone-blue .request-card-header { background: linear-gradient(135deg, #337ec2, #66b9ed); }
 .request-tone-rose .request-card-header { background: linear-gradient(135deg, #be4f78, #eb94af); }
 .request-subject { margin: 0 0 9px; font-size: 19px; font-weight: 800; line-height: 1.2; }

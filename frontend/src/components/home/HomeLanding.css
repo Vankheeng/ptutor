@@ -48,4 +48,6 @@
 @keyframes ambient-drift { from { transform: translate3d(-8px, -5px, 0) scale(1); } to { transform: translate3d(15px, 12px, 0) scale(1.08); } }
 
 @media (max-width: 600px) { .back-to-top { right: 16px; bottom: 16px; width: 42px; height: 42px; } }
+@media (max-width: 600px) { .hero-visual.scroll-reveal, .hero-visual.scroll-reveal.is-visible { transform: translateX(0) scale(.62); } }
+@media (max-width: 380px) { .hero-visual.scroll-reveal, .hero-visual.scroll-reveal.is-visible { transform: translateX(0) scale(.5); } }
 @media (prefers-reduced-motion: reduce) { .scroll-reveal { opacity: 1; transform: none; transition: none; }.subjects-section::before,.subjects-section::after,.tutor-section::before,.features-section::after,.testimonials-section::before { animation: none; }.back-to-top { transition: none; } }

@@ -58,14 +58,14 @@ export function HomeLanding() {
           >
             <Icon name={menuOpen ? 'close' : 'menu'} size={25} />
           </button>
-          <HomeNavigation isOpen={menuOpen} />
+          <HomeNavigation isOpen={menuOpen} showAuthLinks={!isAuthenticated} />
           <div className="nav-actions">
             {!isAuthenticated ? (
               <>
                 <Link className="login-link" to="/login">
                   Đăng nhập
                 </Link>
-                <Link className="button button-small" to="/register">
+                <Link className="button button-small" to="/register?role=STUDENT">
                   Đăng ký miễn phí
                 </Link>
               </>
@@ -128,7 +128,13 @@ export function HomeLanding() {
                 Ptutor là nền tảng kết nối gia sư và học viên thông minh: đề xuất phù hợp bằng AI, đồng hành từ tìm lớp
                 đến hợp đồng, buổi học và thanh toán.
               </p>
-              <form className="search-box" onSubmit={handleSearch}>
+              <form
+                className="search-box"
+                onSubmit={(event) => {
+                  handleSearch(event);
+                  navigate('/login');
+                }}
+              >
                 <label className="search-field">
                   <Icon name="search" size={21} />
                   <span>
@@ -299,12 +305,12 @@ export function HomeLanding() {
               <p>Tạo tài khoản miễn phí và tìm người đồng hành phù hợp ngay hôm nay.</p>
             </div>
             <div className="cta-actions">
-              <a className="button button-white" href="#student">
+              <Link className="button button-white" to="/register?role=STUDENT">
                 Tôi muốn tìm gia sư <Icon name="arrow" size={18} />
-              </a>
-              <a className="button button-outline" href="#tutor-register">
+              </Link>
+              <Link className="button button-outline" to="/register?role=TUTOR">
                 Tôi muốn trở thành gia sư
-              </a>
+              </Link>
             </div>
           </div>
         </section>

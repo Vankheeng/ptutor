@@ -127,6 +127,10 @@ export default function App() {
       const elements = Array.from(root.querySelectorAll<HTMLElement>('*')).reverse();
       elements.forEach((element) => {
         if (isOverlayElement(element) || element.getAttribute('aria-hidden') === 'true') return;
+        if (element.closest('.request-card-header')) {
+          element.style.setProperty('color', '#fff', 'important');
+          return;
+        }
         if (element.closest('.profile-tabs, .rec-filter-tabs, .support-admin-page .support-tabs, a.profile-name-link'))
           return;
         if (!element.textContent?.trim()) return;
@@ -172,7 +176,7 @@ export default function App() {
           button.style.removeProperty('color');
           return;
         }
-        if (button.closest('.profile-tabs, .rec-filter-tabs')) return;
+        if (button.closest('.profile-tabs, .rec-filter-tabs, .nav-dropdown-trigger')) return;
         if (button.classList.contains('admin-logout')) {
           button.style.setProperty('background', 'transparent', 'important');
           button.style.setProperty('border-color', 'transparent', 'important');
