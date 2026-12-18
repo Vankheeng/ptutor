@@ -58,7 +58,7 @@ export function HomeLanding() {
           >
             <Icon name={menuOpen ? 'close' : 'menu'} size={25} />
           </button>
-          <HomeNavigation isOpen={menuOpen} />
+          <HomeNavigation isOpen={menuOpen} showAuthLinks={!isAuthenticated} />
           <div className="nav-actions">
             {!isAuthenticated ? (
               <>
