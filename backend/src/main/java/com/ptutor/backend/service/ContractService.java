@@ -216,6 +216,7 @@ public class ContractService {
                 source == null ? null : source.totalLessons(), source == null ? null : source.preferredSchedule(),
                 source == null ? null : source.startDate(), source == null ? null : source.endDate(),
                 source == null ? null : source.schedules(), source == null ? null : source.deferScheduleCreation()));
+        validateStudentScheduleIntegrity(terms.schedules());
         Tutor tutor = findTutorByUserId(userId);
         StudentTutorRequest studentRequest = studentTutorRequestRepository
                 .findByIdAndTeachingRequest_Id(studentRequestId, teachingRequestId)
@@ -260,6 +261,7 @@ public class ContractService {
                 source == null ? null : source.endDate(),
                 source == null ? null : source.schedules(),
                 source == null ? null : source.deferScheduleCreation()));
+        validateStudentScheduleIntegrity(terms.schedules());
         Tutor tutor = findTutorByUserId(userId);
         StudentTutorRequest studentRequest = studentTutorRequestRepository
                 .findByIdAndTeachingRequest_Id(studentRequestId, teachingRequestId)
@@ -353,6 +355,11 @@ public class ContractService {
             throw new ApiException(HttpStatus.CONFLICT, "INVALID_CONTRACT_ORIGIN", "Contract origin is invalid");
         }
 
+        validateStudentScheduleIntegrity(contract.getSchedules().stream()
+                .map(schedule -> new ScheduleValue(
+                        schedule.getDayOfWeek(), schedule.getStartTime(), schedule.getEndTime()))
+                .toList());
+
         Contract saved = contractRepository.saveAndFlush(contract);
         if (lessonProvisioningService != null
                 && (source.schedules() != null || source.startDate() != null || source.endDate() != null)) {
@@ -419,6 +426,7 @@ public class ContractService {
             UUID userId, UUID contractId, ContractTermsRequest source) {
         Contract current = findContractForParticipant(contractId, userId);
         ContractTerms terms = normalizeTerms(source);
+        validateStudentScheduleIntegrity(terms.schedules());
         boolean studentCreated = isCreatedByStudent(current);
         if (studentCreated) validateStudentContractTerms(terms);
         Contract draft = scheduleDraft(current.getStudent(), current.getTutor(), terms);
@@ -555,6 +563,7 @@ public class ContractService {
     @Transactional
     public ContractResponse renew(UUID userId, UUID contractId, ContractTermsRequest source) {
         ContractTerms terms = normalizeTerms(source);
+        validateStudentScheduleIntegrity(terms.schedules());
         Contract current = findContractForParticipant(contractId, userId);
         if (current.getStudent().getUser().getId().equals(userId)) {
             validateStudentContractTerms(terms);

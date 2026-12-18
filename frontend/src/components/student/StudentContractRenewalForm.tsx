@@ -33,6 +33,7 @@ export function StudentContractRenewalForm({
       {open && (
         <div className="student-contract-renewal-form">
           <ContractTermsForm
+            validateScheduleOverlap
             loading={loading}
             submitLabel="Gửi đề xuất gia hạn"
             initial={{

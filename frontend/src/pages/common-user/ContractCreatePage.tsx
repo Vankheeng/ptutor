@@ -236,7 +236,7 @@ export function ContractCreatePage({ role = 'student' }: { role?: CreateRole }) 
             editableScheduleList
             scheduleWarningToastMessage="Lịch học đang bị trùng với lịch khác"
             requirePositivePrice={role === 'student'}
-            validateScheduleOverlap={role === 'student'}
+            validateScheduleOverlap
             loading={saving}
             submitLabel="Tạo và ký hợp đồng"
             includeAgreement
