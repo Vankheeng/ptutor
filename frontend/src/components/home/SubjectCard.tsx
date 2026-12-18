@@ -1,4 +1,5 @@
 import type { Subject } from '../../types/api';
+import { Link } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 
 const colors = ['violet', 'blue', 'orange', 'pink', 'green', 'indigo'];
@@ -10,7 +11,7 @@ interface SubjectCardProps {
 
 export function SubjectCard({ subject, index }: SubjectCardProps) {
   return (
-    <a href="#tutors" className="subject-card">
+    <Link to="/login" className="subject-card">
       <span className={`subject-icon ${colors[index % colors.length]}`}>{symbols[index % symbols.length]}</span>
       <span>
         <strong>{subject.name}</strong>
@@ -19,6 +20,6 @@ export function SubjectCard({ subject, index }: SubjectCardProps) {
       <span className="subject-arrow">
         <Icon name="arrow" size={18} />
       </span>
-    </a>
+    </Link>
   );
 }

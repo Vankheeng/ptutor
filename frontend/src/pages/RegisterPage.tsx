@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../services/httpClient';
 import { register } from '../services/authApi';
 import { getDistricts, getProvinces } from '../services/locationApi';
@@ -27,7 +27,11 @@ const initialValues: FormValues = {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [values, setValues] = useState<FormValues>(initialValues);
+  const [searchParams] = useSearchParams();
+  const [values, setValues] = useState<FormValues>(() => ({
+    ...initialValues,
+    role: searchParams.get('role') === 'TUTOR' ? 'TUTOR' : 'STUDENT'
+  }));
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
