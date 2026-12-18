@@ -60,11 +60,17 @@ function NavigationDropdown({ label, items }: { label: string; items: readonly H
         <span className="nav-chevron" aria-hidden="true" />
       </button>
       <div className="nav-dropdown-menu">
-        {items.map((item) => (
-          <a href={item.href} key={item.label} onClick={() => setOpen(false)}>
-            {item.label}
-          </a>
-        ))}
+        {items.map((item) =>
+          item.href.startsWith('/') ? (
+            <Link to={item.href} key={item.label} onClick={() => setOpen(false)}>
+              {item.label}
+            </Link>
+          ) : (
+            <a href={item.href} key={item.label} onClick={() => setOpen(false)}>
+              {item.label}
+            </a>
+          )
+        )}
       </div>
     </div>
   );

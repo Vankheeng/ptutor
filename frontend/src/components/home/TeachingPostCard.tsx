@@ -1,4 +1,5 @@
 import './TeachingPostCard.css';
+import { Link } from 'react-router-dom';
 import type { TeachingRequest } from '../../types/api';
 import { formatCurrency, getInitials } from '../../utils/formatters';
 import { Icon } from '../ui/Icon';
@@ -67,9 +68,9 @@ export function TeachingPostCard({ post, index }: TeachingPostCardProps) {
               <em>/ buổi</em>
             </strong>
           </div>
-          <a href={`#teaching-request-${post.id}`}>
+          <Link to="/login">
             Xem lớp <Icon name="arrow" size={16} />
-          </a>
+          </Link>
         </footer>
       </div>
     </article>

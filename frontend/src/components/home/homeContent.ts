@@ -21,7 +21,7 @@ export const HOME_NAVIGATION_MENUS: readonly HomeNavigationMenu[] = [
     label: 'Tìm gia sư',
     items: [
       { label: 'Môn học phổ biến', href: '#subjects' },
-      { label: 'Lớp gia sư', href: '#tutors' },
+      { label: 'Lớp gia sư', href: '/login' },
       { label: 'Đánh giá học viên', href: '#reviews' }
     ]
   },
