@@ -172,7 +172,7 @@ export default function App() {
           button.style.removeProperty('color');
           return;
         }
-        if (button.closest('.profile-tabs, .rec-filter-tabs')) return;
+        if (button.closest('.profile-tabs, .rec-filter-tabs, .nav-dropdown-trigger')) return;
         if (button.classList.contains('admin-logout')) {
           button.style.setProperty('background', 'transparent', 'important');
           button.style.setProperty('border-color', 'transparent', 'important');
