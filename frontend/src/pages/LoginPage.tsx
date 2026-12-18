@@ -4,11 +4,13 @@ import { ApiError } from '../services/httpClient';
 import { useAuth } from '../auth/useAuth';
 import { Toast } from '../components/ui/Toast';
 import { PasswordField } from '../components/auth/PasswordField';
+import { isPaymentId, paymentResultPath } from '../utils/paymentResult';
 import './AuthPage.css';
 
 interface LoginLocationState {
   email?: string;
   message?: string;
+  returnPaymentId?: string;
 }
 
 export default function LoginPage() {
@@ -46,6 +48,13 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       const authenticatedUser = await login({ email, password });
+      if (
+        isPaymentId(state.returnPaymentId) &&
+        (authenticatedUser.role === 'STUDENT' || authenticatedUser.role === 'TUTOR')
+      ) {
+        navigate(paymentResultPath(state.returnPaymentId), { replace: true });
+        return;
+      }
       navigate(
         authenticatedUser.role === 'TUTOR'
           ? '/tutor/dashboard'
