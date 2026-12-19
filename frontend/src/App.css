@@ -23,3 +23,9 @@ footer.site-footer h3 {
 
 @media(max-width:600px){.hero-visual{transform:scale(.62);margin-bottom:-167px}}
 @media(max-width:380px){.hero-visual{transform:scale(.5);margin-bottom:-220px}}
+
+.footer-contact-strip { display: grid; grid-template-columns: 1fr; align-content: center; gap: 12px; min-width: 0; color: #fff; font-size: 12px; }
+.footer-contact-strip p { margin: 0; color: #fff; }
+.footer-contact-strip a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; padding-bottom: 34px; }
+@media(max-width:700px){.footer-grid{grid-template-columns:1fr;gap:24px}.footer-contact-strip{gap:9px;text-align:left;font-size:11px}}

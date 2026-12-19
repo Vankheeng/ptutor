@@ -321,9 +321,17 @@ export function HomeLanding() {
             <img src={logo} alt="Ptutor" />
             <p>Nền tảng kết nối gia sư và học viên thông minh, giúp việc học trở nên dễ dàng và hiệu quả hơn.</p>
           </div>
-          <FooterLinks title="Dành cho học viên" links={['Tìm gia sư', 'Môn học', 'Cách hoạt động']} />
-          <FooterLinks title="Dành cho gia sư" links={['Trở thành gia sư', 'Tìm lớp mới', 'Hướng dẫn gia sư']} />
-          <FooterLinks title="Hỗ trợ" links={['Trung tâm trợ giúp', 'Liên hệ', 'Điều khoản sử dụng']} />
+          <div className="footer-contact-strip">
+            <p>
+              <strong>Email:</strong> <a href="mailto:ptittutor@gmail.com">ptittutor@gmail.com</a>
+            </p>
+            <p>
+              <strong>Điện thoại:</strong> 0900000000
+            </p>
+            <p>
+              <strong>Địa chỉ:</strong> Km10, Đường Nguyễn Trãi, Hà Đông, Hà Nội
+            </p>
+          </div>
         </div>
         <div className="container footer-bottom">
           <p>© 2026 Ptutor. Kết nối tri thức, kiến tạo tương lai.</p>
@@ -491,17 +499,4 @@ function ResourceError({ error }: { error: string | null }) {
       Không thể tải dữ liệu: {error}
     </div>
   ) : null;
-}
-
-function FooterLinks({ title, links }: { title: string; links: string[] }) {
-  return (
-    <div>
-      <h3>{title}</h3>
-      {links.map((link) => (
-        <a href={`#${link}`} key={link}>
-          {link}
-        </a>
-      ))}
-    </div>
-  );
 }
