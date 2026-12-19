@@ -163,7 +163,7 @@ export function StudentApplicationDetailPage() {
   const subject = request.subjectName || request.customSubjectName || 'Môn học tùy chỉnh';
   const grades = request.grades.map((grade) => grade.name).join(', ') || application.gradeName || 'Chưa xác định';
   const tutorName =
-    request.tutorName || [application.tutorFirstName, application.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+    request.tutorName || [application.tutorLastName, application.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
 
   return (
     <>

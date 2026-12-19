@@ -21,6 +21,7 @@ import type { District, Grade, Province, Subject, TeachingRequest } from '../../
 import type { Availability } from '../../services/studentApi';
 import { getTutorLessons, type TutorLesson } from '../../services/tutorApi';
 import { StudentAvailabilityEditor } from '../../components/student/StudentAvailabilityEditor';
+import { findOverlappingAvailabilityPair } from '../../utils/availability';
 import { TeachingSubjectsField } from '../common-user/components/TeachingSubjectsField';
 import { MultiSelectDropdown } from '../common-user/components/MultiSelectDropdown';
 import { RequestModeField } from '../common-user/components/RequestModeField';
@@ -215,6 +216,15 @@ export function MyTeachingRequestsPage() {
       setBusy(false);
       setMessageType('error');
       setMessage('Giờ kết thúc phải sau giờ bắt đầu.');
+      return;
+    }
+    const overlappingPair = findOverlappingAvailabilityPair(values.availabilities ?? []);
+    if (overlappingPair) {
+      setBusy(false);
+      setMessageType('error');
+      setMessage(
+        `Khung giờ ${overlappingPair[0] + 1} và ${overlappingPair[1] + 1} bị chồng lấn trong cùng một ngày. Vui lòng điều chỉnh trước khi lưu.`
+      );
       return;
     }
     if (requestSubjects.length === 0) {
@@ -568,9 +578,14 @@ export function MyTeachingRequestsPage() {
           )}
           {(!editing || editing.status === 'DRAFT') && (
             <div className="student-field-full common-payment-summary">
-              <strong>Số tiền cần thanh toán: {amountDue === null ? 'Đang tải mức phí…' : `${amountDue.toLocaleString('vi-VN')} VNĐ`}</strong>
+              <strong>
+                Số tiền cần thanh toán:{' '}
+                {amountDue === null ? 'Đang tải mức phí…' : `${amountDue.toLocaleString('vi-VN')} VNĐ`}
+              </strong>
               <span>
-                {feePerStudent === undefined ? 'Chưa tải được mức phí hiện tại.' : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${learnerCount} học viên.`}
+                {feePerStudent === undefined
+                  ? 'Chưa tải được mức phí hiện tại.'
+                  : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${learnerCount} học viên.`}
               </span>
               <span>
                 Phí đăng bài không được hoàn lại sau khi thanh toán. Yêu cầu có môn học chưa có trong danh mục sẽ chờ
@@ -634,7 +649,12 @@ export function MyTeachingRequestsPage() {
                 <button className="student-button draft" name="submitAction" value="draft" disabled={busy}>
                   {busy ? 'Đang xử lý…' : 'Tạo bản nháp'}
                 </button>
-                <button className="student-button draft" name="submitAction" value="pay" disabled={busy || !canPublish || feePerStudent === undefined}>
+                <button
+                  className="student-button draft"
+                  name="submitAction"
+                  value="pay"
+                  disabled={busy || !canPublish || feePerStudent === undefined}
+                >
                   {busy ? 'Đang xử lý…' : 'Tạo và thanh toán'}
                 </button>
               </>

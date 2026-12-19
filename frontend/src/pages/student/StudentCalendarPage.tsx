@@ -73,7 +73,7 @@ export function StudentCalendarPage() {
         if (statusFilter && event.status !== statusFilter) return false;
         if (personFilter) {
           const contract = contracts.find((item) => item.id === event.contractId);
-          const tutor = `${contract?.tutorFirstName ?? ''} ${contract?.tutorLastName ?? ''}`.trim();
+          const tutor = `${contract?.tutorLastName ?? ''} ${contract?.tutorFirstName ?? ''}`.trim();
           if (!tutor.toLocaleLowerCase('vi').includes(personFilter.toLocaleLowerCase('vi'))) return false;
         }
         return true;
@@ -89,7 +89,7 @@ export function StudentCalendarPage() {
   const people = [
     ...new Set(
       contracts
-        .map((contract) => `${contract.tutorFirstName ?? ''} ${contract.tutorLastName ?? ''}`.trim())
+        .map((contract) => `${contract.tutorLastName ?? ''} ${contract.tutorFirstName ?? ''}`.trim())
         .filter(Boolean)
     )
   ];
@@ -110,7 +110,7 @@ export function StudentCalendarPage() {
 
   const renderEvent = (event: CalendarEvent) => {
     const contract = contracts.find((item) => item.id === event.contractId);
-    const tutor = `${contract?.tutorFirstName ?? ''} ${contract?.tutorLastName ?? ''}`.trim();
+    const tutor = `${contract?.tutorLastName ?? ''} ${contract?.tutorFirstName ?? ''}`.trim();
     return (
       <button
         key={event.id}

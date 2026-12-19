@@ -35,7 +35,7 @@ export function StudentPaymentMethodDialog({
   const walletBalanceValue = walletBalance?.balance ?? 0;
   const shortfall = Math.max(0, installment.amount - walletBalanceValue);
   const walletCanPay = Boolean(walletBalance) && shortfall === 0 && !walletLoading && !walletError;
-  const tutorName = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const tutorName = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
 
   return (
     <div className="student-payment-dialog-backdrop" role="presentation">

@@ -519,9 +519,11 @@ public class StudyingRequestService {
             throw badRequest("INVALID_PRICE_RANGE", "Prices must be non-negative and minimum must not exceed maximum");
         }
         if (request.availabilities() != null) {
-            request.availabilities().stream()
+            List<AvailabilityValue> availabilities = request.availabilities().stream()
                     .map(this::toAvailabilityValue)
-                    .forEach(this::validateAvailability);
+                    .toList();
+            availabilities.forEach(this::validateAvailability);
+            validateNoOverlappingAvailabilities(availabilities);
         }
     }
 
@@ -530,9 +532,27 @@ public class StudyingRequestService {
             throw badRequest("EMPTY_UPDATE_REQUEST", "At least one field must be provided for update");
         }
         if (request.availabilities() != null) {
-            request.availabilities().stream()
+            List<AvailabilityValue> availabilities = request.availabilities().stream()
                     .map(this::toAvailabilityValue)
-                    .forEach(this::validateAvailability);
+                    .toList();
+            availabilities.forEach(this::validateAvailability);
+            validateNoOverlappingAvailabilities(availabilities);
+        }
+    }
+
+    private void validateNoOverlappingAvailabilities(List<AvailabilityValue> availabilities) {
+        for (int first = 0; first < availabilities.size(); first++) {
+            AvailabilityValue left = availabilities.get(first);
+            for (int second = first + 1; second < availabilities.size(); second++) {
+                AvailabilityValue right = availabilities.get(second);
+                if (left.dayOfWeek().equals(right.dayOfWeek())
+                        && left.startTime().isBefore(right.endTime())
+                        && left.endTime().isAfter(right.startTime())) {
+                    throw badRequest(
+                            "OVERLAPPING_AVAILABILITY",
+                            "Availability time ranges must not overlap on the same day");
+                }
+            }
         }
     }
 

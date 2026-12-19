@@ -26,7 +26,7 @@ public interface ReviewMapper {
         if (review.getTutor() == null || review.getTutor().getUser() == null) {
             return "";
         }
-        return joinName(review.getTutor().getUser().getFirstName(), review.getTutor().getUser().getLastName());
+        return joinName(review.getTutor().getUser().getLastName(), review.getTutor().getUser().getFirstName());
     }
 
     default String toAnonymousStudentName(Review review) {

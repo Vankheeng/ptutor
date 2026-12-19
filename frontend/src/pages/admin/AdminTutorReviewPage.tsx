@@ -118,8 +118,8 @@ export function AdminTutorReviewPage() {
             <DefinitionGrid
               columns={3}
               items={[
-                ['Họ', tutor.firstName || '—'],
-                ['Tên', tutor.lastName || '—'],
+                ['Họ', tutor.lastName || '—'],
+                ['Tên', tutor.firstName || '—'],
                 ['Giới tính', tutor.gender ? genderLabels[tutor.gender] : '—'],
                 ['Ngày sinh', formatDate(tutor.dateOfBirth)],
                 [

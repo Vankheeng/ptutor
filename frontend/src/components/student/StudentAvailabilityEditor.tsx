@@ -1,4 +1,5 @@
 import type { Availability } from '../../services/studentApi';
+import { findOverlappingAvailabilityPair } from '../../utils/availability';
 import { TimeSelect } from '../ui/TimeSelect';
 
 interface Props {
@@ -9,6 +10,10 @@ interface Props {
 
 export function StudentAvailabilityEditor({ values, onChange, title = 'Thời gian rảnh (không bắt buộc)' }: Props) {
   const slots = values.length ? values : [{ dayOfWeek: 0, startTime: '', endTime: '' }];
+  const overlappingPair = findOverlappingAvailabilityPair(slots);
+  const invalidTimeSlot = slots.findIndex((slot) =>
+    Boolean(slot.startTime && slot.endTime && slot.endTime <= slot.startTime)
+  );
   const update = (index: number, key: keyof Availability, value: string) => {
     const next = slots.map((slot) => ({ ...slot }));
     next[index] = { ...next[index], [key]: key === 'dayOfWeek' ? Number(value) : value };
@@ -49,6 +54,17 @@ export function StudentAvailabilityEditor({ values, onChange, title = 'Thời gi
           </button>
         </div>
       ))}
+      {overlappingPair && (
+        <p className="contract-schedule-time-warning" role="alert">
+          Khung giờ {overlappingPair[0] + 1} và {overlappingPair[1] + 1} bị chồng lấn trong cùng một ngày. Vui lòng điều
+          chỉnh trước khi lưu.
+        </p>
+      )}
+      {invalidTimeSlot >= 0 && (
+        <p className="contract-schedule-time-warning" role="alert">
+          Khung giờ {invalidTimeSlot + 1}: giờ kết thúc phải sau giờ bắt đầu.
+        </p>
+      )}
       <button
         className="student-button availability-add-button"
         type="button"

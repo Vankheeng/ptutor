@@ -13,6 +13,7 @@ import { TeachingPostCard } from './TeachingPostCard';
 import { HOME_FEATURES } from './homeContent';
 import { useAuth } from '../../auth/useAuth';
 import { Toast } from '../ui/Toast';
+import { formatFullName } from '../../utils/formatters';
 
 export function HomeLanding() {
   useHomeReveal();
@@ -81,18 +82,14 @@ export function HomeLanding() {
                     {user?.profile?.avatarUrl ? (
                       <img src={user.profile.avatarUrl} alt="Ảnh đại diện" />
                     ) : (
-                      getInitials(user?.profile?.firstName, user?.profile?.lastName, user?.email)
+                      getInitials(formatFullName(user?.profile?.firstName, user?.profile?.lastName), user?.email)
                     )}
                   </span>
                   <span className="account-email">{user?.email}</span>
                   <span className="account-chevron" aria-hidden="true" />
                 </button>
                 <div className="account-dropdown">
-                  <strong>
-                    {user?.profile?.firstName || user?.profile?.lastName
-                      ? `${user.profile.firstName ?? ''} ${user.profile.lastName ?? ''}`.trim()
-                      : user?.email}
-                  </strong>
+                  <strong>{formatFullName(user?.profile?.firstName, user?.profile?.lastName, user?.email)}</strong>
                   <small>{user?.role}</small>
                   <button
                     type="button"
@@ -321,9 +318,17 @@ export function HomeLanding() {
             <img src={logo} alt="Ptutor" />
             <p>Nền tảng kết nối gia sư và học viên thông minh, giúp việc học trở nên dễ dàng và hiệu quả hơn.</p>
           </div>
-          <FooterLinks title="Dành cho học viên" links={['Tìm gia sư', 'Môn học', 'Cách hoạt động']} />
-          <FooterLinks title="Dành cho gia sư" links={['Trở thành gia sư', 'Tìm lớp mới', 'Hướng dẫn gia sư']} />
-          <FooterLinks title="Hỗ trợ" links={['Trung tâm trợ giúp', 'Liên hệ', 'Điều khoản sử dụng']} />
+          <div className="footer-contact-strip">
+            <p>
+              <strong>Email:</strong> <a href="mailto:ptittutor@gmail.com">ptittutor@gmail.com</a>
+            </p>
+            <p>
+              <strong>Điện thoại:</strong> 0900000000
+            </p>
+            <p>
+              <strong>Địa chỉ:</strong> Km10, Đường Nguyễn Trãi, Hà Đông, Hà Nội
+            </p>
+          </div>
         </div>
         <div className="container footer-bottom">
           <p>© 2026 Ptutor. Kết nối tri thức, kiến tạo tương lai.</p>
@@ -344,10 +349,10 @@ export function HomeLanding() {
   );
 }
 
-function getInitials(firstName?: string | null, lastName?: string | null, email?: string) {
-  const name = `${firstName ?? ''} ${lastName ?? ''}`.trim();
-  if (name)
-    return name
+function getInitials(name?: string | null, email?: string) {
+  const normalizedName = name?.trim() ?? '';
+  if (normalizedName)
+    return normalizedName
       .split(/\s+/)
       .map((part) => part[0])
       .join('')
@@ -491,17 +496,4 @@ function ResourceError({ error }: { error: string | null }) {
       Không thể tải dữ liệu: {error}
     </div>
   ) : null;
-}
-
-function FooterLinks({ title, links }: { title: string; links: string[] }) {
-  return (
-    <div>
-      <h3>{title}</h3>
-      {links.map((link) => (
-        <a href={`#${link}`} key={link}>
-          {link}
-        </a>
-      ))}
-    </div>
-  );
 }

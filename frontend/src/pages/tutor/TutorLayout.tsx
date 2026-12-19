@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
+import { formatFullName } from '../../utils/formatters';
 import { AssistantWidget } from '../../components/assistant/AssistantWidget';
 import { SupportRequestDialog } from '../../components/assistant/SupportRequestDialog';
 import logo from '../../assets/ptutor-logo.svg';
@@ -32,8 +33,7 @@ export function TutorLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const unreadNotifications = useNotificationUnreadCount();
-  const fullName =
-    [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || user?.email || 'Gia sư';
+  const fullName = formatFullName(user?.profile?.firstName, user?.profile?.lastName, user?.email || 'Gia sư');
   const initials = fullName
     .split(/\s+/)
     .map((part) => part[0])

@@ -15,6 +15,7 @@ import type { District, Grade, Province, Subject } from '../../types/api';
 import { StudentAvailabilityEditor } from '../../components/student/StudentAvailabilityEditor';
 import { RequestSubjectField } from '../common-user/components/RequestSubjectField';
 import { RequestModeField } from '../common-user/components/RequestModeField';
+import { findOverlappingAvailabilityPair } from '../../utils/availability';
 
 type FormMode = 'create' | 'edit';
 type PaymentMethod = 'wallet' | 'vnpay';
@@ -183,6 +184,13 @@ export function StudentStudyingRequestForm({ mode, initial, locked = false, onSu
     );
     if (invalidSlot) {
       setError('Mỗi khung giờ cần có đủ thứ, giờ bắt đầu và giờ kết thúc sau giờ bắt đầu.');
+      return;
+    }
+    const overlappingPair = findOverlappingAvailabilityPair(enteredSlots);
+    if (overlappingPair) {
+      setError(
+        `Khung giờ ${overlappingPair[0] + 1} và ${overlappingPair[1] + 1} bị chồng lấn trong cùng một ngày. Vui lòng điều chỉnh trước khi lưu.`
+      );
       return;
     }
     setError('');

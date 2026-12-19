@@ -32,9 +32,9 @@ export function ComplaintCreatePage({ basePath = '/student/complaints' }: { base
   const selectedContract = contracts.find((contract) => contract.id === eligibleSelectedId);
   const respondentName = selectedContract
     ? role === 'student'
-      ? [selectedContract.tutorFirstName, selectedContract.tutorLastName].filter(Boolean).join(' ') ||
+      ? [selectedContract.tutorLastName, selectedContract.tutorFirstName].filter(Boolean).join(' ') ||
         selectedContract.tutorEmail
-      : [selectedContract.studentFirstName, selectedContract.studentLastName].filter(Boolean).join(' ') ||
+      : [selectedContract.studentLastName, selectedContract.studentFirstName].filter(Boolean).join(' ') ||
         selectedContract.studentEmail
     : '';
   const respondentEmail = selectedContract

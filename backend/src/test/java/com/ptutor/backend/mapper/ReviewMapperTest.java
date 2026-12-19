@@ -28,7 +28,7 @@ class ReviewMapperTest {
         var response = reviewMapper.toPublicResponse(review);
 
         assertThat(response.displayName()).isEqualTo("Mai P.");
-        assertThat(response.tutorName()).isEqualTo("Ngọc Anh");
+        assertThat(response.tutorName()).isEqualTo("Anh Ngọc");
         assertThat(response.tutorAvatarUrl()).isEqualTo("https://example.com/tutor.jpg");
         assertThat(response.rating()).isEqualTo(5);
     }

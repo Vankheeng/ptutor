@@ -34,8 +34,8 @@ export function PendingContractSignView(props: Props) {
     const timer = window.setTimeout(() => setNow(Date.now()), 0);
     return () => window.clearTimeout(timer);
   }, []);
-  const studentName = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên';
-  const tutorName = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const studentName = [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên';
+  const tutorName = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
   const studentSigned = props.mode === 'edit' ? viewerRole === 'student' : viewerRole === 'tutor';
   const tutorSigned = !studentSigned;
   const deadline = new Date(new Date(contract.createdAt).getTime() + 7 * 24 * 60 * 60 * 1000);

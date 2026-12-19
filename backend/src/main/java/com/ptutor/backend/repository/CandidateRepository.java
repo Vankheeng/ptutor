@@ -264,7 +264,7 @@ public class CandidateRepository {
     }
 
     private String displayName(String firstName, String lastName) {
-        return java.util.stream.Stream.of(firstName, lastName)
+        return java.util.stream.Stream.of(lastName, firstName)
                 .filter(part -> part != null && !part.isBlank())
                 .map(String::strip)
                 .collect(Collectors.joining(" "));

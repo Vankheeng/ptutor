@@ -88,7 +88,7 @@ export function TutorContractDetailPage() {
       </div>
     );
 
-  const student = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên';
+  const student = [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên';
   const createLesson = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -702,8 +702,8 @@ function ContractDocumentLink({
   viewerUserId?: string;
   className?: string;
 }) {
-  const studentName = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên';
-  const tutorName = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const studentName = [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên';
+  const tutorName = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
   const createdByTutor = contract.createdByUserId === viewerUserId;
   return (
     <ContractPdfLink

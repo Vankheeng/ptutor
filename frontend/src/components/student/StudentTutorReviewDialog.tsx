@@ -17,7 +17,7 @@ export function StudentTutorReviewDialog({ contract, busy, error, onClose, onSub
   const [comment, setComment] = useState('');
   const dialogRef = useRef<HTMLElement>(null);
   const starRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tutorName = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'gia sư của bạn';
+  const tutorName = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'gia sư của bạn';
   const contractCode = `HD-${contract.id.slice(0, 8).toUpperCase()}`;
 
   useEffect(() => {

@@ -41,7 +41,7 @@ export function StudentLessonCard({ lesson, contract, held = false, busy, onOpen
   const canAct = lesson.status === 'PENDING_CONFIRMATION' && finished && !held;
   const deadline = canAct ? confirmationDeadline(lesson.markedTaughtAt) : null;
   const tutorName =
-    [contract?.tutorFirstName, contract?.tutorLastName].filter(Boolean).join(' ') || 'Chưa có thông tin';
+    [contract?.tutorLastName, contract?.tutorFirstName].filter(Boolean).join(' ') || 'Chưa có thông tin';
   const date = dateParts(lesson.date);
   const paymentLabel =
     lesson.refundedAmount && lesson.refundedAmount > 0

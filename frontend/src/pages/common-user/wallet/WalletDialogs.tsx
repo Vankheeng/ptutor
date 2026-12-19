@@ -45,7 +45,7 @@ const BANK_OPTIONS = [
 
 export function WalletDialogs({ active, balance, bank, onClose, onWithdrawalCreated, onBankUpdated }: Props) {
   const { user } = useAuth();
-  const profileName = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ');
+  const profileName = [user?.profile?.lastName, user?.profile?.firstName].filter(Boolean).join(' ');
   const [topUpAmount, setTopUpAmount] = useState('500000');
   const [amount, setAmount] = useState('50000');
   const [note, setNote] = useState('');
