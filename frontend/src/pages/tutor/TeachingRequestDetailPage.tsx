@@ -516,10 +516,14 @@ export function TeachingRequestDetailPage() {
               <div className="teaching-payment-summary">
                 <strong>
                   Số tiền cần thanh toán:{' '}
-                  {feePerStudent === undefined ? 'Đang tải mức phí…' : `${((request.quantity ?? 0) * feePerStudent).toLocaleString('vi-VN')} VNĐ`}
+                  {feePerStudent === undefined
+                    ? 'Đang tải mức phí…'
+                    : `${((request.quantity ?? 0) * feePerStudent).toLocaleString('vi-VN')} VNĐ`}
                 </strong>
                 <span>
-                  {feePerStudent === undefined ? 'Chưa tải được mức phí hiện tại.' : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${request.quantity ?? 0} học viên.`}
+                  {feePerStudent === undefined
+                    ? 'Chưa tải được mức phí hiện tại.'
+                    : `${feePerStudent.toLocaleString('vi-VN')} VNĐ / 1 học viên × ${request.quantity ?? 0} học viên.`}
                 </span>
                 <span>
                   Phí đăng bài không được hoàn lại sau khi thanh toán, trừ yêu cầu môn học ngoài danh mục bị quản trị
@@ -592,7 +596,7 @@ export function TeachingRequestDetailPage() {
                   <div className="teaching-application-content">
                     <strong>
                       <ProfileNameLink role="student" profileId={application.studentId}>
-                        {[application.studentFirstName, application.studentLastName].filter(Boolean).join(' ') ||
+                        {[application.studentLastName, application.studentFirstName].filter(Boolean).join(' ') ||
                           application.studentEmail}
                       </ProfileNameLink>
                     </strong>
@@ -644,7 +648,7 @@ export function TeachingRequestDetailPage() {
                 <span>Học viên</span>
                 <strong>
                   <ProfileNameLink role="student" profileId={selectedApplication.studentId}>
-                    {[selectedApplication.studentFirstName, selectedApplication.studentLastName]
+                    {[selectedApplication.studentLastName, selectedApplication.studentFirstName]
                       .filter(Boolean)
                       .join(' ') || selectedApplication.studentEmail}
                   </ProfileNameLink>

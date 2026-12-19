@@ -64,7 +64,7 @@ export const paymentPeriodLabels: Record<PaymentPeriod, string> = {
 export const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' } as const;
 
 export function fullName(firstName: string | null | undefined, lastName: string | null | undefined, fallback = '—') {
-  return [firstName, lastName].filter(Boolean).join(' ').trim() || fallback;
+  return [lastName, firstName].filter(Boolean).join(' ').trim() || fallback;
 }
 
 export function formatDate(value: string | null | undefined) {

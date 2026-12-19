@@ -9,14 +9,16 @@
 .student-calendar-heading-view .lc-toggle button.active{background:#7138d8;color:#fff}
 
 /* Student calendar filter layout: keep navigation compact and put every filter label above its control. */
-.student-calendar-toolbar{display:grid;grid-template-columns:minmax(130px,1fr) minmax(155px,1fr) minmax(210px,1.35fr) minmax(155px,1fr) minmax(155px,1fr);align-items:end;gap:12px 14px;padding:16px 18px}
+.student-calendar-toolbar{display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(210px,1fr) minmax(230px,1.15fr) minmax(200px,1fr);align-items:end;gap:12px 14px;padding:16px 18px}
 .student-calendar-toolbar h1{grid-column:1/-1;order:initial;width:auto;margin:0 0 2px;color:#352b4d;font-size:20px;white-space:nowrap}
 .student-calendar-toolbar .lc-month-picker,.student-calendar-toolbar .lc-view-mode,.student-calendar-toolbar .lc-filter{display:grid;align-content:start;align-items:stretch;gap:6px;order:initial;margin:0;min-width:0;white-space:normal;color:#736b81;font-size:11px;font-weight:700}
 .student-calendar-toolbar .lc-month-picker>span,.student-calendar-toolbar .lc-view-mode>span,.student-calendar-toolbar .lc-filter>span{display:block;color:#736b81;font-size:11px;font-weight:700;line-height:1.2}
 .student-calendar-toolbar .lc-month-picker input,.student-calendar-toolbar .lc-filter select{width:100%;max-width:none;min-width:0;box-sizing:border-box;padding:9px 10px;font-size:13px;font-weight:400}
+.student-calendar-toolbar .lc-month-select{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px;width:100%;min-width:0}.student-calendar-toolbar .lc-month-select select,.student-calendar-toolbar .lc-month-select select:first-child,.student-calendar-toolbar .lc-month-select select:last-child{width:100%;min-width:0;box-sizing:border-box}
 .student-calendar-toolbar .lc-view-mode .lc-toggle{display:flex;width:100%;box-sizing:border-box;min-height:38px;margin:0;padding:3px}
 .student-calendar-toolbar .lc-view-mode .lc-toggle button{flex:1;min-width:0;padding:8px 10px;font-size:13px}
 .student-calendar-toolbar:before,.student-calendar-toolbar:after{display:none}
 @media(max-width:1000px){.student-calendar-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.student-calendar-toolbar h1{grid-column:1/-1}.student-calendar-toolbar .lc-view-mode{grid-column:auto}}
 @media(max-width:560px){.student-calendar-toolbar{grid-template-columns:1fr;gap:10px 12px}.student-calendar-toolbar h1{grid-column:auto}.student-calendar-toolbar .lc-view-mode{grid-column:auto}}
+@media(max-width:760px){.student-calendar-toolbar{display:flex;flex-wrap:nowrap;align-items:stretch;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.student-calendar-toolbar .lc-month-picker,.student-calendar-toolbar .lc-filter{order:0;min-width:0;box-sizing:border-box}.student-calendar-toolbar .lc-month-picker{flex:0 0 280px;width:280px}.student-calendar-toolbar .lc-filter{flex:0 0 180px;width:180px}.student-calendar-toolbar .lc-filter:nth-of-type(2){flex-basis:220px;width:220px}.student-calendar-toolbar::-webkit-scrollbar{height:6px}.student-calendar-toolbar::-webkit-scrollbar-thumb{border-radius:6px;background:#d7c9ed}}
 @media(max-width:560px){.student-calendar-heading{align-items:flex-start;flex-direction:column;gap:10px}.student-calendar-heading-view{width:100%;justify-content:space-between}}

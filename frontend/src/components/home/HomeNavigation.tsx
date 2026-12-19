@@ -22,7 +22,7 @@ export function HomeNavigation({ isOpen, showAuthLinks }: HomeNavigationProps) {
           <Link className="mobile-login-link" to="/login">
             Đăng nhập
           </Link>
-          <Link className="button button-small" to="/register">
+          <Link className="button button-small" to="/register?role=STUDENT">
             Đăng ký miễn phí
           </Link>
         </div>
@@ -60,17 +60,20 @@ function NavigationDropdown({ label, items }: { label: string; items: readonly H
         <span className="nav-chevron" aria-hidden="true" />
       </button>
       <div className="nav-dropdown-menu">
-        {items.map((item) =>
-          item.href.startsWith('/') ? (
-            <Link to={item.href} key={item.label} onClick={() => setOpen(false)}>
-              {item.label}
-            </Link>
-          ) : (
-            <a href={item.href} key={item.label} onClick={() => setOpen(false)}>
-              {item.label}
-            </a>
-          )
-        )}
+        {items
+          .filter((item) => !item.label.startsWith('Chatbot'))
+          .map((item) => {
+            const href = item.label.startsWith('Liên hệ') ? 'mailto:ptittutor@gmail.com' : item.href;
+            return href.startsWith('/') ? (
+              <Link to={href} key={item.label} onClick={() => setOpen(false)}>
+                {item.label}
+              </Link>
+            ) : (
+              <a href={href} key={item.label} onClick={() => setOpen(false)}>
+                {item.label}
+              </a>
+            );
+          })}
       </div>
     </div>
   );

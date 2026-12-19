@@ -25,7 +25,7 @@ export function StudentApplicationCard({ application, request, contractId, cance
   const title = request?.title || application.teachingRequestTitle || subject;
   const grade = application.gradeName || request?.grades.map((item) => item.name).join(', ') || 'Chưa xác định';
   const tutorName =
-    request?.tutorName || [application.tutorFirstName, application.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+    request?.tutorName || [application.tutorLastName, application.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
   const learningMode = request?.teachingMode || application.learningMode;
   const preferredSchedule = request?.preferredSchedule || application.preferredSchedule || 'Linh hoạt';
   const requestAddress = [request?.detailAddress, ...(request?.districts.map((item) => item.name) ?? [])]

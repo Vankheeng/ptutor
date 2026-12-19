@@ -10,6 +10,7 @@ import {
   type DashboardState
 } from '../../components/common-user/DashboardOverviewParts';
 import { useStudentDashboard } from '../../hooks/useStudentDashboard';
+import { formatFullName } from '../../utils/formatters';
 import type { ContractLesson } from '../../services/refundApi';
 import type { Contract, Installment } from '../../services/studentApi';
 import {
@@ -43,7 +44,7 @@ function contractLabel(contract: Contract) {
 }
 
 function tutorLabel(contract: Contract) {
-  const name = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ');
+  const name = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ');
   return name ? `Gia sư ${name}` : 'Chưa có thông tin gia sư';
 }
 
@@ -58,10 +59,7 @@ export function StudentDashboardPage() {
   const [params, setParams] = useSearchParams();
   const now = new Date();
   const { today, endExclusive } = dashboardWindow(now);
-  const name = [user?.profile?.firstName, user?.profile?.lastName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(' ');
+  const name = formatFullName(user?.profile?.firstName, user?.profile?.lastName);
 
   const contracts = dashboard.contracts.data ?? [];
   const activeContracts = contracts.filter((contract) => contract.status === 'ACTIVE');

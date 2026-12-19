@@ -75,6 +75,7 @@ public class TeachingRequestService {
     @Transactional
     public TeachingRequestResponse create(UUID userId, TeachingRequestRequest request) {
         Tutor tutor = findTutorByUserId(userId);
+        validateNoOverlappingAvailabilities(request.availabilities());
         Subject subject = resolveSubject(request);
         String customSubjectName = normalize(request.customSubjectName());
 
@@ -143,6 +144,7 @@ public class TeachingRequestService {
         Tutor tutor = findTutorByUserId(userId);
         TeachingRequest teachingRequest = teachingRequestRepository.findByIdAndTutor_Id(requestId, tutor.getId())
                 .orElseThrow(() -> requestNotFound(requestId));
+        validateNoOverlappingAvailabilities(request.availabilities());
         boolean draft = teachingRequest.getStatus() == RequestStatus.DRAFT;
         if (!draft && teachingRequest.getStatus() != RequestStatus.OPEN
                 && teachingRequest.getStatus() != RequestStatus.PENDING_REVIEW) {
@@ -304,6 +306,33 @@ public class TeachingRequestService {
                             .endTime(availability.endTime())
                             .build())
                     .toList());
+        }
+    }
+
+    private void validateNoOverlappingAvailabilities(List<TeachingRequestRequest.Availability> availabilities) {
+        if (availabilities == null) return;
+        for (int first = 0; first < availabilities.size(); first++) {
+            TeachingRequestRequest.Availability left = availabilities.get(first);
+            if (left == null || left.dayOfWeek() == null || left.dayOfWeek() < 1 || left.dayOfWeek() > 7
+                    || left.startTime() == null || left.endTime() == null
+                    || !left.endTime().isAfter(left.startTime())) {
+                throw badRequest("INVALID_AVAILABILITY", "Availability end time must be after start time");
+            }
+            for (int second = first + 1; second < availabilities.size(); second++) {
+                TeachingRequestRequest.Availability right = availabilities.get(second);
+                if (right == null || right.dayOfWeek() == null || right.dayOfWeek() < 1 || right.dayOfWeek() > 7
+                        || right.startTime() == null || right.endTime() == null
+                        || !right.endTime().isAfter(right.startTime())) {
+                    throw badRequest("INVALID_AVAILABILITY", "Availability end time must be after start time");
+                }
+                if (left.dayOfWeek().equals(right.dayOfWeek())
+                        && left.startTime().isBefore(right.endTime())
+                        && left.endTime().isAfter(right.startTime())) {
+                    throw badRequest(
+                            "OVERLAPPING_AVAILABILITY",
+                            "Availability time ranges must not overlap on the same day");
+                }
+            }
         }
     }
 

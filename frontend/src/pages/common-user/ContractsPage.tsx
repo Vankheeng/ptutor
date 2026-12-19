@@ -188,8 +188,8 @@ function ContractRow({
 }) {
   const otherName =
     role === 'student'
-      ? [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư'
-      : [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên';
+      ? [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư'
+      : [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên';
   const otherRole = role === 'student' ? 'Gia sư' : 'Học viên';
   const pendingForSignature = contract.status === 'PENDING' && contract.createdByUserId !== currentUserId;
   const detailPath = `${basePath}/${contract.id}`;

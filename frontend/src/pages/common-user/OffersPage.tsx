@@ -195,7 +195,7 @@ function Filter({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 function tutorName(offer: TutorOffer) {
-  return [offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  return [offer.tutorLastName, offer.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
 }
 function statusLabel(status: ApplicationStatus | 'ALL') {
   return {

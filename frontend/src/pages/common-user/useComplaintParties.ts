@@ -8,10 +8,10 @@ export function useComplaintParties(
 ) {
   return useMemo(() => {
     const tutorName = contract
-      ? [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || contract.tutorEmail
+      ? [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || contract.tutorEmail
       : 'Chưa cập nhật';
     const studentName = contract
-      ? [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || contract.studentEmail
+      ? [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || contract.studentEmail
       : 'Chưa cập nhật';
     const currentRole = role === 'tutor' ? 'Gia sư' : 'Học viên';
     const otherName = role === 'tutor' ? studentName : tutorName;

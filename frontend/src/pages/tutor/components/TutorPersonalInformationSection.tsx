@@ -31,11 +31,11 @@ export function TutorPersonalInformationSection({
       <div className="tutor-form-grid">
         <label>
           Họ
-          <input name="firstName" defaultValue={profile.firstName ?? ''} maxLength={100} />
+          <input name="lastName" defaultValue={profile.lastName ?? ''} maxLength={100} />
         </label>
         <label>
           Tên
-          <input name="lastName" defaultValue={profile.lastName ?? ''} maxLength={100} />
+          <input name="firstName" defaultValue={profile.firstName ?? ''} maxLength={100} />
         </label>
         <label>
           Địa chỉ email

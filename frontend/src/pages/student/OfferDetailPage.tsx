@@ -24,7 +24,7 @@ export function OfferDetailPage() {
       </div>
     );
 
-  const tutorName = [offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const tutorName = [offer.tutorLastName, offer.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
 
   return (
     <>
@@ -81,7 +81,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 function getInitials(offer: TutorOffer) {
-  const initials = [offer.tutorFirstName, offer.tutorLastName]
+  const initials = [offer.tutorLastName, offer.tutorFirstName]
     .filter(Boolean)
     .map((part) => part!.trim().charAt(0).toUpperCase())
     .join('');
