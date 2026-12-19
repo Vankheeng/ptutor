@@ -64,8 +64,8 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
           const contract = data?.contracts.find((item) => item.id === event.contractId);
           const name =
             role === 'TUTOR'
-              ? `${contract?.studentFirstName ?? ''} ${contract?.studentLastName ?? ''}`
-              : `${contract?.tutorFirstName ?? ''} ${contract?.tutorLastName ?? ''}`;
+              ? `${contract?.studentLastName ?? ''} ${contract?.studentFirstName ?? ''}`
+              : `${contract?.tutorLastName ?? ''} ${contract?.tutorFirstName ?? ''}`;
           if (!name.toLocaleLowerCase('vi').includes(personFilter.toLocaleLowerCase('vi'))) return false;
         }
         return true;
@@ -90,14 +90,14 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
       ? [
           ...new Set(
             contracts
-              .map((contract) => `${contract.studentFirstName ?? ''} ${contract.studentLastName ?? ''}`.trim())
+              .map((contract) => `${contract.studentLastName ?? ''} ${contract.studentFirstName ?? ''}`.trim())
               .filter(Boolean)
           )
         ]
       : [
           ...new Set(
             contracts
-              .map((contract) => `${contract.tutorFirstName ?? ''} ${contract.tutorLastName ?? ''}`.trim())
+              .map((contract) => `${contract.tutorLastName ?? ''} ${contract.tutorFirstName ?? ''}`.trim())
               .filter(Boolean)
           )
         ];
@@ -105,8 +105,8 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
     const contract = contracts.find((item) => item.id === event.contractId);
     const person =
       role === 'TUTOR'
-        ? `${contract?.studentFirstName ?? ''} ${contract?.studentLastName ?? ''}`.trim()
-        : `${contract?.tutorFirstName ?? ''} ${contract?.tutorLastName ?? ''}`.trim();
+        ? `${contract?.studentLastName ?? ''} ${contract?.studentFirstName ?? ''}`.trim()
+        : `${contract?.tutorLastName ?? ''} ${contract?.tutorFirstName ?? ''}`.trim();
     return (
       <button
         key={event.id}
@@ -216,8 +216,8 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
           const contract = contracts.find((item) => item.id === selectedEvent.contractId);
           const person =
             role === 'TUTOR'
-              ? `${contract?.studentFirstName ?? ''} ${contract?.studentLastName ?? ''}`.trim()
-              : `${contract?.tutorFirstName ?? ''} ${contract?.tutorLastName ?? ''}`.trim();
+              ? `${contract?.studentLastName ?? ''} ${contract?.studentFirstName ?? ''}`.trim()
+              : `${contract?.tutorLastName ?? ''} ${contract?.tutorFirstName ?? ''}`.trim();
           return (
             <div
               className="lc-overlay"
@@ -503,7 +503,7 @@ export function LessonCalendarPage({ role }: { role: CalendarRole }) {
                   <select name="contractId" required>
                     {contracts.map((contract) => (
                       <option key={contract.id} value={contract.id}>
-                        {contract.subjectName} · {contract.studentFirstName} {contract.studentLastName}
+                        {contract.subjectName} · {contract.studentLastName} {contract.studentFirstName}
                       </option>
                     ))}
                   </select>

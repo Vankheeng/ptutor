@@ -13,6 +13,7 @@ import { TeachingPostCard } from './TeachingPostCard';
 import { HOME_FEATURES } from './homeContent';
 import { useAuth } from '../../auth/useAuth';
 import { Toast } from '../ui/Toast';
+import { formatFullName } from '../../utils/formatters';
 
 export function HomeLanding() {
   useHomeReveal();
@@ -81,18 +82,14 @@ export function HomeLanding() {
                     {user?.profile?.avatarUrl ? (
                       <img src={user.profile.avatarUrl} alt="Ảnh đại diện" />
                     ) : (
-                      getInitials(user?.profile?.firstName, user?.profile?.lastName, user?.email)
+                      getInitials(formatFullName(user?.profile?.firstName, user?.profile?.lastName), user?.email)
                     )}
                   </span>
                   <span className="account-email">{user?.email}</span>
                   <span className="account-chevron" aria-hidden="true" />
                 </button>
                 <div className="account-dropdown">
-                  <strong>
-                    {user?.profile?.firstName || user?.profile?.lastName
-                      ? `${user.profile.firstName ?? ''} ${user.profile.lastName ?? ''}`.trim()
-                      : user?.email}
-                  </strong>
+                  <strong>{formatFullName(user?.profile?.firstName, user?.profile?.lastName, user?.email)}</strong>
                   <small>{user?.role}</small>
                   <button
                     type="button"
@@ -352,10 +349,10 @@ export function HomeLanding() {
   );
 }
 
-function getInitials(firstName?: string | null, lastName?: string | null, email?: string) {
-  const name = `${firstName ?? ''} ${lastName ?? ''}`.trim();
-  if (name)
-    return name
+function getInitials(name?: string | null, email?: string) {
+  const normalizedName = name?.trim() ?? '';
+  if (normalizedName)
+    return normalizedName
       .split(/\s+/)
       .map((part) => part[0])
       .join('')

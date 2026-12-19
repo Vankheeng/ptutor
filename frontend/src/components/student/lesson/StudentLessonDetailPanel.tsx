@@ -69,7 +69,7 @@ export function StudentLessonDetailPanel({
   }
 
   const tutorName =
-    [contract?.tutorFirstName, contract?.tutorLastName].filter(Boolean).join(' ') || 'Chưa có thông tin';
+    [contract?.tutorLastName, contract?.tutorFirstName].filter(Boolean).join(' ') || 'Chưa có thông tin';
   const heldByRefund = Boolean(lesson.disputed);
   const waitingForPayment = lesson.status === 'SCHEDULED' && !lesson.paidAt;
   const waiting = lesson.status === 'PENDING_CONFIRMATION' && !heldByRefund;

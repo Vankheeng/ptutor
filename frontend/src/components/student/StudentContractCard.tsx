@@ -6,7 +6,7 @@ import { StudentContractStatusBadge } from './StudentContractStatusBadge';
 import { formatLessonPrice } from '../../utils/contractPricing';
 
 export function StudentContractCard({ contract, currentUserId }: { contract: Contract; currentUserId?: string }) {
-  const tutorName = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const tutorName = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
   const tutorInitials = tutorName
     .split(/\s+/)
     .map((part) => part[0])

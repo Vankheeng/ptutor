@@ -93,8 +93,8 @@ function StudentProfileOverview({ profile, onEdit }: { profile: StudentProfile; 
             </button>
           </header>
           <div className="student-profile-personal-grid">
-            <ProfileField icon="user" label="Họ" value={display(profile.firstName)} />
-            <ProfileField icon="user" label="Tên" value={display(profile.lastName)} />
+            <ProfileField icon="user" label="Họ" value={display(profile.lastName)} />
+            <ProfileField icon="user" label="Tên" value={display(profile.firstName)} />
             <ProfileField
               icon="award"
               label="Giới tính"
@@ -168,7 +168,7 @@ export function StudentProfileWorkspacePage() {
   const { data: profile, error, isLoading } = useResource(load, revision);
 
   const fullName = useMemo(
-    () => [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || 'Học viên',
+    () => [profile?.lastName, profile?.firstName].filter(Boolean).join(' ') || 'Học viên',
     [profile]
   );
   const location = useMemo(

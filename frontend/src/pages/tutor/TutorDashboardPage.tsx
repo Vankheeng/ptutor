@@ -11,6 +11,7 @@ import type { Contract } from '../../services/studentApi';
 import { dashboardProgress, dashboardWeeks, dashboardWindow, isUpcoming } from '../student/studentDashboardData';
 import { useTutorDashboard } from '../../hooks/useTutorWorkspace';
 import { useAuth } from '../../auth/useAuth';
+import { formatFullName } from '../../utils/formatters';
 import { setTutorLessonStatus, updateTutorLesson, type TutorLesson } from '../../services/tutorApi';
 import '../common-user/lesson-calendar.css';
 import '../student/student-dashboard.css';
@@ -90,10 +91,7 @@ export function TutorDashboardPage() {
       <TutorDashboardOverview
         dashboard={dashboardQuery}
         viewerId={user?.userId}
-        name={[user?.profile?.firstName, user?.profile?.lastName]
-          .map((part) => part?.trim())
-          .filter(Boolean)
-          .join(' ')}
+        name={formatFullName(user?.profile?.firstName, user?.profile?.lastName)}
         onOpenLesson={setSelectedLesson}
       />
       {selectedLesson && (
@@ -175,7 +173,7 @@ export function TutorDashboardPage() {
                   <p>
                     <span>Học viên</span>
                     <strong>
-                      {[selectedContract?.studentFirstName, selectedContract?.studentLastName]
+                      {[selectedContract?.studentLastName, selectedContract?.studentFirstName]
                         .filter(Boolean)
                         .join(' ') || 'Học viên'}
                     </strong>
@@ -286,7 +284,7 @@ function tutorContractLabel(contract: Contract) {
 }
 
 function studentLabel(contract: Contract) {
-  const name = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ');
+  const name = [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ');
   return name ? `Học viên ${name}` : 'Chưa có thông tin học viên';
 }
 

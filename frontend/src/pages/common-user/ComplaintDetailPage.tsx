@@ -172,8 +172,8 @@ export function ComplaintDetailPage({
   const contractCode = `HD-${complaint.contractId.slice(0, 8).toUpperCase()}`;
   const respondentName = contract
     ? role === 'student'
-      ? [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || contract.tutorEmail
-      : [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || contract.studentEmail
+      ? [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || contract.tutorEmail
+      : [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || contract.studentEmail
     : 'Chưa cập nhật';
 
   return (

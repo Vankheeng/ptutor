@@ -28,8 +28,8 @@ export function ComplaintDetailPanel({
     const targetIsTutor = (role === 'student' && mode === 'submitted') || (role === 'tutor' && mode === 'received');
     const targetName = contract
       ? targetIsTutor
-        ? [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || contract.tutorEmail
-        : [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || contract.studentEmail
+        ? [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || contract.tutorEmail
+        : [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || contract.studentEmail
       : 'Chưa cập nhật';
     const targetRole = targetIsTutor ? 'Gia sư' : 'Học viên';
     const contractCode = `HD-${complaint.contractId.slice(0, 8).toUpperCase()}`;

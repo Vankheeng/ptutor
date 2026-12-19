@@ -148,7 +148,7 @@ export function Offers({
                   <div>
                     <h3>
                       <ProfileNameLink role="tutor" profileId={offer.tutorId}>
-                        {[offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư'}
+                        {[offer.tutorLastName, offer.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư'}
                       </ProfileNameLink>
                     </h3>
                     <p>{formatStudyingRequestMoney(offer.proposedPrice)}</p>
@@ -260,7 +260,7 @@ function TutorOfferDetailModal({
   onRespondToContact,
   onCreateContract
 }: TutorOfferDetailModalProps) {
-  const tutorName = [offer.tutorFirstName, offer.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const tutorName = [offer.tutorLastName, offer.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
   const canAct =
     (offer.status === 'PENDING' && requestStatus === 'OPEN') ||
     (offer.status === 'ACCEPTED' && ['OPEN', 'MATCHED'].includes(requestStatus));
@@ -399,7 +399,7 @@ function TutorOfferDetailModal({
 }
 
 function getTutorInitials(offer: TutorOffer) {
-  const initials = [offer.tutorFirstName, offer.tutorLastName]
+  const initials = [offer.tutorLastName, offer.tutorFirstName]
     .filter(Boolean)
     .map((part) => part!.trim().charAt(0).toUpperCase())
     .join('');

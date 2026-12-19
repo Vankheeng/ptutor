@@ -103,11 +103,11 @@ export function StudentProfilePage({ onSaved }: { onSaved?: () => void }) {
         <div className="student-form-grid">
           <label>
             Họ
-            <input name="firstName" defaultValue={profile.firstName || ''} />
+            <input name="lastName" defaultValue={profile.lastName || ''} />
           </label>
           <label>
             Tên
-            <input name="lastName" defaultValue={profile.lastName || ''} />
+            <input name="firstName" defaultValue={profile.firstName || ''} />
           </label>
           <label>
             Email

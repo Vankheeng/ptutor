@@ -4,6 +4,14 @@ export function formatCurrency(value: number | null | undefined): string {
   );
 }
 
+export function formatFullName(
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+  fallback = ''
+): string {
+  return [lastName?.trim(), firstName?.trim()].filter(Boolean).join(' ') || fallback;
+}
+
 export function getInitials(value: string | null | undefined): string {
   return (value ?? 'P')
     .split(' ')
