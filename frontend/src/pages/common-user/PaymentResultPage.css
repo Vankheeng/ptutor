@@ -1,0 +1,58 @@
+.payment-result {
+  padding: clamp(1rem, 6vw, 4rem) 1rem;
+}
+
+.payment-result-panel {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid #e4d9f1;
+  border-radius: 1rem;
+  background: #fff;
+  color: #26183b;
+  font-size: 1rem;
+}
+
+.payment-result-panel h1 {
+  margin-top: 0;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+}
+
+.payment-result-status {
+  font-weight: 700;
+}
+
+.payment-result-fields > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid #ede8f4;
+}
+
+.payment-result-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.payment-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+}
+
+.payment-result-panel a,
+.payment-result-actions button {
+  color: #5c2895;
+  font-weight: 600;
+}
+
+.payment-result-actions button {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #d7bfe8;
+  border-radius: 0.5rem;
+  background: #f7f1fc;
+  cursor: pointer;
+}

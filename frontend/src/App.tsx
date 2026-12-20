@@ -5,6 +5,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { GlobalToastViewport } from './components/ui/GlobalToastViewport';
 import { GuestRoute, ProtectedRoute, RoleGuard } from './auth/RouteGuards';
 import HomePage from './pages/HomePage';
+import { PaymentResultPage } from './pages/common-user/PaymentResultPage';
 import AdminStatisticsPage from './pages/AdminStatisticsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -267,6 +268,7 @@ export default function App() {
         <div className="normal-screen-ui">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/payment-result" element={<PaymentResultPage />} />
             <Route path="/public" element={<HomeLanding />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<RoleGuard roles={['ADMIN', 'EMPLOYEE']} />}>

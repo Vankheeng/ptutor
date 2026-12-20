@@ -623,7 +623,8 @@ export async function getFinancialTransaction(source: string, transactionId: str
     } satisfies FinancialTransaction;
   }
 }
-export const getPayment = (id: string) => get<Payment>(`/api/v1/users/me/payments/${id}`);
+export const getPayment = (id: string, signal?: AbortSignal) =>
+  get<Payment>(`/api/v1/users/me/payments/${encodeURIComponent(id)}`, { signal, cache: 'no-store' });
 export const getInstallments = (contractId: string, signal?: AbortSignal) =>
   get<Installment[]>(`/api/v1/students/me/contracts/${contractId}/payment-installments`, { signal });
 export const createWalletTopUp = (amount: number) =>

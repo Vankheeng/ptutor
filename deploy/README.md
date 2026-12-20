@@ -332,8 +332,12 @@ Có thể pin `POSTGRES_IMAGE` theo digest sau khi chốt image.
 
 Chỉ cấu hình các tính năng được sử dụng trong demo.
 
-Giữ `VNPAY_*` trống nếu chưa có sandbox, IPN đã đăng ký
-và route kết quả hợp lệ. Repo hiện chưa có `/payment-result`.
+Giữ `VNPAY_*` trống nếu chưa có sandbox hoặc chưa đăng ký IPN.
+Sau khi deploy frontend có trang kết quả, đặt `VNPAY_FRONTEND_RETURN_URL`
+thành `https://<domain>/payment-result` cho các luồng thanh toán VNPay.
+Khi có kết quả thành công, thất bại hoặc hủy, trang tự chuyển về màn hình của giao dịch.
+`VNPAY_RETURN_URL` và `VNPAY_IPN_URL` lần lượt trỏ đến
+`/api/v1/payments/vnpay/return` và `/api/v1/payments/vnpay/ipn` trên cùng domain.
 
 ### 6.6. Kiểm tra bảo mật
 
