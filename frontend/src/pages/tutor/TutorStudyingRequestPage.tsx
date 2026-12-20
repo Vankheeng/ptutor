@@ -248,7 +248,7 @@ export function TutorStudyingRequestPage() {
                   <dt>Học viên đăng yêu cầu</dt>
                   <dd>
                     <ProfileNameLink role="student" profileId={request.studentId}>
-                      {[request.studentFirstName, request.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
+                      {[request.studentLastName, request.studentFirstName].filter(Boolean).join(' ') || 'Học viên'}
                     </ProfileNameLink>
                   </dd>
                 </div>
@@ -360,7 +360,7 @@ export function TutorStudyingRequestPage() {
                   Đăng bởi{' '}
                   <strong>
                     <ProfileNameLink role="student" profileId={request.studentId}>
-                      {[request.studentFirstName, request.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
+                      {[request.studentLastName, request.studentFirstName].filter(Boolean).join(' ') || 'Học viên'}
                     </ProfileNameLink>
                   </strong>
                 </span>

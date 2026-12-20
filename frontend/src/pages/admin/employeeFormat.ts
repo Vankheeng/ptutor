@@ -21,7 +21,7 @@ export const employeeStatusMeta: Record<EmployeeStatus, StatusMeta> = {
 
 /** Vietnamese order: family name (lastName) first. */
 export function employeeName(employee: { firstName: string | null; lastName: string | null; email: string }) {
-  return fullName(employee.lastName, employee.firstName, employee.email);
+  return fullName(employee.firstName, employee.lastName, employee.email);
 }
 
 const errorMessages: Record<string, string> = {

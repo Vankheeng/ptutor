@@ -188,7 +188,7 @@ export function ProfileWorkspacePage({ subjectRole, own = false }: Props) {
     );
 
   const name =
-    [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
+    [profile.lastName, profile.firstName].filter(Boolean).join(' ') ||
     (subjectRole === 'tutor' ? 'Gia sư' : 'Học viên');
   const student = subjectRole === 'student' ? (profile as StudentProfile | PublicStudentProfile) : null;
   const tutor = subjectRole === 'tutor' ? (profile as TutorProfile | PublicTutorProfile) : null;
@@ -203,8 +203,8 @@ export function ProfileWorkspacePage({ subjectRole, own = false }: Props) {
   const privateAddress = privateProfile?.address;
   const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
   const personalFields = populated([
-    ['Họ', profile.firstName],
-    ['Tên', profile.lastName],
+    ['Họ', profile.lastName],
+    ['Tên', profile.firstName],
     ...(privateProfile
       ? ([
           ['Giới tính', privateProfile.gender ? genderLabels[privateProfile.gender] : null],

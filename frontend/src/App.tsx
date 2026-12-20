@@ -132,8 +132,14 @@ export default function App() {
           element.style.setProperty('color', '#fff', 'important');
           return;
         }
-        if (element.closest('.profile-tabs, .rec-filter-tabs, .support-admin-page .support-tabs, a.profile-name-link'))
+        if (
+          element.closest(
+            '.profile-tabs, .student-profile-tabs, .rec-filter-tabs, .support-admin-page .support-tabs, a.profile-name-link'
+          )
+        ) {
+          if (element.closest('.student-profile-tabs')) element.style.removeProperty('color');
           return;
+        }
         if (!element.textContent?.trim()) return;
         if (element.classList.contains('statistics-metric')) {
           element.style.removeProperty('color');
@@ -177,7 +183,20 @@ export default function App() {
           button.style.removeProperty('color');
           return;
         }
-        if (button.closest('.profile-tabs, .rec-filter-tabs, .nav-dropdown-trigger')) return;
+        if (button.closest('.student-profile-tabs')) {
+          button.style.removeProperty('background-color');
+          button.style.removeProperty('border-color');
+          button.style.removeProperty('color');
+          button.querySelectorAll<HTMLElement>('*').forEach((child) => {
+            child.style.removeProperty('color');
+            if (child instanceof SVGElement) {
+              child.style.removeProperty('fill');
+              child.style.removeProperty('stroke');
+            }
+          });
+          return;
+        }
+        if (button.closest('.profile-tabs, .student-profile-tabs, .rec-filter-tabs, .nav-dropdown-trigger')) return;
         if (button.classList.contains('admin-logout')) {
           button.style.setProperty('background', 'transparent', 'important');
           button.style.setProperty('border-color', 'transparent', 'important');

@@ -62,7 +62,7 @@ export function TutorProposalCard({
         ],
         authorLabel: 'Đăng bởi',
         authorName:
-          [request?.studentFirstName ?? proposal.studentFirstName, request?.studentLastName ?? proposal.studentLastName]
+          [request?.studentLastName ?? proposal.studentLastName, request?.studentFirstName ?? proposal.studentFirstName]
             .filter(Boolean)
             .join(' ') || 'Học viên',
         authorProfileId: request?.studentId ?? proposal.studentId,

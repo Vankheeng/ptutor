@@ -131,7 +131,7 @@ export function StudentRefundRequestCreatePage() {
               <option value="">Chọn hợp đồng</option>
               {(contracts?.content ?? []).map((contract: Contract) => (
                 <option key={contract.id} value={contract.id}>
-                  {contract.subjectName} – {contract.gradeName} – {contract.tutorFirstName} {contract.tutorLastName}
+                  {contract.subjectName} – {contract.gradeName} – {contract.tutorLastName} {contract.tutorFirstName}
                 </option>
               ))}
             </select>

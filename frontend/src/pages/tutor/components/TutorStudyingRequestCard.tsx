@@ -129,7 +129,7 @@ export function TutorStudyingRequestCard({
       <h3>{request.title || `Tìm gia sư môn ${request.subjectName ?? ''}`}</h3>
       <p className="tutor-request-meta">
         <ProfileNameLink role="student" profileId={request.studentId}>
-          {[request.studentFirstName, request.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
+          {[request.studentLastName, request.studentFirstName].filter(Boolean).join(' ') || 'Học viên'}
         </ProfileNameLink>
         {' – '}
         {gradeLabel}

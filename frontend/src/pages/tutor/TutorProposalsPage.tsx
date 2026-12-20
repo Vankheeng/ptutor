@@ -64,7 +64,7 @@ export function TutorProposalsPage() {
     const searchTerm = search.trim().toLocaleLowerCase('vi-VN');
     return (query.data?.applications ?? [])
       .filter((item) => {
-        const studentName = [item.studentFirstName, item.studentLastName]
+        const studentName = [item.studentLastName, item.studentFirstName]
           .filter(Boolean)
           .join(' ')
           .toLocaleLowerCase('vi-VN');
@@ -348,7 +348,7 @@ function Filter({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 function studentName(item: StudentTeachingApplication) {
-  return [item.studentFirstName, item.studentLastName].filter(Boolean).join(' ') || item.studentEmail;
+  return [item.studentLastName, item.studentFirstName].filter(Boolean).join(' ') || item.studentEmail;
 }
 function statusLabel(value: Status | 'ALL') {
   return {

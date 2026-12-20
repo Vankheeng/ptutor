@@ -50,10 +50,10 @@ export function ContractActionBar({ contract, currentUserId, busy, onSign, onRej
         )}
         <span className="student-contract-terms-link">
           <ContractPdfLink
-            studentName={[contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên'}
+            studentName={[contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên'}
             studentEmail={contract.studentEmail}
             studentAddress={contract.teachingMode === 'ONLINE' ? null : contract.studentDetailAddress}
-            tutorName={[contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư'}
+            tutorName={[contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư'}
             tutorEmail={contract.tutorEmail}
             subject={contract.subjectName}
             grade={contract.gradeName}

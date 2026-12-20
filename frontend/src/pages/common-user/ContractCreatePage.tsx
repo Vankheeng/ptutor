@@ -325,7 +325,7 @@ function displayName(
   email: string | null | undefined,
   fallback: string
 ) {
-  return [firstName, lastName].filter(Boolean).join(' ') || email || fallback;
+  return [lastName, firstName].filter(Boolean).join(' ') || email || fallback;
 }
 
 function findCommonSchedules(

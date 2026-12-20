@@ -14,8 +14,8 @@ function money(value: number) {
 
 export function RefundContractSummary({ contract, role }: Props) {
   const href = role === 'TUTOR' ? `/tutor/sections/contracts/${contract.id}` : `/student/contracts/${contract.id}`;
-  const student = [contract.studentFirstName, contract.studentLastName].filter(Boolean).join(' ') || 'Học viên';
-  const tutor = [contract.tutorFirstName, contract.tutorLastName].filter(Boolean).join(' ') || 'Gia sư';
+  const student = [contract.studentLastName, contract.studentFirstName].filter(Boolean).join(' ') || 'Học viên';
+  const tutor = [contract.tutorLastName, contract.tutorFirstName].filter(Boolean).join(' ') || 'Gia sư';
 
   return (
     <section className="rf-card rf-contract-summary" aria-labelledby="rf-contract-summary-title">

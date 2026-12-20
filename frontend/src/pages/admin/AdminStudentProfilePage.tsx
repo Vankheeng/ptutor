@@ -18,8 +18,8 @@ export function AdminStudentProfilePage() {
           <DefinitionGrid
             columns={3}
             items={[
-              ['Họ', profile.firstName || '—'],
-              ['Tên', profile.lastName || '—'],
+              ['Họ', profile.lastName || '—'],
+              ['Tên', profile.firstName || '—'],
               ['Giới tính', profile.gender ? genderLabels[profile.gender] : '—'],
               ['Ngày sinh', formatDate(profile.dateOfBirth)],
               ['Số điện thoại', profile.phone || '—'],
