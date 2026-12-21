@@ -80,7 +80,7 @@ Thiết kế hiện đặt ngưỡng **2.000 quan sát từ 300 lượt tìm có
 | `B_S2T` | — | 680 | 130 mẫu |
 | `B_T2S` | — | 680 | 130 mẫu |
 
-Số quan sát A đã tính theo giới hạn độ sâu người dùng tương tác cộng `viewed-depth-margin=2`, không lấy toàn bộ kết quả. Mốc thời gian cho A tính đủ 7 ngày chờ phản hồi rồi tách 7 ngày giữ lại; B tách 7 ngày giữ lại. Job có dữ liệu để huấn luyện và đánh giá, nhưng cấu hình mặc định của bốn mô hình là `SHADOW`: muốn dùng trọng số phục vụ gợi ý cần chuyển sang chế độ phù hợp và đạt điều kiện đánh giá chất lượng. Không coi dữ liệu sinh này là chứng cứ mô hình đã tốt hơn trên người dùng thật.
+Số quan sát A đã tính theo giới hạn độ sâu người dùng tương tác cộng `viewed-depth-margin=2`, không lấy toàn bộ kết quả. Mốc thời gian cho A tính đủ 7 ngày chờ phản hồi rồi tách 7 ngày giữ lại; B tách 7 ngày giữ lại. Job có dữ liệu để huấn luyện và đánh giá. Với `docker-compose.local-assistant.yml`, bốn mô hình ở chế độ `ACTIVE`; phiên bản học mới chỉ tự kích hoạt khi đạt điều kiện đánh giá chất lượng. Không coi dữ liệu sinh này là chứng cứ mô hình đã tốt hơn trên người dùng thật.
 
 Kiểm tra lại các ngưỡng sau khi nạp:
 
