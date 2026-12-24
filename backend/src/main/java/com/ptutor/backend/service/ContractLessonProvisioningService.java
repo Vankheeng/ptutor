@@ -10,9 +10,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +36,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ContractLessonProvisioningService {
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final Pattern LEGACY_DAY = Pattern.compile(
@@ -45,8 +51,14 @@ public class ContractLessonProvisioningService {
     private final ContractPaymentInstallmentRepository installmentRepository;
     private final ContractPaymentInstallmentService installmentService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ParticipantScheduleLockService participantScheduleLockService;
+
     @Transactional
     public void syncPendingLessons(Contract contract) {
+        if (contract.getStatus() != ContractStatus.PENDING) return;
+        lockScheduleParticipants(contract);
+        refreshContractAfterLock(contract);
         if (contract.getStatus() != ContractStatus.PENDING) return;
 
         List<ScheduleSlot> slots = scheduleSlots(contract);
@@ -72,6 +84,13 @@ public class ContractLessonProvisioningService {
     public void provision(Contract contract) {
         if (contract == null || contract.getStartDate() == null || contract.getEndDate() == null
                 || (contract.getStatus() != ContractStatus.PENDING && contract.getStatus() != ContractStatus.ACTIVE)
+                || contract.getTotalLession() == null || contract.getTotalLession() <= 0) {
+            return;
+        }
+        lockScheduleParticipants(contract);
+        refreshContractAfterLock(contract);
+        if ((contract.getStatus() != ContractStatus.PENDING && contract.getStatus() != ContractStatus.ACTIVE)
+                || contract.getStartDate() == null || contract.getEndDate() == null
                 || contract.getTotalLession() == null || contract.getTotalLession() <= 0) {
             return;
         }
@@ -127,6 +146,19 @@ public class ContractLessonProvisioningService {
                 }
             }
         }
+    }
+
+    private void lockScheduleParticipants(Contract contract) {
+        if (participantScheduleLockService == null) return;
+        UUID studentUserId = contract.getStudent() == null || contract.getStudent().getUser() == null
+                ? null : contract.getStudent().getUser().getId();
+        UUID tutorUserId = contract.getTutor() == null || contract.getTutor().getUser() == null
+                ? null : contract.getTutor().getUser().getId();
+        participantScheduleLockService.lockParticipants(studentUserId, tutorUserId);
+    }
+
+    private void refreshContractAfterLock(Contract contract) {
+        if (participantScheduleLockService != null) entityManager.refresh(contract);
     }
 
     /** Validates the lessons that would be generated before a new contract is persisted. */
