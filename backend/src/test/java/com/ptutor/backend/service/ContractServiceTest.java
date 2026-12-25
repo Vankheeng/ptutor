@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +53,7 @@ import com.ptutor.backend.entity.enums.TeachingMode;
 import com.ptutor.backend.exception.ApiException;
 import com.ptutor.backend.mapper.ContractMapper;
 import com.ptutor.backend.repository.ContractRepository;
+import com.ptutor.backend.repository.ContractRepository.SigningParticipants;
 import com.ptutor.backend.repository.GradeRepository;
 import com.ptutor.backend.repository.GradeTeachingRequestRepository;
 import com.ptutor.backend.repository.StudentRepository;
@@ -468,21 +471,25 @@ class ContractServiceTest {
         activeContract.getTutorStudentRequest().getStudyingRequest().setStatus(RequestStatus.OPEN);
         when(contractTimeProvider.today()).thenReturn(LocalDate.of(2026, 9, 1));
         when(contractTimeProvider.now()).thenReturn(java.time.LocalDateTime.of(2026, 9, 1, 10, 0));
+        stubSigningLocks(contract, tutorUserId);
         when(contractRepository.findDetailedByIdAndParticipantUserId(contract.getId(), tutorUserId))
-                .thenReturn(Optional.of(contract), Optional.of(activeContract));
+                .thenReturn(Optional.of(activeContract));
         when(contractRepository.activatePendingByCounterparty(
                 eq(contract.getId()), eq(tutorUserId), eq(tutor.getUser()), eq(ContractStatus.PENDING),
                 eq(ContractStatus.ACTIVE), any(), any())).thenReturn(1);
 
         service.sign(tutorUserId, contract.getId());
 
-        verify(contractRepository).activatePendingByCounterparty(
+        var order = inOrder(studentRepository, tutorRepository, contractRepository, lessonProvisioningService);
+        order.verify(studentRepository).findByIdForContractSigning(student.getId());
+        order.verify(tutorRepository).findByIdForContractSigning(tutor.getId());
+        order.verify(contractRepository).findByIdForSigning(contract.getId());
+        order.verify(lessonProvisioningService).findScheduleConflictMessages(contract, true, false);
+        order.verify(contractRepository).activatePendingByCounterparty(
                 eq(contract.getId()), eq(tutorUserId), eq(tutor.getUser()), eq(ContractStatus.PENDING),
                 eq(ContractStatus.ACTIVE), any(), any());
         verify(installmentService).ensureForActiveContract(activeContract);
         verify(lessonProvisioningService).provision(activeContract);
-        verify(lessonProvisioningService)
-                .findScheduleConflictMessages(contract, true, false);
         assertThat(activeContract.getTutorStudentRequest().getStatus()).isEqualTo(ApplicationStatus.CONNECTED);
         assertThat(activeContract.getTutorStudentRequest().getStudyingRequest().getStatus())
                 .isEqualTo(RequestStatus.MATCHED);
@@ -491,8 +498,7 @@ class ContractServiceTest {
     @Test
     void creatorCannotSignOwnContract() {
         Contract contract = studentOriginContract(ContractStatus.PENDING);
-        when(contractRepository.findDetailedByIdAndParticipantUserId(contract.getId(), studentUserId))
-                .thenReturn(Optional.of(contract));
+        stubSigningLocks(contract, studentUserId);
 
         assertThatThrownBy(() -> service.sign(studentUserId, contract.getId()))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
@@ -504,12 +510,11 @@ class ContractServiceTest {
     }
 
     @Test
-    void reportsConflictWhenAnotherRequestSignsFirst() {
+    void reportsInvalidTransitionWhenTheConditionalActivationUpdatesNoRows() {
         Contract contract = studentOriginContract(ContractStatus.PENDING);
         when(contractTimeProvider.today()).thenReturn(LocalDate.of(2026, 9, 1));
         when(contractTimeProvider.now()).thenReturn(java.time.LocalDateTime.of(2026, 9, 1, 10, 0));
-        when(contractRepository.findDetailedByIdAndParticipantUserId(contract.getId(), tutorUserId))
-                .thenReturn(Optional.of(contract));
+        stubSigningLocks(contract, tutorUserId);
         when(contractRepository.activatePendingByCounterparty(
                 eq(contract.getId()), eq(tutorUserId), eq(tutor.getUser()), eq(ContractStatus.PENDING),
                 eq(ContractStatus.ACTIVE), any(), any())).thenReturn(0);
@@ -517,6 +522,17 @@ class ContractServiceTest {
         assertThatThrownBy(() -> service.sign(tutorUserId, contract.getId()))
                 .isInstanceOfSatisfying(ApiException.class, exception ->
                         assertThat(exception.getCode()).isEqualTo("INVALID_CONTRACT_STATUS_TRANSITION"));
+    }
+
+    private void stubSigningLocks(Contract contract, UUID signerId) {
+        SigningParticipants participants = mock(SigningParticipants.class);
+        when(participants.getStudentId()).thenReturn(student.getId());
+        when(participants.getTutorId()).thenReturn(tutor.getId());
+        when(contractRepository.findSigningParticipants(contract.getId(), signerId))
+                .thenReturn(Optional.of(participants));
+        when(studentRepository.findByIdForContractSigning(student.getId())).thenReturn(Optional.of(student));
+        when(tutorRepository.findByIdForContractSigning(tutor.getId())).thenReturn(Optional.of(tutor));
+        when(contractRepository.findByIdForSigning(contract.getId())).thenReturn(Optional.of(contract));
     }
 
     @Test

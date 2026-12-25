@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ptutor.backend.dto.request.ContractTermsRequest;
@@ -368,9 +369,19 @@ public class ContractService {
         return contractMapper.toResponse(saved);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContractResponse sign(UUID userId, UUID contractId) {
-        Contract contract = findContractForParticipant(contractId, userId);
+        var participants = contractRepository.findSigningParticipants(contractId, userId)
+                .orElseThrow(() -> contractNotFound(contractId));
+        // All signers lock the student, then the tutor, even across different contracts.
+        studentRepository.findByIdForContractSigning(participants.getStudentId())
+                .orElseThrow(() -> contractNotFound(contractId));
+        tutorRepository.findByIdForContractSigning(participants.getTutorId())
+                .orElseThrow(() -> contractNotFound(contractId));
+
+        Contract contract = contractRepository.findByIdForSigning(contractId)
+                .orElseThrow(() -> contractNotFound(contractId));
+        User signer = participantUser(contract, userId);
         ensurePending(contract);
         ensureCounterparty(contract, userId);
         ensureNotExpired(contract);
@@ -389,7 +400,6 @@ public class ContractService {
             }
         }
 
-        User signer = participantUser(contract, userId);
         int updated = contractRepository.activatePendingByCounterparty(
                 contractId,
                 userId,

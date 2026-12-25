@@ -23,6 +23,24 @@ import com.ptutor.backend.entity.enums.ContractStatus;
 import jakarta.persistence.LockModeType;
 
 public interface ContractRepository extends JpaRepository<Contract, UUID> {
+    interface SigningParticipants {
+        UUID getStudentId();
+        UUID getTutorId();
+    }
+
+    @Query("""
+            select contract.student.id as studentId, contract.tutor.id as tutorId
+            from Contract contract
+            where contract.id = :contractId
+              and (contract.student.user.id = :userId or contract.tutor.user.id = :userId)
+            """)
+    Optional<SigningParticipants> findSigningParticipants(
+            @Param("contractId") UUID contractId, @Param("userId") UUID userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select contract from Contract contract where contract.id = :contractId")
+    Optional<Contract> findByIdForSigning(@Param("contractId") UUID contractId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select contract from Contract contract where contract.id = :contractId")
     Optional<Contract> findByIdForSettlement(@Param("contractId") UUID contractId);

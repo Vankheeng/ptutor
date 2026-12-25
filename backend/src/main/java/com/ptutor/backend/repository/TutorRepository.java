@@ -75,6 +75,10 @@ public interface TutorRepository extends JpaRepository<Tutor, UUID> {
 
     Optional<Tutor> findByUser_Id(UUID userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select tutor from Tutor tutor where tutor.id = :id")
+    Optional<Tutor> findByIdForContractSigning(@Param("id") UUID id);
+
     @EntityGraph(attributePaths = { "user", "user.district", "user.district.province" })
     @Query(value = """
             select tutor
