@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -282,6 +283,109 @@ class PaymentServiceTest {
         assertThat(service.processIpn(params).responseCode()).isEqualTo("02");
         verify(paymentRepository, never()).markPaidIfPending(any(), any(), any(), any(), any(), any());
         verify(walletService, never()).credit(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "FAILED, EXPIRED, 20260926095800, true",
+            "FAILED, 24, 20260926095800, false",
+            "CANCELLED, EXPIRED, 20260926095800, false",
+            "FAILED, EXPIRED, 20260926095901, false",
+            "FAILED, EXPIRED, 20260931095800, false",
+            "FAILED, EXPIRED, , false"
+    })
+    void onlyAnExpiredPostingPaymentWithAnOnTimeIpnCanBeRecovered(
+            PaymentStatus status, String closureCode, String payDate, boolean recoverable) {
+        User user = new User();
+        user.setId(userId);
+        String code = "PT-OLD-POSTING";
+        Payment payment = Payment.builder().user(user).amount(new BigDecimal("50000"))
+                .paymentMethod(PaymentMethod.VNPAY).paymentType(PaymentType.STUDYING_REQUEST_FEE)
+                .status(status).providerResponseCode(closureCode).transactionCode(code)
+                .referenceType(ReferenceType.STUDYING_REQUEST).referenceId(requestId)
+                .expiresAt(LocalDateTime.of(2026, 9, 26, 2, 59)).build();
+        payment.setId(UUID.randomUUID());
+        Map<String, String> params = successfulIpn(code, payDate);
+        params.put("vnp_Amount", "5000000");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(code)).thenReturn(Optional.of(payment));
+        // Only these payloads get past the original deadline check.
+        if ("20260926095800".equals(payDate)) {
+            Student student = Student.builder().user(user).build();
+            when(studyingRequestRepository.findById(requestId))
+                    .thenReturn(Optional.of(StudyingRequest.builder().student(student).status(RequestStatus.DRAFT).build()));
+        }
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo(recoverable ? "00" : "02");
+        assertThat(payment.getStatus()).isEqualTo(recoverable ? PaymentStatus.PAID : status);
+        verify(studyingRequestService, times(recoverable ? 1 : 0)).activateAfterPayment(requestId);
+        verify(walletService, never()).credit(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "VERIFIED, 2, true",
+            "VERIFIED, 3, false",
+            "PENDING, 2, false"
+    })
+    void expiredTeachingRequestPaymentRechecksProfileAndAmount(
+            TutorProfileStatus profileStatus, int quantity, boolean recoverable) {
+        User user = new User();
+        user.setId(userId);
+        Tutor tutor = Tutor.builder().user(user).profileStatus(profileStatus).build();
+        TeachingRequest request = TeachingRequest.builder()
+                .tutor(tutor).status(RequestStatus.DRAFT).quantity(quantity).build();
+        Payment payment = Payment.builder().user(user).amount(new BigDecimal("140000"))
+                .paymentMethod(PaymentMethod.VNPAY).paymentType(PaymentType.TEACHING_REQUEST_FEE)
+                .status(PaymentStatus.FAILED).providerResponseCode("EXPIRED").transactionCode("PT-OLD-TEACHING")
+                .referenceType(ReferenceType.TEACHING_REQUEST).referenceId(requestId)
+                .expiresAt(LocalDateTime.of(2026, 9, 26, 2, 59)).build();
+        payment.setId(UUID.randomUUID());
+        Map<String, String> params = successfulIpn(payment.getTransactionCode(), "20260926095800");
+        params.put("vnp_Amount", "14000000");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(payment.getTransactionCode())).thenReturn(Optional.of(payment));
+        when(teachingRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo(recoverable ? "00" : "02");
+        assertThat(payment.getStatus()).isEqualTo(recoverable ? PaymentStatus.PAID : PaymentStatus.FAILED);
+        verify(teachingRequestService, times(recoverable ? 1 : 0)).activateAfterPayment(requestId);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "ACTIVE, PACKAGE, true",
+            "ACTIVE, PER_LESSON, false",
+            "CANCELLED, PACKAGE, false"
+    })
+    void expiredTuitionPaymentRechecksContractAndInstallment(
+            ContractStatus contractStatus, PaymentPeriod period, boolean recoverable) {
+        User user = new User();
+        user.setId(userId);
+        Contract contract = Contract.builder()
+                .student(Student.builder().user(user).build()).status(contractStatus).build();
+        ContractPaymentInstallment installment = ContractPaymentInstallment.builder()
+                .contract(contract).status(PaymentInstallmentStatus.PENDING).paymentPeriod(period)
+                .amount(new BigDecimal("250000")).build();
+        installment.setId(UUID.randomUUID());
+        Payment payment = Payment.builder().user(user).amount(installment.getAmount())
+                .paymentMethod(PaymentMethod.VNPAY).paymentType(PaymentType.TUITION_PAYMENT)
+                .status(PaymentStatus.FAILED).providerResponseCode("EXPIRED").transactionCode("PT-OLD-TUITION")
+                .paymentInstallment(installment).referenceType(ReferenceType.CONTRACT)
+                .expiresAt(LocalDateTime.of(2026, 9, 26, 2, 59)).build();
+        payment.setId(UUID.randomUUID());
+        Map<String, String> params = successfulIpn(payment.getTransactionCode(), "20260926095800");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(payment.getTransactionCode())).thenReturn(Optional.of(payment));
+        when(installmentRepository.findById(installment.getId())).thenReturn(Optional.of(installment));
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo(recoverable ? "00" : "02");
+        assertThat(installment.getStatus())
+                .isEqualTo(recoverable ? PaymentInstallmentStatus.PAID : PaymentInstallmentStatus.PENDING);
+        verify(installmentRepository, times(recoverable ? 1 : 0)).save(installment);
     }
 
     @Test
