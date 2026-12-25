@@ -67,6 +67,9 @@ public class ContractService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private LessonService lessonService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ParticipantScheduleLockService participantScheduleLockService;
+
     private final ContractRepository contractRepository;
     private final CancelContractRequestRepository cancelContractRequestRepository;
     private final StudentRepository studentRepository;
@@ -339,7 +342,9 @@ public class ContractService {
             throw badRequest("EMPTY_UPDATE_REQUEST", "At least one field must be provided for update");
         }
 
+        lockScheduleParticipants(contractId, userId);
         Contract contract = contractRepository.findDetailedByIdAndParticipantUserIdForUpdate(contractId, userId)
+                .or(() -> contractRepository.findDetailedByIdAndParticipantUserId(contractId, userId))
                 .orElseThrow(() -> contractNotFound(contractId));
         ensureCreatorPendingAndCurrent(contract, userId);
 
@@ -370,7 +375,10 @@ public class ContractService {
 
     @Transactional
     public ContractResponse sign(UUID userId, UUID contractId) {
-        Contract contract = findContractForParticipant(contractId, userId);
+        lockScheduleParticipants(contractId, userId);
+        Contract contract = contractRepository.findDetailedByIdAndParticipantUserIdForUpdate(contractId, userId)
+                .or(() -> contractRepository.findDetailedByIdAndParticipantUserId(contractId, userId))
+                .orElseThrow(() -> contractNotFound(contractId));
         ensurePending(contract);
         ensureCounterparty(contract, userId);
         ensureNotExpired(contract);
@@ -419,6 +427,15 @@ public class ContractService {
                     signed.getId(), java.util.Map.of()));
         }
         return contractMapper.toResponse(signed);
+    }
+
+    private void lockScheduleParticipants(UUID contractId, UUID userId) {
+        if (participantScheduleLockService == null) return;
+        ContractRepository.ScheduleParticipantIds participants = contractRepository
+                .findScheduleParticipantIds(contractId, userId)
+                .orElseThrow(() -> contractNotFound(contractId));
+        participantScheduleLockService.lockParticipants(
+                participants.getStudentUserId(), participants.getTutorUserId());
     }
 
     @Transactional(readOnly = true)
