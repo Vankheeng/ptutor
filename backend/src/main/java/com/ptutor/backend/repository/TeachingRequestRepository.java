@@ -117,4 +117,14 @@ public interface TeachingRequestRepository extends JpaRepository<TeachingRequest
             where request.id = :id
             """)
     Optional<TeachingRequest> findByIdForReview(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select request from TeachingRequest request where request.id = :id and request.tutor.id = :tutorId")
+    Optional<TeachingRequest> findByIdAndTutorIdForPaymentUpdate(
+            @Param("id") UUID id,
+            @Param("tutorId") UUID tutorId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select request from TeachingRequest request where request.id = :id")
+    Optional<TeachingRequest> findByIdForPaymentUpdate(@Param("id") UUID id);
 }

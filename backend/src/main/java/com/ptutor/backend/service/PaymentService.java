@@ -4,6 +4,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -14,6 +19,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
@@ -72,8 +79,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentService {
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private static final BigDecimal MIN_WALLET_TOP_UP = new BigDecimal("10000");
     private static final BigDecimal MAX_WALLET_TOP_UP = new BigDecimal("100000000");
+    private static final String VNPAY_EXPIRED = "EXPIRED";
+    private static final ZoneOffset VNPAY_PAY_DATE_OFFSET = ZoneOffset.ofHours(7);
+    private static final DateTimeFormatter VNPAY_PAY_DATE_FORMAT = DateTimeFormatter.ofPattern("uuuuMMddHHmmss")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     private final PaymentRepository paymentRepository;
     private final StudyingRequestRepository studyingRequestRepository;
@@ -136,8 +150,7 @@ public class PaymentService {
             UUID userId, UUID requestId, VnPayPaymentRequest request, String clientIp) {
         Student student = studentRepository.findByUser_Id(userId)
                 .orElseThrow(() -> forbidden("STUDENT_PROFILE_REQUIRED", "Only a student can pay this fee"));
-        StudyingRequest studyingRequest = studyingRequestRepository.findByIdAndStudent_Id(requestId, student.getId())
-                .orElseThrow(() -> notFound("STUDYING_REQUEST_NOT_FOUND", "Studying request not found"));
+        StudyingRequest studyingRequest = findStudyingRequestForPayment(requestId, student.getId());
         if (studyingRequest.getStatus() != RequestStatus.DRAFT) {
             throw conflict("INVALID_STUDYING_REQUEST_PAYMENT_STATUS", "Only DRAFT studying requests can be paid");
         }
@@ -149,8 +162,7 @@ public class PaymentService {
     public PaymentResponse payStudyingRequestWithWallet(UUID userId, UUID requestId) {
         Student student = studentRepository.findByUser_Id(userId)
                 .orElseThrow(() -> forbidden("STUDENT_PROFILE_REQUIRED", "Only a student can pay this fee"));
-        StudyingRequest studyingRequest = studyingRequestRepository.findByIdAndStudent_Id(requestId, student.getId())
-                .orElseThrow(() -> notFound("STUDYING_REQUEST_NOT_FOUND", "Studying request not found"));
+        StudyingRequest studyingRequest = findStudyingRequestForPayment(requestId, student.getId());
 
         Payment existingPaid = findPayment(
                 userId, PaymentType.STUDYING_REQUEST_FEE, ReferenceType.STUDYING_REQUEST,
@@ -180,8 +192,7 @@ public class PaymentService {
             UUID userId, UUID requestId, VnPayPaymentRequest request, String clientIp) {
         Tutor tutor = tutorRepository.findByUser_Id(userId)
                 .orElseThrow(() -> forbidden("TUTOR_PROFILE_REQUIRED", "Only a tutor can pay this fee"));
-        TeachingRequest teachingRequest = teachingRequestRepository.findByIdAndTutor_Id(requestId, tutor.getId())
-                .orElseThrow(() -> notFound("TEACHING_REQUEST_NOT_FOUND", "Teaching request not found"));
+        TeachingRequest teachingRequest = findTeachingRequestForPayment(requestId, tutor.getId());
         if (teachingRequest.getStatus() != RequestStatus.DRAFT) {
             throw conflict("INVALID_TEACHING_REQUEST_PAYMENT_STATUS", "Only DRAFT teaching requests can be paid");
         }
@@ -194,8 +205,7 @@ public class PaymentService {
     public PaymentResponse payTeachingRequestWithWallet(UUID userId, UUID requestId) {
         Tutor tutor = tutorRepository.findByUser_Id(userId)
                 .orElseThrow(() -> forbidden("TUTOR_PROFILE_REQUIRED", "Only a tutor can pay this fee"));
-        TeachingRequest teachingRequest = teachingRequestRepository.findByIdAndTutor_Id(requestId, tutor.getId())
-                .orElseThrow(() -> notFound("TEACHING_REQUEST_NOT_FOUND", "Teaching request not found"));
+        TeachingRequest teachingRequest = findTeachingRequestForPayment(requestId, tutor.getId());
 
         Payment existingPaid = findPayment(
                 userId, PaymentType.TEACHING_REQUEST_FEE, ReferenceType.TEACHING_REQUEST,
@@ -250,8 +260,7 @@ public class PaymentService {
             throw conflict("CONTRACT_NOT_ACTIVE", "Payments are available only for ACTIVE contracts");
         }
         installmentService.ensureForActiveContract(contract);
-        ContractPaymentInstallment installment = installmentRepository.findForStudent(installmentId, contractId, userId)
-                .orElseThrow(() -> notFound("PAYMENT_INSTALLMENT_NOT_FOUND", "Payment installment not found"));
+        ContractPaymentInstallment installment = findInstallmentForPayment(installmentId, contractId, userId);
         if (installment.getStatus() != PaymentInstallmentStatus.PENDING) {
             throw conflict("PAYMENT_INSTALLMENT_NOT_PAYABLE", "Only pending installments can be paid");
         }
@@ -270,8 +279,7 @@ public class PaymentService {
             throw conflict("CONTRACT_NOT_ACTIVE", "Payments are available only for ACTIVE contracts");
         }
         installmentService.ensureForActiveContract(contract);
-        ContractPaymentInstallment installment = installmentRepository.findForStudent(installmentId, contractId, userId)
-                .orElseThrow(() -> notFound("PAYMENT_INSTALLMENT_NOT_FOUND", "Payment installment not found"));
+        ContractPaymentInstallment installment = findInstallmentForPayment(installmentId, contractId, userId);
 
         Payment existingPaid = findPayment(
                 userId, PaymentType.TUITION_PAYMENT, ReferenceType.CONTRACT,
@@ -460,30 +468,44 @@ public class PaymentService {
         if (!isExpectedAmount(payment, params.get("vnp_Amount"))) {
             return VnPayIpnResult.invalid("04", "Invalid amount");
         }
-        if (payment.getStatus() == PaymentStatus.PAID) {
-            return VnPayIpnResult.success("02", "Order already confirmed");
+        if (entityManager != null) {
+            lockPaymentSubject(payment);
+            payment = paymentRepository.findByTransactionCodeForUpdate(params.get("vnp_TxnRef"))
+                    .orElse(null);
+            if (payment == null) {
+                return VnPayIpnResult.invalid("01", "Order not found");
+            }
+            entityManager.refresh(payment);
         }
-        if (payment.getStatus() != PaymentStatus.PENDING) {
-            return VnPayIpnResult.invalid("02", "Order already processed");
+        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.REFUNDED) {
+            return VnPayIpnResult.success("02", "Order already confirmed");
         }
 
         String responseCode = params.getOrDefault("vnp_ResponseCode", "99");
         String transactionStatus = params.getOrDefault("vnp_TransactionStatus", "99");
-        if (!"00".equals(responseCode) || !"00".equals(transactionStatus)
-                || payment.getExpiresAt() == null || !payment.getExpiresAt().isAfter(LocalDateTime.now(clock))) {
+        if (!"00".equals(responseCode) || !"00".equals(transactionStatus)) {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                paymentRepository.markFailedIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.FAILED,
+                        "00".equals(responseCode) ? transactionStatus : responseCode, LocalDateTime.now(clock));
+            }
+            return VnPayIpnResult.success("00", "Confirm Success");
+        }
+
+        if (!wasPaidBeforeVnPayExpiry(params.get("vnp_PayDate"), payment.getExpiresAt())) {
+            if (payment.getStatus() != PaymentStatus.PENDING) {
+                return VnPayIpnResult.success("02", "Order already processed");
+            }
             paymentRepository.markFailedIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.FAILED,
                     responseCode, LocalDateTime.now(clock));
             return VnPayIpnResult.success("00", "Confirm Success");
         }
 
-        int updated = paymentRepository.markPaidIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.PAID,
-                params.get("vnp_TransactionNo"), responseCode, LocalDateTime.now(clock));
-        if (updated == 0) {
-            return VnPayIpnResult.success("02", "Order already confirmed");
-        }
-        activatePaidPayment(payment);
-        publishPaymentSucceeded(payment);
-        return VnPayIpnResult.success("00", "Confirm Success");
+        VnPaySuccessOutcome outcome = recordVnPaySuccess(payment, params.get("vnp_TransactionNo"), responseCode);
+        return switch (outcome) {
+            case ALREADY_PROCESSED -> VnPayIpnResult.success("02", "Order already confirmed");
+            case DUPLICATE_CREDITED -> VnPayIpnResult.success("00", "Duplicate amount credited to wallet");
+            case APPLIED -> VnPayIpnResult.success("00", "Confirm Success");
+        };
     }
 
     @Transactional(readOnly = true)
@@ -512,9 +534,8 @@ public class PaymentService {
             return toInitiationResponse(payment, vnPayService.createPaymentUrl(payment, clientIp, request));
         }
         if (payment != null) {
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setProviderResponseCode("EXPIRED");
-            paymentRepository.saveAndFlush(payment);
+            paymentRepository.markFailedIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.FAILED,
+                    VNPAY_EXPIRED, now);
         }
 
         User paymentUser = new User();
@@ -579,11 +600,6 @@ public class PaymentService {
             WalletTransactionPurpose purpose,
             String description,
             String idempotencyKey) {
-        walletService.debit(new WalletTransactionCommand(
-                userId, amount, purpose, referenceType, referenceId, description, idempotencyKey));
-
-        // A concurrent retry waits on the wallet lock. Recheck after the debit call
-        // so that it can reuse the payment committed by the first request.
         Payment existingPaid = findPayment(
                 userId, paymentType, referenceType, referenceId, installment, PaymentStatus.PAID);
         if (existingPaid != null) {
@@ -592,11 +608,18 @@ public class PaymentService {
 
         Payment pendingVnPay = findPayment(
                 userId, paymentType, referenceType, referenceId, installment, PaymentStatus.PENDING);
-        if (pendingVnPay != null) {
-            pendingVnPay.setStatus(PaymentStatus.CANCELLED);
-            pendingVnPay.setProviderResponseCode("PAID_BY_WALLET");
-            paymentRepository.saveAndFlush(pendingVnPay);
+        if (pendingVnPay != null && (pendingVnPay.getExpiresAt() == null
+                || !pendingVnPay.getExpiresAt().isAfter(LocalDateTime.now(clock)))) {
+            paymentRepository.markFailedIfPending(pendingVnPay.getId(), PaymentStatus.PENDING, PaymentStatus.FAILED,
+                    VNPAY_EXPIRED, LocalDateTime.now(clock));
+            pendingVnPay = null;
         }
+        if (pendingVnPay != null) {
+            throw conflict("VNPAY_PAYMENT_PENDING", "A VNPay payment is already in progress for this item");
+        }
+
+        walletService.debit(new WalletTransactionCommand(
+                userId, amount, purpose, referenceType, referenceId, description, idempotencyKey));
 
         User paymentUser = new User();
         paymentUser.setId(userId);
@@ -619,6 +642,136 @@ public class PaymentService {
         activatePaidPayment(saved);
         publishPaymentSucceeded(saved);
         return toPaymentResponse(saved);
+    }
+
+    private void lockPaymentSubject(Payment payment) {
+        if (payment.getPaymentType() == PaymentType.TUITION_PAYMENT) {
+            if (payment.getPaymentInstallment() == null) {
+                throw new IllegalStateException("Tuition payment has no installment");
+            }
+            UUID installmentId = payment.getPaymentInstallment().getId();
+            UUID contractId = payment.getPaymentInstallment().getContract().getId();
+            Contract contract = contractRepository.findByIdForSettlement(contractId)
+                    .orElseThrow(() -> notFound("CONTRACT_NOT_FOUND", "Contract not found"));
+            entityManager.refresh(contract);
+            ContractPaymentInstallment installment = installmentRepository.findByIdForUpdate(installmentId)
+                    .orElseThrow(() -> notFound("PAYMENT_INSTALLMENT_NOT_FOUND", "Payment installment not found"));
+            entityManager.refresh(installment);
+        } else if (payment.getPaymentType() == PaymentType.STUDYING_REQUEST_FEE) {
+            StudyingRequest request = studyingRequestRepository.findByIdForPaymentUpdate(payment.getReferenceId())
+                    .orElseThrow(() -> notFound("STUDYING_REQUEST_NOT_FOUND", "Studying request not found"));
+            entityManager.refresh(request);
+        } else if (payment.getPaymentType() == PaymentType.TEACHING_REQUEST_FEE) {
+            TeachingRequest request = teachingRequestRepository.findByIdForPaymentUpdate(payment.getReferenceId())
+                    .orElseThrow(() -> notFound("TEACHING_REQUEST_NOT_FOUND", "Teaching request not found"));
+            entityManager.refresh(request);
+        }
+    }
+
+    private StudyingRequest findStudyingRequestForPayment(UUID requestId, UUID studentId) {
+        return (entityManager == null
+                ? studyingRequestRepository.findByIdAndStudent_Id(requestId, studentId)
+                : studyingRequestRepository.findByIdAndStudentIdForUpdate(requestId, studentId))
+                .orElseThrow(() -> notFound("STUDYING_REQUEST_NOT_FOUND", "Studying request not found"));
+    }
+
+    private TeachingRequest findTeachingRequestForPayment(UUID requestId, UUID tutorId) {
+        return (entityManager == null
+                ? teachingRequestRepository.findByIdAndTutor_Id(requestId, tutorId)
+                : teachingRequestRepository.findByIdAndTutorIdForPaymentUpdate(requestId, tutorId))
+                .orElseThrow(() -> notFound("TEACHING_REQUEST_NOT_FOUND", "Teaching request not found"));
+    }
+
+    private ContractPaymentInstallment findInstallmentForPayment(
+            UUID installmentId, UUID contractId, UUID userId) {
+        return (entityManager == null
+                ? installmentRepository.findForStudent(installmentId, contractId, userId)
+                : installmentRepository.findForStudentForUpdate(installmentId, contractId, userId))
+                .orElseThrow(() -> notFound("PAYMENT_INSTALLMENT_NOT_FOUND", "Payment installment not found"));
+    }
+
+    private boolean isPaymentSubjectAlreadySettled(Payment payment) {
+        return switch (payment.getPaymentType()) {
+            case TUITION_PAYMENT -> installmentRepository.findById(payment.getPaymentInstallment().getId())
+                    .map(installment -> installment.getStatus() == PaymentInstallmentStatus.PAID)
+                    .orElse(true);
+            case STUDYING_REQUEST_FEE -> studyingRequestRepository.findById(payment.getReferenceId())
+                    .map(request -> request.getStatus() != RequestStatus.DRAFT)
+                    .orElse(true);
+            case TEACHING_REQUEST_FEE -> teachingRequestRepository.findById(payment.getReferenceId())
+                    .map(request -> request.getStatus() != RequestStatus.DRAFT)
+                    .orElse(true);
+            case WALLET_TOP_UP -> false;
+        };
+    }
+
+    private VnPaySuccessOutcome recordVnPaySuccess(
+            Payment payment, String providerTransactionNo, String responseCode) {
+        boolean alreadySettled = isPaymentSubjectAlreadySettled(payment);
+        boolean pending = payment.getStatus() == PaymentStatus.PENDING;
+        if (!pending && !alreadySettled && !canRecoverExpiredVnPayPayment(payment)) {
+            return VnPaySuccessOutcome.ALREADY_PROCESSED;
+        }
+        payment.setProviderTransactionNo(providerTransactionNo);
+        payment.setPaidAt(LocalDateTime.now(clock));
+        if (alreadySettled) {
+            payment.setStatus(PaymentStatus.REFUNDED);
+            payment.setProviderResponseCode("OVERCHARGE_CREDITED");
+            payment.setRefundedAmount(payment.getAmount());
+            paymentRepository.saveAndFlush(payment);
+            walletService.credit(new WalletTransactionCommand(
+                    payment.getUser().getId(), payment.getAmount(), WalletTransactionPurpose.PAYMENT_OVERCHARGE_REFUND,
+                    ReferenceType.PAYMENT, payment.getId(),
+                    "Hoàn khoản VNPay thu trùng cho giao dịch " + payment.getTransactionCode(),
+                    "vnpay-overcharge:" + payment.getId()));
+            return VnPaySuccessOutcome.DUPLICATE_CREDITED;
+        }
+        payment.setProviderResponseCode(responseCode);
+        if (pending && paymentRepository.markPaidIfPending(
+                payment.getId(), PaymentStatus.PENDING, PaymentStatus.PAID,
+                providerTransactionNo, responseCode, payment.getPaidAt()) != 1) {
+            return VnPaySuccessOutcome.ALREADY_PROCESSED;
+        }
+        payment.setStatus(PaymentStatus.PAID);
+        if (!pending) paymentRepository.saveAndFlush(payment);
+        activatePaidPayment(payment);
+        publishPaymentSucceeded(payment);
+        return VnPaySuccessOutcome.APPLIED;
+    }
+
+    private boolean canRecoverExpiredVnPayPayment(Payment payment) {
+        if (payment.getPaymentMethod() != PaymentMethod.VNPAY || payment.getStatus() != PaymentStatus.FAILED
+                || !VNPAY_EXPIRED.equals(payment.getProviderResponseCode())) {
+            return false;
+        }
+        UUID userId = payment.getUser().getId();
+        UUID referenceId = payment.getReferenceId();
+        BigDecimal amount = payment.getAmount();
+        ContractPaymentInstallment installment = payment.getPaymentInstallment();
+        boolean payable = switch (payment.getPaymentType()) {
+            case STUDYING_REQUEST_FEE -> studyingRequestRepository.findById(referenceId)
+                    .filter(request -> request.getStatus() == RequestStatus.DRAFT)
+                    .filter(request -> userId.equals(request.getStudent().getUser().getId()))
+                    .map(request -> amount.compareTo(getStudyingRequestFee()) == 0)
+                    .orElse(false);
+            case TEACHING_REQUEST_FEE -> teachingRequestRepository.findById(referenceId)
+                    .filter(request -> request.getStatus() == RequestStatus.DRAFT)
+                    .filter(request -> userId.equals(request.getTutor().getUser().getId())
+                            && request.getTutor().getProfileStatus() == TutorProfileStatus.VERIFIED)
+                    .filter(request -> request.getQuantity() != null && request.getQuantity() >= 1)
+                    .map(request -> amount.compareTo(calculateTeachingRequestFee(request)) == 0)
+                    .orElse(false);
+            case TUITION_PAYMENT -> installment != null
+                    && installment.getStatus() == PaymentInstallmentStatus.PENDING
+                    && installment.getContract().getStatus() == ContractStatus.ACTIVE
+                    && userId.equals(installment.getContract().getStudent().getUser().getId())
+                    && (installment.getPaymentPeriod() != com.ptutor.backend.entity.enums.PaymentPeriod.PER_LESSON
+                            || installment.getLesson() != null)
+                    && amount.compareTo(installment.getAmount()) == 0;
+            case WALLET_TOP_UP -> false;
+        };
+        return payable && findPayment(userId, payment.getPaymentType(), payment.getReferenceType(), referenceId,
+                installment, PaymentStatus.PAID) == null;
     }
 
     private Payment findPayment(
@@ -690,6 +843,21 @@ public class PaymentService {
             return payment.getAmount().setScale(0, java.math.RoundingMode.UNNECESSARY)
                     .multiply(BigDecimal.valueOf(100)).compareTo(received) == 0;
         } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    private boolean wasPaidBeforeVnPayExpiry(String payDate, LocalDateTime expiresAt) {
+        if (expiresAt == null || payDate == null || !payDate.matches("[0-9]{14}")) {
+            return false;
+        }
+        try {
+            LocalDateTime paidAt = LocalDateTime.parse(payDate, VNPAY_PAY_DATE_FORMAT);
+            LocalDateTime paidAtUtc = paidAt.atOffset(VNPAY_PAY_DATE_OFFSET)
+                    .withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+            // The payment link publishes vnp_ExpireDate with second precision.
+            return paidAt.getYear() > 0 && paidAtUtc.isBefore(expiresAt.truncatedTo(ChronoUnit.SECONDS));
+        } catch (DateTimeParseException exception) {
             return false;
         }
     }
@@ -792,7 +960,7 @@ public class PaymentService {
             case STUDYING_REQUEST_FEE, STUDYING_REQUEST_REFUND -> ReferenceType.STUDYING_REQUEST;
             case TEACHING_REQUEST_FEE, TEACHING_REQUEST_REFUND -> ReferenceType.TEACHING_REQUEST;
             case WITHDRAWAL, WITHDRAWAL_REVERSAL -> ReferenceType.WITHDRAWAL_REQUEST;
-            case TOP_UP -> ReferenceType.PAYMENT;
+            case TOP_UP, PAYMENT_OVERCHARGE_REFUND -> ReferenceType.PAYMENT;
         };
     }
 
@@ -808,6 +976,7 @@ public class PaymentService {
             case TEACHING_REQUEST_REFUND -> "Hoàn phí yêu cầu dạy";
             case WITHDRAWAL -> "Rút tiền khỏi ví";
             case WITHDRAWAL_REVERSAL -> "Hoàn lệnh rút tiền";
+            default -> "VNPay payment overcharge credited to wallet";
         };
     }
 
@@ -836,5 +1005,11 @@ public class PaymentService {
     public record VnPayIpnResult(String responseCode, String message) {
         static VnPayIpnResult success(String code, String message) { return new VnPayIpnResult(code, message); }
         static VnPayIpnResult invalid(String code, String message) { return new VnPayIpnResult(code, message); }
+    }
+
+    private enum VnPaySuccessOutcome {
+        APPLIED,
+        DUPLICATE_CREDITED,
+        ALREADY_PROCESSED
     }
 }

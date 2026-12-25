@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -61,6 +63,9 @@ import com.ptutor.backend.repository.RefundRequestLessonRepository;
 
 @Service
 public class LessonService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     /** Lesson dates and times are entered in the platform's Vietnam local time. */
     private static final ZoneId LESSON_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -133,6 +138,9 @@ public class LessonService {
     @Autowired(required = false)
     private ContractLessonProvisioningService lessonProvisioningService;
 
+    @Autowired
+    private ParticipantScheduleLockService participantScheduleLockService;
+
     @Autowired(required = false)
     private PaymentRepository paymentRepository;
 
@@ -143,6 +151,9 @@ public class LessonService {
     public LessonResponse create(UUID userId, UUID contractId, LessonRequest source) {
         Tutor tutor = findTutorByUserId(userId);
         Contract contract = findOwnedContract(contractId, tutor.getId());
+        lockScheduleParticipants(contract);
+        if (participantScheduleLockService != null) entityManager.refresh(contract);
+        contract = findOwnedContract(contractId, tutor.getId());
         validateActiveContract(contract);
         validateSchedule(contract, source);
         ensureNoScheduleConflict(contract, source.date(), source.startTime(), source.endTime(), null);
@@ -219,6 +230,13 @@ public class LessonService {
         Tutor tutor = findTutorByUserId(userId);
         Lesson lesson = findOwnedLesson(lessonId, tutor.getId());
         Contract contract = lesson.getContract();
+        lockScheduleParticipants(contract);
+        if (participantScheduleLockService != null) {
+            entityManager.refresh(lesson);
+            entityManager.refresh(contract);
+        }
+        lesson = findOwnedLesson(lessonId, tutor.getId());
+        contract = lesson.getContract();
         validateActiveContract(contract);
         ensureScheduled(lesson, "updated");
         validateSchedule(contract, source);
@@ -381,6 +399,15 @@ public class LessonService {
                 : "Học viên đang có một buổi học khác trùng lịch (" + conflictSchedule
                         + "). Vui lòng chọn khung giờ khác cho học viên.";
         throw new ApiException(HttpStatus.CONFLICT, "LESSON_SCHEDULE_CONFLICT", message);
+    }
+
+    private void lockScheduleParticipants(Contract contract) {
+        if (participantScheduleLockService == null || contract == null) return;
+        UUID studentUserId = contract.getStudent() == null || contract.getStudent().getUser() == null
+                ? null : contract.getStudent().getUser().getId();
+        UUID tutorUserId = contract.getTutor() == null || contract.getTutor().getUser() == null
+                ? null : contract.getTutor().getUser().getId();
+        participantScheduleLockService.lockParticipants(studentUserId, tutorUserId);
     }
 
     private String safeLessonTitle(Lesson lesson) {

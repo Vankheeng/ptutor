@@ -31,6 +31,16 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     @EntityGraph(attributePaths = { "paymentInstallment", "paymentInstallment.contract" })
     Optional<Payment> findByTransactionCode(String transactionCode);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = { "paymentInstallment", "paymentInstallment.contract", "user" })
+    @Query("select payment from Payment payment where payment.transactionCode = :transactionCode")
+    Optional<Payment> findByTransactionCodeForUpdate(@Param("transactionCode") String transactionCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = { "paymentInstallment", "paymentInstallment.contract", "user" })
+    @Query("select payment from Payment payment where payment.id = :paymentId")
+    Optional<Payment> findByIdForUpdate(@Param("paymentId") UUID paymentId);
+
     @EntityGraph(attributePaths = { "paymentInstallment", "paymentInstallment.contract" })
     Optional<Payment> findByIdAndUser_Id(UUID id, UUID userId);
 
