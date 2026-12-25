@@ -290,7 +290,7 @@ public class WalletService {
     private boolean isCreditPurpose(WalletTransactionPurpose purpose) {
         return switch (purpose) {
             case TOP_UP, TUTOR_EARNING, CONTRACT_REFUND, TEACHING_REQUEST_REFUND, STUDYING_REQUEST_REFUND,
-                    WITHDRAWAL_REVERSAL -> true;
+                    PAYMENT_OVERCHARGE_REFUND, WITHDRAWAL_REVERSAL -> true;
             default -> false;
         };
     }
