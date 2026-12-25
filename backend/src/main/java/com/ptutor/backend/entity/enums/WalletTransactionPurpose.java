@@ -10,5 +10,6 @@ public enum WalletTransactionPurpose {
     TUITION_PAYMENT,
     STUDYING_REQUEST_FEE,
     TEACHING_REQUEST_FEE,
+    PAYMENT_OVERCHARGE_REFUND,
     WITHDRAWAL
 }

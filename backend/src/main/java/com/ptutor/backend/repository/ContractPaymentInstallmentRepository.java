@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import com.ptutor.backend.entity.ContractPaymentInstallment;
 import com.ptutor.backend.entity.enums.PaymentInstallmentStatus;
 import com.ptutor.backend.entity.enums.ContractStatus;
+import jakarta.persistence.LockModeType;
 
 public interface ContractPaymentInstallmentRepository extends JpaRepository<ContractPaymentInstallment, UUID> {
 
@@ -28,6 +30,22 @@ public interface ContractPaymentInstallmentRepository extends JpaRepository<Cont
             @Param("installmentId") UUID installmentId,
             @Param("contractId") UUID contractId,
             @Param("userId") UUID userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select installment from ContractPaymentInstallment installment
+            where installment.id = :installmentId
+              and installment.contract.id = :contractId
+              and installment.contract.student.user.id = :userId
+            """)
+    Optional<ContractPaymentInstallment> findForStudentForUpdate(
+            @Param("installmentId") UUID installmentId,
+            @Param("contractId") UUID contractId,
+            @Param("userId") UUID userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select installment from ContractPaymentInstallment installment where installment.id = :installmentId")
+    Optional<ContractPaymentInstallment> findByIdForUpdate(@Param("installmentId") UUID installmentId);
 
     Optional<ContractPaymentInstallment> findFirstByContract_IdAndStatusAndLessonIsNullOrderBySequenceNumberAsc(
             UUID contractId, PaymentInstallmentStatus status);

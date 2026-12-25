@@ -106,6 +106,10 @@ public interface StudyingRequestRepository extends JpaRepository<StudyingRequest
             @Param("requestId") UUID requestId,
             @Param("studentId") UUID studentId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select request from StudyingRequest request where request.id = :requestId")
+    Optional<StudyingRequest> findByIdForPaymentUpdate(@Param("requestId") UUID requestId);
+
     @Query("""
             select distinct request
             from StudyingRequest request

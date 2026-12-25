@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -86,6 +87,7 @@ class PaymentServiceTest {
     @Mock ContractPaymentInstallmentService installmentService;
     @Mock VnPayService vnPayService;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock EntityManager entityManager;
 
     private PaymentService service;
     private UUID userId;
@@ -227,6 +229,52 @@ class PaymentServiceTest {
     }
 
     @Test
+    void lateSuccessfulIpnAfterWalletPaymentCreditsDuplicateAmountToWallet() {
+        UUID paymentId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+        Payment payment = Payment.builder()
+                .user(user)
+                .amount(new BigDecimal("50000"))
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentType(PaymentType.STUDYING_REQUEST_FEE)
+                .status(PaymentStatus.FAILED)
+                .transactionCode("PTLATE-IPN")
+                .referenceType(ReferenceType.STUDYING_REQUEST)
+                .referenceId(requestId)
+                .build();
+        payment.setId(paymentId);
+        StudyingRequest settledRequest = StudyingRequest.builder().status(RequestStatus.OPEN).build();
+        settledRequest.setId(requestId);
+        Map<String, String> params = Map.of(
+                "vnp_TmnCode", "PTUTOR",
+                "vnp_TxnRef", "PTLATE-IPN",
+                "vnp_Amount", "5000000",
+                "vnp_ResponseCode", "00",
+                "vnp_TransactionStatus", "00",
+                "vnp_TransactionNo", "VNP-LATE-1",
+                "vnp_SecureHash", "valid-signature");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode("PTLATE-IPN")).thenReturn(Optional.of(payment));
+        when(studyingRequestRepository.findById(requestId)).thenReturn(Optional.of(settledRequest));
+
+        PaymentService.VnPayIpnResult result = service.processIpn(params);
+
+        assertThat(result.responseCode()).isEqualTo("00");
+        assertThat(result.message()).isEqualTo("Duplicate amount credited to wallet");
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(payment.getRefundedAmount()).isEqualByComparingTo("50000");
+        ArgumentCaptor<WalletTransactionCommand> commandCaptor =
+                ArgumentCaptor.forClass(WalletTransactionCommand.class);
+        verify(walletService).credit(commandCaptor.capture());
+        assertThat(commandCaptor.getValue().amount()).isEqualByComparingTo("50000");
+        assertThat(commandCaptor.getValue().purpose()).isEqualTo(WalletTransactionPurpose.PAYMENT_OVERCHARGE_REFUND);
+        assertThat(commandCaptor.getValue().referenceId()).isEqualTo(paymentId);
+        assertThat(commandCaptor.getValue().idempotencyKey()).isEqualTo("vnpay-overcharge:" + paymentId);
+    }
+
+    @Test
     void walletPaymentDebitsOnceActivatesRequestAndPublishesSuccess() {
         givenDraftStudyingRequest();
         when(findStudyingPayment(PaymentStatus.PAID)).thenReturn(Optional.empty());
@@ -278,6 +326,81 @@ class PaymentServiceTest {
         verify(paymentRepository, never()).saveAndFlush(any());
         verify(studyingRequestService, never()).activateAfterPayment(any());
         verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void activeVnPayPaymentBlocksWalletDebit() {
+        givenDraftStudyingRequest();
+        Payment pending = Payment.builder()
+                .amount(new BigDecimal("50000"))
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentType(PaymentType.STUDYING_REQUEST_FEE)
+                .status(PaymentStatus.PENDING)
+                .expiresAt(LocalDateTime.of(2026, 9, 26, 3, 15))
+                .build();
+        when(findStudyingPayment(PaymentStatus.PAID)).thenReturn(Optional.empty());
+        when(findStudyingPayment(PaymentStatus.PENDING)).thenReturn(Optional.of(pending));
+
+        assertThatThrownBy(() -> service.payStudyingRequestWithWallet(userId, requestId))
+                .isInstanceOfSatisfying(ApiException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("VNPAY_PAYMENT_PENDING"));
+
+        verify(walletService, never()).debit(any());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void expiredVnPayPaymentIsFailedBeforeWalletDebit() {
+        givenDraftStudyingRequest();
+        UUID pendingId = UUID.randomUUID();
+        Payment pending = Payment.builder()
+                .amount(new BigDecimal("50000"))
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentType(PaymentType.STUDYING_REQUEST_FEE)
+                .status(PaymentStatus.PENDING)
+                .expiresAt(LocalDateTime.of(2026, 9, 26, 2, 59))
+                .build();
+        pending.setId(pendingId);
+        when(findStudyingPayment(PaymentStatus.PAID)).thenReturn(Optional.empty());
+        when(findStudyingPayment(PaymentStatus.PENDING)).thenReturn(Optional.of(pending));
+        when(paymentRepository.saveAndFlush(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        PaymentResponse response = service.payStudyingRequestWithWallet(userId, requestId);
+
+        assertThat(response.paymentMethod()).isEqualTo(PaymentMethod.WALLET);
+        verify(paymentRepository).markFailedIfPending(eq(pendingId), eq(PaymentStatus.PENDING),
+                eq(PaymentStatus.FAILED), eq("EXPIRED"), any(LocalDateTime.class));
+        verify(walletService).debit(any(WalletTransactionCommand.class));
+    }
+
+    @Test
+    void studyingRequestPaymentLocksRequestRowBeforeCreatingVnPayPayment() {
+        UUID studentId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+        Student student = Student.builder().user(user).build();
+        student.setId(studentId);
+        StudyingRequest request = StudyingRequest.builder().student(student).status(RequestStatus.DRAFT).build();
+        request.setId(requestId);
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
+        when(studentRepository.findByUser_Id(userId)).thenReturn(Optional.of(student));
+        when(studyingRequestRepository.findByIdAndStudentIdForUpdate(requestId, studentId))
+                .thenReturn(Optional.of(request));
+        when(findStudyingPayment(PaymentStatus.PENDING)).thenReturn(Optional.empty());
+        when(vnPayService.expiresAt()).thenReturn(LocalDateTime.of(2026, 9, 26, 3, 15));
+        when(paymentRepository.saveAndFlush(any(Payment.class))).thenAnswer(invocation -> {
+            Payment payment = invocation.getArgument(0);
+            payment.setId(UUID.randomUUID());
+            return payment;
+        });
+        when(vnPayService.createPaymentUrl(any(Payment.class), eq("203.0.113.10"),
+                any(VnPayPaymentRequest.class))).thenReturn("https://sandbox.vnpayment.vn/pay");
+
+        service.createStudyingRequestPayment(
+                userId, requestId, new VnPayPaymentRequest(null, "vn"), "203.0.113.10");
+
+        verify(studyingRequestRepository).findByIdAndStudentIdForUpdate(requestId, studentId);
+        verify(studyingRequestRepository, never()).findByIdAndStudent_Id(requestId, studentId);
     }
 
     @Test
