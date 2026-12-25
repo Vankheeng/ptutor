@@ -4,6 +4,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -79,6 +84,9 @@ public class PaymentService {
 
     private static final BigDecimal MIN_WALLET_TOP_UP = new BigDecimal("10000");
     private static final BigDecimal MAX_WALLET_TOP_UP = new BigDecimal("100000000");
+    private static final ZoneOffset VNPAY_PAY_DATE_OFFSET = ZoneOffset.ofHours(7);
+    private static final DateTimeFormatter VNPAY_PAY_DATE_FORMAT = DateTimeFormatter.ofPattern("uuuuMMddHHmmss")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     private final PaymentRepository paymentRepository;
     private final StudyingRequestRepository studyingRequestRepository;
@@ -468,7 +476,7 @@ public class PaymentService {
             }
             entityManager.refresh(payment);
         }
-        if (payment.getStatus() == PaymentStatus.PAID) {
+        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.REFUNDED) {
             return VnPayIpnResult.success("02", "Order already confirmed");
         }
 
@@ -482,9 +490,15 @@ public class PaymentService {
             return VnPayIpnResult.success("00", "Confirm Success");
         }
 
-        if (payment.getStatus() == PaymentStatus.REFUNDED) {
-            return VnPayIpnResult.success("02", "Order already confirmed");
+        if (!wasPaidBeforeVnPayExpiry(params.get("vnp_PayDate"), payment.getExpiresAt())) {
+            if (payment.getStatus() != PaymentStatus.PENDING) {
+                return VnPayIpnResult.success("02", "Order already processed");
+            }
+            paymentRepository.markFailedIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.FAILED,
+                    responseCode, LocalDateTime.now(clock));
+            return VnPayIpnResult.success("00", "Confirm Success");
         }
+
         VnPaySuccessOutcome outcome = recordVnPaySuccess(payment, params.get("vnp_TransactionNo"), responseCode);
         return switch (outcome) {
             case ALREADY_PROCESSED -> VnPayIpnResult.success("02", "Order already confirmed");
@@ -688,10 +702,11 @@ public class PaymentService {
 
     private VnPaySuccessOutcome recordVnPaySuccess(
             Payment payment, String providerTransactionNo, String responseCode) {
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.REFUNDED) {
+        boolean alreadySettled = isPaymentSubjectAlreadySettled(payment);
+        // A closed attempt can only account for a duplicate charge on an already-settled item.
+        if (payment.getStatus() != PaymentStatus.PENDING && !alreadySettled) {
             return VnPaySuccessOutcome.ALREADY_PROCESSED;
         }
-        boolean alreadySettled = isPaymentSubjectAlreadySettled(payment);
         payment.setProviderTransactionNo(providerTransactionNo);
         payment.setPaidAt(LocalDateTime.now(clock));
         if (alreadySettled) {
@@ -707,17 +722,10 @@ public class PaymentService {
             return VnPaySuccessOutcome.DUPLICATE_CREDITED;
         }
         payment.setProviderResponseCode(responseCode);
-        if (payment.getStatus() == PaymentStatus.PENDING) {
-            int updated = paymentRepository.markPaidIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.PAID,
-                    providerTransactionNo, responseCode, payment.getPaidAt());
-            if (updated != 1) return VnPaySuccessOutcome.ALREADY_PROCESSED;
-            payment.setStatus(PaymentStatus.PAID);
-            activatePaidPayment(payment);
-            publishPaymentSucceeded(payment);
-            return VnPaySuccessOutcome.APPLIED;
-        }
+        int updated = paymentRepository.markPaidIfPending(payment.getId(), PaymentStatus.PENDING, PaymentStatus.PAID,
+                providerTransactionNo, responseCode, payment.getPaidAt());
+        if (updated != 1) return VnPaySuccessOutcome.ALREADY_PROCESSED;
         payment.setStatus(PaymentStatus.PAID);
-        paymentRepository.saveAndFlush(payment);
         activatePaidPayment(payment);
         publishPaymentSucceeded(payment);
         return VnPaySuccessOutcome.APPLIED;
@@ -792,6 +800,21 @@ public class PaymentService {
             return payment.getAmount().setScale(0, java.math.RoundingMode.UNNECESSARY)
                     .multiply(BigDecimal.valueOf(100)).compareTo(received) == 0;
         } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    private boolean wasPaidBeforeVnPayExpiry(String payDate, LocalDateTime expiresAt) {
+        if (expiresAt == null || payDate == null || !payDate.matches("[0-9]{14}")) {
+            return false;
+        }
+        try {
+            LocalDateTime paidAt = LocalDateTime.parse(payDate, VNPAY_PAY_DATE_FORMAT);
+            LocalDateTime paidAtUtc = paidAt.atOffset(VNPAY_PAY_DATE_OFFSET)
+                    .withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+            // The payment link publishes vnp_ExpireDate with second precision.
+            return paidAt.getYear() > 0 && paidAtUtc.isBefore(expiresAt.truncatedTo(ChronoUnit.SECONDS));
+        } catch (DateTimeParseException exception) {
             return false;
         }
     }
