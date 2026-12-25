@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -175,11 +180,13 @@ class PaymentServiceTest {
     }
 
     @Test
-    void successfulWalletTopUpIpnCreditsWalletAndPublishesSuccess() {
+    void lateWalletTopUpIpnCreditsWalletWhenPaidBeforeExpiry() {
         UUID paymentId = UUID.randomUUID();
         String transactionCode = "PTTOPUP001";
         Payment payment = walletTopUpPayment(paymentId, transactionCode);
-        Map<String, String> params = successfulIpn(transactionCode);
+        // VNPay reports 09:58 GMT+7, the link expires at 09:59, and the backend clock reads 10:00.
+        payment.setExpiresAt(LocalDateTime.of(2026, 9, 26, 2, 59));
+        Map<String, String> params = successfulIpn(transactionCode, "20260926095800");
         when(vnPayService.isValidSignature(params)).thenReturn(true);
         when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
         when(paymentRepository.findByTransactionCode(transactionCode)).thenReturn(Optional.of(payment));
@@ -205,12 +212,79 @@ class PaymentServiceTest {
         verify(eventPublisher, never()).publishEvent(any());
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            "20260926101501", // After expiry.
+            "20260926101500", // The exact expiry shown on the link, despite fractions in the database.
+            "20260931101400", // Invalid calendar date.
+            "2026-09-26T10:14:00" // Unexpected format.
+    })
+    void walletTopUpIpnDoesNotCreditWhenPayDateIsMissingInvalidOrOutsideExpiry(String payDate) {
+        UUID paymentId = UUID.randomUUID();
+        String transactionCode = "PTTOPUP003";
+        Payment payment = walletTopUpPayment(paymentId, transactionCode);
+        payment.setExpiresAt(payment.getExpiresAt().withNano(900_000_000));
+        Map<String, String> params = successfulIpn(transactionCode, payDate);
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(transactionCode)).thenReturn(Optional.of(payment));
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo("00");
+
+        verify(paymentRepository).markFailedIfPending(
+                eq(paymentId), eq(PaymentStatus.PENDING), eq(PaymentStatus.FAILED),
+                eq("00"), any(LocalDateTime.class));
+        verify(paymentRepository, never()).markPaidIfPending(any(), any(), any(), any(), any(), any());
+        verify(walletService, never()).credit(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void repeatedWalletTopUpIpnCreditsWalletOnlyOnce() {
+        UUID paymentId = UUID.randomUUID();
+        String transactionCode = "PTTOPUP004";
+        Payment payment = walletTopUpPayment(paymentId, transactionCode);
+        Map<String, String> params = successfulIpn(transactionCode, "20260926100000");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(transactionCode)).thenReturn(Optional.of(payment));
+        when(paymentRepository.markPaidIfPending(
+                eq(paymentId), eq(PaymentStatus.PENDING), eq(PaymentStatus.PAID),
+                eq("VNP123456"), eq("00"), any(LocalDateTime.class))).thenReturn(1);
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo("00");
+        payment.setStatus(PaymentStatus.PAID);
+        assertThat(service.processIpn(params).responseCode()).isEqualTo("02");
+
+        verify(paymentRepository).markPaidIfPending(
+                eq(paymentId), eq(PaymentStatus.PENDING), eq(PaymentStatus.PAID),
+                eq("VNP123456"), eq("00"), any(LocalDateTime.class));
+        verify(walletService).credit(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PaymentStatus.class, names = {"FAILED", "CANCELLED"})
+    void validPayDateDoesNotReopenClosedWalletTopUp(PaymentStatus status) {
+        String transactionCode = "PTTOPUP005";
+        Payment payment = walletTopUpPayment(UUID.randomUUID(), transactionCode);
+        payment.setStatus(status);
+        Map<String, String> params = successfulIpn(transactionCode, "20260926100000");
+        when(vnPayService.isValidSignature(params)).thenReturn(true);
+        when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
+        when(paymentRepository.findByTransactionCode(transactionCode)).thenReturn(Optional.of(payment));
+
+        assertThat(service.processIpn(params).responseCode()).isEqualTo("02");
+        verify(paymentRepository, never()).markPaidIfPending(any(), any(), any(), any(), any(), any());
+        verify(walletService, never()).credit(any());
+    }
+
     @Test
     void concurrentWalletTopUpIpnDoesNotCreditWalletAgain() {
         UUID paymentId = UUID.randomUUID();
         String transactionCode = "PTTOPUP002";
         Payment payment = walletTopUpPayment(paymentId, transactionCode);
-        Map<String, String> params = successfulIpn(transactionCode);
+        Map<String, String> params = successfulIpn(transactionCode, "20260926100000");
         when(vnPayService.isValidSignature(params)).thenReturn(true);
         when(vnPayService.isExpectedMerchant("PTUTOR")).thenReturn(true);
         when(paymentRepository.findByTransactionCode(transactionCode)).thenReturn(Optional.of(payment));
@@ -479,15 +553,19 @@ class PaymentServiceTest {
         return payment;
     }
 
-    private Map<String, String> successfulIpn(String transactionCode) {
-        return Map.of(
+    private Map<String, String> successfulIpn(String transactionCode, String payDate) {
+        Map<String, String> params = new HashMap<>(Map.of(
                 "vnp_TmnCode", "PTUTOR",
                 "vnp_TxnRef", transactionCode,
                 "vnp_Amount", "25000000",
                 "vnp_ResponseCode", "00",
                 "vnp_TransactionStatus", "00",
                 "vnp_TransactionNo", "VNP123456",
-                "vnp_SecureHash", "valid-signature");
+                "vnp_SecureHash", "valid-signature"));
+        if (payDate != null) {
+            params.put("vnp_PayDate", payDate);
+        }
+        return params;
     }
 
     private Optional<Payment> findStudyingPayment(PaymentStatus status) {
