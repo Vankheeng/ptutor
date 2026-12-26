@@ -1698,3 +1698,39 @@ Các ảnh dưới đây được trích từ phần kết quả cài đặt tro
 ![Quản lý trọng số gợi ý](screenshots/report-interfaces/quan-tri-vien/quan-ly-trong-so-goi-y.png)
 
 *Điều chỉnh các tiêu chí dùng để xếp hạng kết quả gợi ý.*
+
+#### 10. Chi tiết tài khoản học viên
+
+![Chi tiết tài khoản học viên](screenshots/report-interfaces/bo-sung/admin-hoc-vien-chi-tiet.png)
+
+*Xem hồ sơ cá nhân, thông tin tài khoản và hồ sơ học tập của học viên.*
+
+#### 11. Lịch sử dạy của gia sư
+
+![Lịch sử dạy của gia sư](screenshots/report-interfaces/bo-sung/admin-gia-su-lich-su-day.png)
+
+*Theo dõi số buổi theo trạng thái và danh sách buổi dạy của gia sư.*
+
+#### 12. Điểm đề xuất của gia sư
+
+![Điểm đề xuất của gia sư](screenshots/report-interfaces/bo-sung/admin-gia-su-diem-de-xuat.png)
+
+*Xem điểm tổng hợp và điểm thành phần dùng để đánh giá gia sư.*
+
+#### 13. Danh sách thông báo
+
+![Danh sách thông báo](screenshots/report-interfaces/bo-sung/admin-thong-bao-danh-sach.png)
+
+*Lọc thông báo theo trạng thái, đối tượng nhận và loại thông báo.*
+
+#### 14. Tạo thông báo
+
+![Tạo thông báo](screenshots/report-interfaces/bo-sung/admin-thong-bao-tao-moi.png)
+
+*Soạn nội dung, chọn loại thông báo và đối tượng nhận, đồng thời xem trước trước khi gửi.*
+
+#### 15. Hàng đợi yêu cầu hỗ trợ
+
+![Hàng đợi yêu cầu hỗ trợ](screenshots/report-interfaces/bo-sung/admin-yeu-cau-ho-tro.png)
+
+*Theo dõi yêu cầu đang chờ tiếp nhận, đang xử lý hoặc được chuyển từ trợ lý.*
