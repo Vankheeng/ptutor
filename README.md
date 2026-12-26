@@ -1504,27 +1504,197 @@ Các ảnh dưới đây được trích từ phần kết quả cài đặt tro
 
 ### Học viên và gia sư
 
-| Giao diện | Giao diện |
-| --- | --- |
-| ![Trang tổng quan học viên](screenshots/report-interfaces/hoc-vien-gia-su/tong-quan.png)<br><sub>**1. Trang tổng quan** — Tóm tắt hợp đồng, buổi học, học phí sắp đến hạn và lịch học sắp tới.</sub> | ![Tìm kiếm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/tim-kiem-gia-su.png)<br><sub>**2. Tìm kiếm gia sư** — Lọc gia sư theo tiêu chí học tập và xem danh sách kết quả phù hợp.</sub> |
-| ![Ứng tuyển yêu cầu](screenshots/report-interfaces/hoc-vien-gia-su/ung-tuyen-yeu-cau.png)<br><sub>**3. Ứng tuyển yêu cầu** — Xem yêu cầu tìm gia sư và gửi thông tin ứng tuyển.</sub> | ![Danh sách yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-yeu-cau-tim-gia-su.png)<br><sub>**4. Danh sách yêu cầu tìm gia sư** — Theo dõi các yêu cầu học viên đã đăng.</sub> |
-| ![Tạo yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/tao-yeu-cau-tim-gia-su.png)<br><sub>**5. Tạo yêu cầu tìm gia sư** — Nhập môn học, lịch, hình thức và thông tin cần thiết để tìm gia sư.</sub> | ![Chi tiết yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-yeu-cau-tim-gia-su.png)<br><sub>**6. Chi tiết yêu cầu tìm gia sư** — Xem đầy đủ nội dung và trạng thái của một yêu cầu.</sub> |
-| ![Chi tiết đề nghị từ gia sư](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-de-nghi-tu-gia-su.png)<br><sub>**7. Chi tiết đề nghị từ gia sư** — Xem thông tin gia sư và nội dung đề nghị dạy.</sub> | ![Danh sách ứng tuyển của học viên](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-ung-tuyen-hoc-vien.png)<br><sub>**8. Danh sách ứng tuyển** — Theo dõi các gia sư đã ứng tuyển vào yêu cầu của học viên.</sub> |
-| ![Danh sách đề nghị từ gia sư](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-de-nghi-tu-gia-su.png)<br><sub>**9. Danh sách đề nghị từ gia sư** — Quản lý các đề nghị dạy nhận được.</sub> | ![Danh sách hợp đồng học viên](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-hop-dong-hoc-vien.png)<br><sub>**10. Danh sách hợp đồng** — Tra cứu hợp đồng theo thông tin và trạng thái.</sub> |
-| ![Chi tiết hợp đồng](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-hop-dong.png)<br><sub>**11. Chi tiết hợp đồng** — Kiểm tra điều khoản, lịch học và trạng thái hợp đồng.</sub> | ![Tạo hợp đồng](screenshots/report-interfaces/hoc-vien-gia-su/tao-hop-dong.png)<br><sub>**12. Tạo hợp đồng** — Thiết lập học phí, chu kỳ thanh toán, ngày bắt đầu và lịch học.</sub> |
-| ![Danh sách buổi học](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-buoi-hoc.png)<br><sub>**13. Danh sách buổi học** — Theo dõi các buổi học thuộc hợp đồng.</sub> | ![Lịch học](screenshots/report-interfaces/hoc-vien-gia-su/lich-hoc.png)<br><sub>**14. Lịch học** — Xem lịch các buổi học đã lên kế hoạch.</sub> |
-| ![Danh sách yêu cầu hoàn tiền](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-yeu-cau-hoan-tien.png)<br><sub>**15. Danh sách yêu cầu hoàn tiền** — Theo dõi các yêu cầu hoàn tiền đã gửi.</sub> | ![Chi tiết yêu cầu hoàn tiền](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-yeu-cau-hoan-tien.png)<br><sub>**16. Chi tiết yêu cầu hoàn tiền** — Xem lý do, số tiền và tiến độ xử lý yêu cầu.</sub> |
-| ![Danh sách khiếu nại](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-khieu-nai.png)<br><sub>**17. Danh sách khiếu nại** — Tra cứu các khiếu nại đã tạo.</sub> | ![Chi tiết khiếu nại](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-khieu-nai.png)<br><sub>**18. Chi tiết khiếu nại** — Xem nội dung, bằng chứng và kết quả xử lý khiếu nại.</sub> |
-| ![Ví tiền và thanh toán](screenshots/report-interfaces/hoc-vien-gia-su/vi-tien-thanh-toan.png)<br><sub>**19. Ví tiền và thanh toán** — Kiểm tra số dư và các thao tác thanh toán.</sub> | ![Tạo yêu cầu rút tiền](screenshots/report-interfaces/hoc-vien-gia-su/tao-yeu-cau-rut-tien.png)<br><sub>**20. Tạo yêu cầu rút tiền** — Nhập số tiền và thông tin nhận tiền để gửi yêu cầu rút.</sub> |
-| ![Lịch sử giao dịch](screenshots/report-interfaces/hoc-vien-gia-su/lich-su-giao-dich.png)<br><sub>**21. Lịch sử giao dịch** — Tra cứu các khoản thu, chi và trạng thái giao dịch.</sub> | ![Phân tích thu chi](screenshots/report-interfaces/hoc-vien-gia-su/phan-tich-thu-chi.png)<br><sub>**22. Phân tích thu chi** — Tổng hợp biến động tài chính theo thời gian.</sub> |
-| ![Hỏi đáp với chatbot](screenshots/report-interfaces/hoc-vien-gia-su/hoi-dap-chatbot.png)<br><sub>**23. Hỏi đáp với chatbot** — Đặt câu hỏi và xem câu trả lời hỗ trợ trong hệ thống.</sub> |  |
+#### 1. Trang tổng quan
+
+![Trang tổng quan học viên](screenshots/report-interfaces/hoc-vien-gia-su/tong-quan.png)
+
+*Tóm tắt hợp đồng, buổi học, học phí sắp đến hạn và lịch học sắp tới.*
+
+#### 2. Tìm kiếm gia sư
+
+![Tìm kiếm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/tim-kiem-gia-su.png)
+
+*Lọc gia sư theo tiêu chí học tập và xem danh sách kết quả phù hợp.*
+
+#### 3. Ứng tuyển yêu cầu
+
+![Ứng tuyển yêu cầu](screenshots/report-interfaces/hoc-vien-gia-su/ung-tuyen-yeu-cau.png)
+
+*Xem yêu cầu tìm gia sư và gửi thông tin ứng tuyển.*
+
+#### 4. Danh sách yêu cầu tìm gia sư
+
+![Danh sách yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-yeu-cau-tim-gia-su.png)
+
+*Theo dõi các yêu cầu học viên đã đăng.*
+
+#### 5. Tạo yêu cầu tìm gia sư
+
+![Tạo yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/tao-yeu-cau-tim-gia-su.png)
+
+*Nhập môn học, lịch, hình thức và thông tin cần thiết để tìm gia sư.*
+
+#### 6. Chi tiết yêu cầu tìm gia sư
+
+![Chi tiết yêu cầu tìm gia sư](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-yeu-cau-tim-gia-su.png)
+
+*Xem đầy đủ nội dung và trạng thái của một yêu cầu.*
+
+#### 7. Chi tiết đề nghị từ gia sư
+
+![Chi tiết đề nghị từ gia sư](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-de-nghi-tu-gia-su.png)
+
+*Xem thông tin gia sư và nội dung đề nghị dạy.*
+
+#### 8. Danh sách ứng tuyển
+
+![Danh sách ứng tuyển của học viên](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-ung-tuyen-hoc-vien.png)
+
+*Theo dõi các gia sư đã ứng tuyển vào yêu cầu của học viên.*
+
+#### 9. Danh sách đề nghị từ gia sư
+
+![Danh sách đề nghị từ gia sư](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-de-nghi-tu-gia-su.png)
+
+*Quản lý các đề nghị dạy nhận được.*
+
+#### 10. Danh sách hợp đồng
+
+![Danh sách hợp đồng học viên](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-hop-dong-hoc-vien.png)
+
+*Tra cứu hợp đồng theo thông tin và trạng thái.*
+
+#### 11. Chi tiết hợp đồng
+
+![Chi tiết hợp đồng](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-hop-dong.png)
+
+*Kiểm tra điều khoản, lịch học và trạng thái hợp đồng.*
+
+#### 12. Tạo hợp đồng
+
+![Tạo hợp đồng](screenshots/report-interfaces/hoc-vien-gia-su/tao-hop-dong.png)
+
+*Thiết lập học phí, chu kỳ thanh toán, ngày bắt đầu và lịch học.*
+
+#### 13. Danh sách buổi học
+
+![Danh sách buổi học](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-buoi-hoc.png)
+
+*Theo dõi các buổi học thuộc hợp đồng.*
+
+#### 14. Lịch học
+
+![Lịch học](screenshots/report-interfaces/hoc-vien-gia-su/lich-hoc.png)
+
+*Xem lịch các buổi học đã lên kế hoạch.*
+
+#### 15. Danh sách yêu cầu hoàn tiền
+
+![Danh sách yêu cầu hoàn tiền](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-yeu-cau-hoan-tien.png)
+
+*Theo dõi các yêu cầu hoàn tiền đã gửi.*
+
+#### 16. Chi tiết yêu cầu hoàn tiền
+
+![Chi tiết yêu cầu hoàn tiền](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-yeu-cau-hoan-tien.png)
+
+*Xem lý do, số tiền và tiến độ xử lý yêu cầu.*
+
+#### 17. Danh sách khiếu nại
+
+![Danh sách khiếu nại](screenshots/report-interfaces/hoc-vien-gia-su/danh-sach-khieu-nai.png)
+
+*Tra cứu các khiếu nại đã tạo.*
+
+#### 18. Chi tiết khiếu nại
+
+![Chi tiết khiếu nại](screenshots/report-interfaces/hoc-vien-gia-su/chi-tiet-khieu-nai.png)
+
+*Xem nội dung, bằng chứng và kết quả xử lý khiếu nại.*
+
+#### 19. Ví tiền và thanh toán
+
+![Ví tiền và thanh toán](screenshots/report-interfaces/hoc-vien-gia-su/vi-tien-thanh-toan.png)
+
+*Kiểm tra số dư và các thao tác thanh toán.*
+
+#### 20. Tạo yêu cầu rút tiền
+
+![Tạo yêu cầu rút tiền](screenshots/report-interfaces/hoc-vien-gia-su/tao-yeu-cau-rut-tien.png)
+
+*Nhập số tiền và thông tin nhận tiền để gửi yêu cầu rút.*
+
+#### 21. Lịch sử giao dịch
+
+![Lịch sử giao dịch](screenshots/report-interfaces/hoc-vien-gia-su/lich-su-giao-dich.png)
+
+*Tra cứu các khoản thu, chi và trạng thái giao dịch.*
+
+#### 22. Phân tích thu chi
+
+![Phân tích thu chi](screenshots/report-interfaces/hoc-vien-gia-su/phan-tich-thu-chi.png)
+
+*Tổng hợp biến động tài chính theo thời gian.*
+
+#### 23. Hỏi đáp với chatbot
+
+![Hỏi đáp với chatbot](screenshots/report-interfaces/hoc-vien-gia-su/hoi-dap-chatbot.png)
+
+*Đặt câu hỏi và xem câu trả lời hỗ trợ trong hệ thống.*
+
 
 ### Quản trị viên
 
-| Giao diện | Giao diện |
-| --- | --- |
-| ![Trang thống kê quản trị](screenshots/report-interfaces/quan-tri-vien/thong-ke.png)<br><sub>**1. Trang thống kê** — Theo dõi các chỉ số hoạt động và doanh thu trong khoảng thời gian chọn.</sub> | ![Duyệt hồ sơ gia sư](screenshots/report-interfaces/quan-tri-vien/duyet-ho-so-gia-su.png)<br><sub>**2. Duyệt hồ sơ gia sư** — Kiểm tra thông tin và trạng thái xác minh hồ sơ.</sub> |
-| ![Duyệt yêu cầu dạy](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-day.png)<br><sub>**3. Duyệt yêu cầu dạy** — Xem xét yêu cầu dạy của gia sư trước khi xử lý.</sub> | ![Duyệt yêu cầu hoàn tiền](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-hoan-tien.png)<br><sub>**4. Duyệt yêu cầu hoàn tiền** — Kiểm tra thông tin và cập nhật kết quả yêu cầu hoàn tiền.</sub> |
-| ![Duyệt yêu cầu rút tiền](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-rut-tien.png)<br><sub>**5. Duyệt yêu cầu rút tiền** — Đối chiếu thông tin và xử lý yêu cầu rút tiền.</sub> | ![Quản lý ví](screenshots/report-interfaces/quan-tri-vien/quan-ly-vi.png)<br><sub>**6. Quản lý ví** — Tra cứu ví và theo dõi thông tin số dư liên quan.</sub> |
-| ![Quản lý lịch sử giao dịch](screenshots/report-interfaces/quan-tri-vien/quan-ly-lich-su-giao-dich.png)<br><sub>**7. Quản lý lịch sử giao dịch** — Đối chiếu các giao dịch và trạng thái xử lý.</sub> | ![Quản lý kho tri thức chatbot](screenshots/report-interfaces/quan-tri-vien/quan-ly-kho-tri-thuc-chatbot.png)<br><sub>**8. Quản lý kho tri thức chatbot** — Cập nhật tài liệu làm nguồn thông tin cho trợ lý.</sub> |
-| ![Quản lý trọng số gợi ý](screenshots/report-interfaces/quan-tri-vien/quan-ly-trong-so-goi-y.png)<br><sub>**9. Quản lý trọng số gợi ý** — Điều chỉnh các tiêu chí dùng để xếp hạng kết quả gợi ý.</sub> |  |
+#### 1. Trang thống kê
+
+![Trang thống kê quản trị](screenshots/report-interfaces/quan-tri-vien/thong-ke.png)
+
+*Theo dõi các chỉ số hoạt động và doanh thu trong khoảng thời gian chọn.*
+
+#### 2. Duyệt hồ sơ gia sư
+
+![Duyệt hồ sơ gia sư](screenshots/report-interfaces/quan-tri-vien/duyet-ho-so-gia-su.png)
+
+*Kiểm tra thông tin và trạng thái xác minh hồ sơ.*
+
+#### 3. Duyệt yêu cầu dạy
+
+![Duyệt yêu cầu dạy](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-day.png)
+
+*Xem xét yêu cầu dạy của gia sư trước khi xử lý.*
+
+#### 4. Duyệt yêu cầu hoàn tiền
+
+![Duyệt yêu cầu hoàn tiền](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-hoan-tien.png)
+
+*Kiểm tra thông tin và cập nhật kết quả yêu cầu hoàn tiền.*
+
+#### 5. Duyệt yêu cầu rút tiền
+
+![Duyệt yêu cầu rút tiền](screenshots/report-interfaces/quan-tri-vien/duyet-yeu-cau-rut-tien.png)
+
+*Đối chiếu thông tin và xử lý yêu cầu rút tiền.*
+
+#### 6. Quản lý ví
+
+![Quản lý ví](screenshots/report-interfaces/quan-tri-vien/quan-ly-vi.png)
+
+*Tra cứu ví và theo dõi thông tin số dư liên quan.*
+
+#### 7. Quản lý lịch sử giao dịch
+
+![Quản lý lịch sử giao dịch](screenshots/report-interfaces/quan-tri-vien/quan-ly-lich-su-giao-dich.png)
+
+*Đối chiếu các giao dịch và trạng thái xử lý.*
+
+#### 8. Quản lý kho tri thức chatbot
+
+![Quản lý kho tri thức chatbot](screenshots/report-interfaces/quan-tri-vien/quan-ly-kho-tri-thuc-chatbot.png)
+
+*Cập nhật tài liệu làm nguồn thông tin cho trợ lý.*
+
+#### 9. Quản lý trọng số gợi ý
+
+![Quản lý trọng số gợi ý](screenshots/report-interfaces/quan-tri-vien/quan-ly-trong-so-goi-y.png)
+
+*Điều chỉnh các tiêu chí dùng để xếp hạng kết quả gợi ý.*
